@@ -287,7 +287,14 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      daily_pick_details: {
+        Row: {
+          picked_on: string | null
+          topic_slug: string | null
+          video_id: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       is_admin: { Args: never; Returns: boolean }

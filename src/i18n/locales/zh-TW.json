@@ -126,7 +126,8 @@
   },
   "common": {
     "loading": "載入中…",
-    "loadError": "載入失敗：{{message}}"
+    "loadError": "載入失敗：{{message}}",
+    "saving": "儲存中"
   },
   "topicRules": {
     "title": "主題規則",
@@ -205,18 +206,28 @@
     "hoursDescription": "各時段打開的影片數（台灣時間）",
     "views": "影片數",
     "channelsTitle": "常看的頻道",
-    "channelsDescription": "把好頻道加入白名單，或標記 AI 內容。紀錄沒有觀看時長，所以只算打開了幾支影片。",
+    "channelsDescription": "把好頻道選一個主題，就會立刻加入白名單；也可以標記 AI 內容。紀錄沒有觀看時長，所以只算打開了幾支影片。",
     "tab": "{{name}}（{{count}}）",
     "tabAll": "全部",
     "channel": "頻道",
     "lastWatched": "最近觀看",
-    "addToWhitelist": "加入白名單",
+    "addToWhitelist": "加入白名單…",
     "markAi": "標記為 AI 內容",
     "unmarkAi": "取消 AI 內容標記",
     "aiAdvice": "標記只影響這裡的統計。要減少推薦，請在爸媽的 YouTube 首頁對這些頻道按「不要推薦這個頻道」，並刪除相關觀看紀錄。",
     "noChannels": "沒有符合的頻道。",
     "moreChannels": "只顯示前 {{shown}} 個，共 {{count}} 個頻道。",
     "unknownChannel": "另有 {{count}} 支影片沒有頻道資料（可能已下架或設為私人），算在「其他」。",
-    "undated": "有 {{count}} 筆的日期看不懂，沒有匯入。"
+    "undated": "有 {{count}} 筆的日期看不懂，沒有匯入。",
+    "topicChanged": "已更改「{{title}}」的主題",
+    "picks": {
+      "title": "選片成效",
+      "summary": "這段期間「今日精選」選了 {{picks}} 支，爸媽看過 {{watched}} 支（{{percent}}%）。",
+      "topic": "主題",
+      "views": "白名單頻道的觀看數",
+      "watched": "精選看過／選出",
+      "noTopic": "來源已刪除",
+      "note": "觀看數包含沒被選進精選的影片。紀錄看不出他們是從播放清單還是首頁點開的；主題依頻道目前的設定計算。"
+    }
   }
 }

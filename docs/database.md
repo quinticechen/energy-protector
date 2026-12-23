@@ -70,7 +70,9 @@ topics ──< sources ──< videos          daily-sync ──► managed_play
 
 ### `daily_picks`
 - `picked_on` (Taiwan date) + `video_id`. Ten a day; stops a video repeating within 14 days.
-- Covers 今日精選 only, not the topic playlists. No access from the UI yet.
+- Covers 今日精選 only, not the topic playlists.
+- The view `daily_pick_details` adds each pick's current topic (null if its source was deleted).
+  It follows the reader's own access rules, so only admins get rows.
 
 ### `sync_runs`
 - `trigger` (`cron` or `manual`), `status` (`running`, `success`, `partial`, `failed`),
@@ -100,9 +102,9 @@ and the CLI use the service role, which bypasses these rules.
 | --- | --- |
 | `topics`, `filter_settings` | read, update |
 | `sources` | read, update, delete (inserts go through `add-source`) |
-| `videos`, `managed_playlists`, `sync_runs` | read |
+| `videos`, `managed_playlists`, `daily_picks`, `sync_runs` | read |
 | `watch_history`, `ai_channels` | read, insert, delete |
-| `admins`, `daily_picks` | nothing |
+| `admins` | nothing |
 
 ## Outside the public schema
 
@@ -118,4 +120,3 @@ and the CLI use the service role, which bypasses these rules.
   the app to other families.
 - Every table assumes one family. A multi-family version needs a family ID on all of them
   except `topics`' defaults, and matching access rules.
-- `daily_picks` is not readable from the UI, so 觀看分析 cannot show how many picks were watched.

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { parseTakeout, type TakeoutError, type WatchEntry } from "@shared/watchHistory.ts";
+import { parseTakeout, type DailyPick, type TakeoutError, type WatchEntry } from "@shared/watchHistory.ts";
 import { supabase } from "@/lib/supabase";
 
 const HISTORY_KEY = ["watch-history"] as const;
@@ -141,6 +141,22 @@ export function useSeriesVideoIds() {
           .range(from, to),
       );
       return rows.map((row) => row.youtube_id);
+    },
+  });
+}
+
+/** Every 今日精選 pick with its topic. */
+export function useDailyPicks() {
+  return useQuery({
+    queryKey: ["daily-picks"],
+    queryFn: async (): Promise<DailyPick[]> => {
+      const rows = await fetchAll((from, to) =>
+        supabase.from("daily_pick_details").select("*").order("picked_on").order("video_id").range(from, to),
+      );
+      // Generated types make every view column nullable; the first two never are.
+      return rows.flatMap((row) =>
+        row.picked_on && row.video_id ? [{ pickedOn: row.picked_on, videoId: row.video_id, topicSlug: row.topic_slug }] : [],
+      );
     },
   });
 }

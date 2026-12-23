@@ -6,17 +6,18 @@ interface TopicSelectProps {
   value: string | null;
   onChange: (slug: string) => void;
   disabled?: boolean;
+  placeholder?: string;
   className?: string;
   "aria-label"?: string;
 }
 
-export function TopicSelect({ value, onChange, disabled, className, ...props }: TopicSelectProps) {
+export function TopicSelect({ value, onChange, disabled, placeholder, className, ...props }: TopicSelectProps) {
   const { t } = useTranslation();
   const topics = useTopics();
   return (
-    <Select value={value ?? undefined} onValueChange={onChange} disabled={disabled || topics.isPending}>
+    <Select value={value ?? ""} onValueChange={onChange} disabled={disabled || topics.isPending}>
       <SelectTrigger className={className} aria-label={props["aria-label"] ?? t("sources.topicPlaceholder")}>
-        <SelectValue placeholder={t("sources.topicPlaceholder")} />
+        <SelectValue placeholder={placeholder ?? t("sources.topicPlaceholder")} />
       </SelectTrigger>
       <SelectContent>
         {(topics.data ?? []).map((topic) => (

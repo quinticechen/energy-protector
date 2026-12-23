@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { summarizeHistory } from "@shared/watchHistory.ts";
+import { summarizeHistory, summarizePicks } from "@shared/watchHistory.ts";
 import { HistoryChannels } from "@/components/HistoryChannels";
 import { HistoryImportCard } from "@/components/HistoryImportCard";
 import { HistoryOverview } from "@/components/HistoryOverview";
+import { HistoryPicks } from "@/components/HistoryPicks";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useSources } from "@/hooks/useSources";
-import { useSeriesVideoIds, useWatchHistory } from "@/hooks/useWatchHistory";
+import { useSources, useTopics } from "@/hooks/useSources";
+import { useDailyPicks, useSeriesVideoIds, useWatchHistory } from "@/hooks/useWatchHistory";
 import { FAMILY_TIME_ZONE, formatCalendarDate } from "@/lib/watchHistory";
 
 const RANGES = { "7": 7, "30": 30, "90": 90, all: null } as const;
@@ -19,6 +20,8 @@ export function HistoryPage() {
   const history = useWatchHistory();
   const sources = useSources();
   const seriesVideos = useSeriesVideoIds();
+  const picks = useDailyPicks();
+  const topics = useTopics();
   const [range, setRange] = useState<RangeKey>("30");
 
   const summary = useMemo(() => {
@@ -34,7 +37,15 @@ export function HistoryPage() {
     );
   }, [history.data, sources.data, seriesVideos.data, range]);
 
-  const error = history.error ?? sources.error ?? seriesVideos.error;
+  const pickSummary = useMemo(() => {
+    if (!summary?.from || !summary.to || !history.data || !sources.data || !picks.data) return null;
+    const topicByChannel = new Map(
+      sources.data.flatMap((s): [string, string][] => (s.kind === "channel" && s.enabled && s.topicSlug ? [[s.youtubeId, s.topicSlug]] : [])),
+    );
+    return summarizePicks(picks.data, history.data.entries, topicByChannel, { from: summary.from, to: summary.to, timeZone: FAMILY_TIME_ZONE });
+  }, [summary, history.data, sources.data, picks.data]);
+
+  const error = history.error ?? sources.error ?? seriesVideos.error ?? picks.error ?? topics.error;
   if (error) return <p className="text-destructive">{t("common.loadError", { message: error.message })}</p>;
   if (!history.data || !summary) return <Skeleton className="h-96 w-full" />;
 
@@ -58,7 +69,8 @@ export function HistoryPage() {
             <p className="text-sm text-muted-foreground">{t("history.covers", { from: date(summary.from), to: date(summary.to) })}</p>
           </div>
           <HistoryOverview summary={summary} />
-          <HistoryChannels summary={summary} />
+          {pickSummary && topics.data ? <HistoryPicks summary={pickSummary} topics={topics.data} /> : <Skeleton className="h-64 w-full" />}
+          <HistoryChannels summary={summary} sources={sources.data ?? []} />
         </>
       )}
     </div>

@@ -1,34 +1,51 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Bot, ExternalLink, Plus } from "lucide-react";
+import { Bot, ExternalLink, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import type { Source } from "@shared/types.ts";
 import type { ChannelStats } from "@shared/watchHistory.ts";
 import { IconButton } from "@/components/IconButton";
 import { TopicSelect } from "@/components/TopicSelect";
 import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { AddSourceError, useAddSource } from "@/hooks/useSources";
+import { AddSourceError, useAddSource, useUpdateSource } from "@/hooks/useSources";
 import { useMarkAiChannel } from "@/hooks/useWatchHistory";
 import { formatDate, youtubeUrl } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CATEGORY_COLORS } from "@/lib/watchHistory";
 
-export function HistoryChannelRow({ channel }: { channel: ChannelStats }) {
+export function HistoryChannelRow({ channel, source }: { channel: ChannelStats; source: Source | undefined }) {
   const { t, i18n } = useTranslation();
-  const [topicSlug, setTopicSlug] = useState<string | null>(null);
   const addSource = useAddSource();
+  const updateSource = useUpdateSource();
   const markAi = useMarkAiChannel();
   const isAi = channel.category === "ai";
   const url = youtubeUrl("channel", channel.channelId);
 
-  const add = () =>
+  const isWhitelisted = channel.category === "whitelist";
+  const saving = addSource.isPending || updateSource.isPending;
+  // While saving, show the chosen topic; if saving fails, the select falls back to the stored one.
+  const topicSlug = addSource.isPending ? addSource.variables.topicSlug : isWhitelisted ? (source?.topicSlug ?? null) : null;
+
+  /** Choosing a topic saves at once: it adds the channel, or moves a whitelisted one. */
+  const chooseTopic = (slug: string) => {
+    if (isWhitelisted && source) {
+      updateSource.mutate(
+        { id: source.id, topicSlug: slug },
+        {
+          onSuccess: () => toast.success(t("history.topicChanged", { title: source.title })),
+          onError: (error) => toast.error(t("history.errors.generic", { message: error.message })),
+        },
+      );
+      return;
+    }
     addSource.mutate(
-      { url, topicSlug },
+      { url, topicSlug: slug },
       {
-        onSuccess: (source) => toast.success(t("sources.added", { title: source.title })),
+        onSuccess: (added) => toast.success(t("sources.added", { title: added.title })),
         onError: (error) => toast.error(t(`sources.errors.${error instanceof AddSourceError ? error.code : "generic"}`, { message: error.message })),
       },
     );
+  };
 
   return (
     <TableRow className="align-top">
@@ -50,19 +67,18 @@ export function HistoryChannelRow({ channel }: { channel: ChannelStats }) {
       <TableCell className="whitespace-nowrap">{formatDate(channel.lastWatchedAt, i18n.language)}</TableCell>
       <TableCell>
         <div className="flex items-center justify-end gap-1">
-          {channel.category === "other" && (
-            <>
-              <TopicSelect value={topicSlug} onChange={setTopicSlug} className="h-9 w-32" aria-label={`${channel.name} · ${t("sources.topicPlaceholder")}`} />
-              <IconButton
-                icon={Plus}
-                label={topicSlug ? t("history.addToWhitelist") : t("sources.topicRequired")}
-                disabled={!topicSlug}
-                loading={addSource.isPending}
-                onClick={add}
-              />
-            </>
+          {saving && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label={t("common.saving")} />}
+          {!isAi && (
+            <TopicSelect
+              value={topicSlug}
+              onChange={chooseTopic}
+              disabled={saving}
+              placeholder={t("history.addToWhitelist")}
+              className="h-9 w-36"
+              aria-label={`${channel.name} · ${t("sources.topicPlaceholder")}`}
+            />
           )}
-          {channel.category !== "whitelist" && (
+          {!isWhitelisted && (
             <IconButton
               icon={Bot}
               label={isAi ? t("history.unmarkAi") : t("history.markAi")}
