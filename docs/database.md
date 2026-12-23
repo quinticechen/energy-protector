@@ -1,0 +1,121 @@
+# Database
+
+What each table in the Supabase project **Handpicked** stores, who writes it and who can
+read it. The migrations in `supabase/migrations/` are the source of truth for columns.
+
+This repository is public: never add row contents, viewing figures, emails or keys here.
+
+## Overview
+
+| Table | One row is | Written by |
+| --- | --- | --- |
+| `admins` | An email allowed into the admin UI | `ep add-admin` |
+| `topics` | A channel topic and its filter overrides | Migrations; 篩選規則 → 主題規則 |
+| `filter_settings` | The global filter rules (always one row) | 篩選規則 |
+| `sources` | A whitelisted channel or drama series | Subscription sync, 來源, `add-source` |
+| `videos` | A video fetched from a source | `daily-sync` |
+| `managed_playlists` | A YouTube playlist the job created | `daily-sync` |
+| `daily_picks` | A video put in 今日精選 on a date | `daily-sync` |
+| `sync_runs` | One run of the job | `daily-sync` |
+| `watch_history` | A video the parents opened | 觀看分析 (Takeout import) |
+| `ai_channels` | A channel marked as AI content | 觀看分析 |
+
+```
+topics ──< sources ──< videos          daily-sync ──► managed_playlists, daily_picks, sync_runs
+              ▲            ▲
+              ┆ channel_id ┆ video_id   (matched in the browser, no foreign key)
+              └┄┄ watch_history ┄┄┘ ┄┄ channel_id ┄┄ ai_channels
+```
+
+## Settings
+
+### `admins`
+- `email` (key). Row level security calls `is_admin()`, which checks the signed-in email here.
+- No access from the UI: only the service role can read or change it.
+
+### `topics`
+- `slug` (key), `name` (Chinese, also the YouTube playlist name), `sort` (display and write order).
+- Overrides: `min_duration_seconds` (null = global), `allow_live_recordings`,
+  `allowed_keywords`, `extra_blocked_keywords`. See "Topic rules" in [mvp-design.md](mvp-design.md).
+- Ten topics: 料理, 健康, 旅遊, 歷史, 知識科普, 新聞時事, 命理, 商業財經, 娛樂, 音樂.
+
+### `filter_settings`
+- `min_duration_seconds`, `exclude_live`, `blocked_keywords`, `updated_at` (set by a trigger).
+- `id` is always 1.
+
+## Whitelist and videos
+
+### `sources`
+- `kind`: `channel` or `playlist` (a drama series). `youtube_id` is unique.
+- `topic_slug`: required for an enabled channel, always null for a series.
+- `enabled`: only enabled sources are fetched and count as whitelist in 觀看分析.
+- `origin`: `subscription` (imported) or `manual`. `subscribed`: whether the parents' account
+  subscribes now. Unsubscribing disables a `subscription` source, never a `manual` one.
+- Deleting a source also deletes its `videos`.
+
+### `videos`
+- Key: `source_id` + `youtube_id`, so the same video can appear under two sources.
+- `title`, `thumbnail_url`, `published_at`, `duration_seconds`, `live_status`, `was_live`,
+  `series_position` (series only).
+- Holds **every fetched video, including those the filters drop**. Whether a video is kept is
+  worked out each time and not stored.
+- Each run reads the newest 50 uploads per channel (500 for a series) and updates those rows.
+  Older rows stay and are no longer refreshed.
+
+## Daily job
+
+### `managed_playlists`
+- `key` (`daily`, `topic:<slug>` or `series:<source id>`), `youtube_playlist_id`, `title`.
+- The job only edits playlists listed here. The videos inside are read from YouTube, not stored.
+
+### `daily_picks`
+- `picked_on` (Taiwan date) + `video_id`. Ten a day; stops a video repeating within 14 days.
+- Covers 今日精選 only, not the topic playlists. No access from the UI yet.
+
+### `sync_runs`
+- `trigger` (`cron` or `manual`), `status` (`running`, `success`, `partial`, `failed`),
+  `started_at`, `finished_at`, `quota_used`, `error`.
+- `summary` (JSON): videos fetched, changes per playlist, subscription changes, notices, errors.
+
+## Viewing data (private)
+
+### `watch_history`
+- Key: `watched_at` + `video_id`, so importing an overlapping export adds only new views.
+- `title`, `channel_id` and `channel_name` (null for removed or private videos), `imported_at`.
+- Includes YouTube Music. Excludes ads and community posts. **There is no watch duration.**
+- Whitelist / AI / other is worked out in the browser from the current `sources` and
+  `ai_channels`, so changing the whitelist also changes past figures.
+- Kept until an admin clears it in 觀看分析.
+
+### `ai_channels`
+- `channel_id` (key), `created_at`. A manual mark; it only affects the figures in 觀看分析.
+- An enabled whitelist channel counts as whitelist even if it is marked.
+
+## Access
+
+Row level security is on for every table. Signed-out visitors can read nothing. Edge Functions
+and the CLI use the service role, which bypasses these rules.
+
+| Table | Signed-in admin can |
+| --- | --- |
+| `topics`, `filter_settings` | read, update |
+| `sources` | read, update, delete (inserts go through `add-source`) |
+| `videos`, `managed_playlists`, `sync_runs` | read |
+| `watch_history`, `ai_channels` | read, insert, delete |
+| `admins`, `daily_picks` | nothing |
+
+## Outside the public schema
+
+- `auth.users`: Google sign-ins. Signing in is not enough; the email must be in `admins`.
+- `cron.job`: `energy-protector-daily-sync`, 21:00 UTC (05:00 in Taiwan).
+- `vault.secrets`: the `daily-sync` URL and cron secret used by that job.
+- The YouTube refresh token and other keys are Edge Function secrets, not in the database.
+
+## Known gaps
+
+- `videos` rows that leave the 50-video window are never refreshed or deleted. YouTube's API
+  policy asks for stored data to be refreshed or deleted within 30 days: fix before opening
+  the app to other families.
+- Every table assumes one family. A multi-family version needs a family ID on all of them
+  except `topics`' defaults, and matching access rules.
+- `daily_picks` is not readable from the UI, so 觀看分析 cannot show how many picks were watched.

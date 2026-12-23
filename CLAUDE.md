@@ -7,6 +7,7 @@ admin edits the whitelist and filters in a web UI.
 - Product: `PRD｜HandPicked App.md` (Chinese)
 - Design and decisions: `docs/mvp-design.md`
 - Manual setup (accounts, secrets): `docs/setup.md`
+- What each database table stores: `docs/database.md` (update it with every migration)
 
 ## Layout
 

@@ -1,7 +1,7 @@
 # Energy Protector — MVP Design
 
 Status: agreed 2026-11-03 (grilling session, decisions Q1–Q20).
-Step-by-step setup: [setup.md](setup.md).
+Step-by-step setup: [setup.md](setup.md). Tables: [database.md](database.md).
 Product context: [PRD｜長輩選片白名單 App](../PRD｜長輩選片白名單%20App.md).
 
 ## Goal
