@@ -110,8 +110,9 @@ several days to fill.
   whitelist, AI-marked and other videos, viewing hours and top channels. Add a channel to
   the whitelist or mark it as AI content from the list.
   - The YouTube Data API cannot read watch history, so the file is exported by hand.
-  - History and AI marks stay in the browser (IndexedDB), never in Supabase. Another browser
-    starts empty. Imports merge, so entries later deleted on YouTube are kept.
+  - The file is parsed in the browser; views go to `watch_history` and AI marks to
+    `ai_channels`, both admin-only through RLS. Imports merge, so entries later deleted on
+    YouTube are kept until the admin clears them.
   - Takeout has no watch duration: every figure counts videos opened. Ads are skipped.
   - HTML dates carry only a zone abbreviation; `CST` is read as Taiwan time, not US Central.
 

@@ -155,13 +155,13 @@
   "history": {
     "title": "觀看分析",
     "description": "匯入爸媽帳號的 YouTube 觀看紀錄，看看他們實際在看什麼。",
-    "privacy": "檔案只在這個瀏覽器裡分析和保存，不會上傳。匯出前請先讓爸媽知道。",
+    "privacy": "紀錄會存進資料庫，只有管理者看得到。匯出前請先讓爸媽知道。",
     "stored": "已保存 {{count}} 筆觀看紀錄，上次匯入：{{date}}",
     "openTakeout": "開啟 Google Takeout",
     "upload": "匯入觀看紀錄",
     "clear": "清除觀看紀錄",
-    "clearTitle": "清除這個瀏覽器裡的觀看紀錄？",
-    "clearBody": "匯入的紀錄和 AI 內容標記都會刪除，無法復原。YouTube 上的觀看紀錄不受影響。",
+    "clearTitle": "清除所有觀看紀錄？",
+    "clearBody": "資料庫裡所有匯入的紀錄都會刪除，無法復原，其他管理者也會看不到。AI 內容標記會保留，YouTube 上的觀看紀錄不受影響。",
     "cleared": "已清除",
     "imported": "新增 {{added}} 筆觀看紀錄，略過 {{ads}} 筆廣告",
     "steps": {

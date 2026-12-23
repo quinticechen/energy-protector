@@ -155,13 +155,13 @@
   "history": {
     "title": "Watch history",
     "description": "Import the YouTube watch history of your parents' account to see what they actually watch.",
-    "privacy": "The file is analysed and kept in this browser only; it is never uploaded. Tell your parents before you export it.",
+    "privacy": "The history is stored in the database and only admins can see it. Tell your parents before you export it.",
     "stored": "{{count}} views stored, last import: {{date}}",
     "openTakeout": "Open Google Takeout",
     "upload": "Import watch history",
     "clear": "Clear watch history",
-    "clearTitle": "Clear the watch history in this browser?",
-    "clearBody": "The imported history and AI marks are deleted and cannot be restored. The history on YouTube is not affected.",
+    "clearTitle": "Clear all watch history?",
+    "clearBody": "All imported views are deleted from the database for every admin and cannot be restored. AI marks are kept, and the history on YouTube is not affected.",
     "cleared": "Cleared",
     "imported": "Added {{added}} views, skipped {{ads}} ads",
     "steps": {

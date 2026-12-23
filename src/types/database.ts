@@ -14,6 +14,21 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_channels: {
+        Row: {
+          channel_id: string
+          created_at: string
+        }
+        Insert: {
+          channel_id: string
+          created_at?: string
+        }
+        Update: {
+          channel_id?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       admins: {
         Row: {
           email: string
@@ -242,6 +257,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      watch_history: {
+        Row: {
+          channel_id: string | null
+          channel_name: string | null
+          imported_at: string
+          title: string
+          video_id: string
+          watched_at: string
+        }
+        Insert: {
+          channel_id?: string | null
+          channel_name?: string | null
+          imported_at?: string
+          title: string
+          video_id: string
+          watched_at: string
+        }
+        Update: {
+          channel_id?: string | null
+          channel_name?: string | null
+          imported_at?: string
+          title?: string
+          video_id?: string
+          watched_at?: string
+        }
+        Relationships: []
       }
     }
     Views: {

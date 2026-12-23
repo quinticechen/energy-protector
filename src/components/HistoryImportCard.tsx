@@ -15,9 +15,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { TakeoutImportError, useClearHistory, useImportHistory } from "@/hooks/useWatchHistory";
+import { TakeoutImportError, useClearHistory, useImportHistory, type StoredHistory } from "@/hooks/useWatchHistory";
 import { formatDateTime } from "@/lib/format";
-import type { StoredHistory } from "@/lib/historyStore";
 
 const TAKEOUT_URL = "https://takeout.google.com/settings/takeout/custom/youtube";
 const STEPS = ["account", "history", "upload"] as const;
@@ -58,7 +57,7 @@ export function HistoryImportCard({ history }: { history: StoredHistory }) {
         </div>
         <div className="flex shrink-0 gap-1">
           <IconButton icon={ExternalLink} label={t("history.openTakeout")} onClick={() => window.open(TAKEOUT_URL, "_blank", "noreferrer")} />
-          {(hasHistory || history.aiChannels.length > 0) && (
+          {hasHistory && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <IconButton icon={Trash2} label={t("history.clear")} className="text-destructive hover:text-destructive" loading={clear.isPending} />
