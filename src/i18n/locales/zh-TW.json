@@ -6,7 +6,8 @@
   "nav": {
     "sources": "來源",
     "filters": "篩選規則",
-    "runs": "執行紀錄"
+    "runs": "執行紀錄",
+    "history": "觀看分析"
   },
   "actions": {
     "signIn": "使用 Google 登入",
@@ -150,5 +151,72 @@
     "extraKeywordsHint": "只在這個主題生效。",
     "resetTopic": "恢復成全域規則",
     "saved": "規則已儲存"
+  },
+  "history": {
+    "title": "觀看分析",
+    "description": "匯入爸媽帳號的 YouTube 觀看紀錄，看看他們實際在看什麼。",
+    "privacy": "紀錄會存進資料庫，只有管理者看得到。匯出前請先讓爸媽知道。",
+    "stored": "已保存 {{count}} 筆觀看紀錄，上次匯入：{{date}}",
+    "openTakeout": "開啟 Google Takeout",
+    "upload": "匯入觀看紀錄",
+    "clear": "清除觀看紀錄",
+    "clearTitle": "清除所有觀看紀錄？",
+    "clearBody": "資料庫裡所有匯入的紀錄都會刪除，無法復原，其他管理者也會看不到。AI 內容標記會保留，YouTube 上的觀看紀錄不受影響。",
+    "cleared": "已清除",
+    "imported": "新增 {{added}} 筆觀看紀錄，略過 {{ads}} 筆廣告",
+    "steps": {
+      "account": "按右上角的連結開啟 Google Takeout，確認登入的是爸媽看 YouTube 的帳號。",
+      "history": "資料只選「YouTube」裡的「觀看紀錄」（history），然後建立匯出。",
+      "upload": "下載後解壓縮，回到這裡匯入 history 資料夾裡的 watch-history.html（JSON 格式也可以）。"
+    },
+    "errors": {
+      "zip": "這是壓縮檔。請先解壓縮，再選 history 資料夾裡的 watch-history.html。",
+      "invalid": "看不懂這個檔案，請選 Google Takeout 匯出的觀看紀錄（HTML 或 JSON）。",
+      "no_videos": "檔案裡沒有觀看紀錄。請確認匯出的是觀看紀錄，而且是爸媽的帳號。",
+      "generic": "發生錯誤：{{message}}",
+      "unknown_dates": "看不懂檔案裡的日期格式，請改用 JSON 格式重新匯出。"
+    },
+    "range": "分析期間",
+    "rangeDays": "{{count}} 天",
+    "rangeAll": "全部",
+    "covers": "{{from}} 至 {{to}}（從最新一筆往回算）",
+    "categories": {
+      "whitelist": "白名單",
+      "ai": "AI 內容",
+      "other": "其他"
+    },
+    "tiles": {
+      "total": "打開的影片",
+      "totalHint": "分布在 {{days}} 天",
+      "whitelist": "白名單占比",
+      "whitelistHint": "{{count}} 支，目標 50% 以上",
+      "ai": "AI 內容占比",
+      "aiHint": "{{count}} 支，只算已標記的頻道",
+      "days": "有看白名單的天數",
+      "daysHint": "占有看 YouTube 的天數"
+    },
+    "trend": {
+      "day": "每天打開的影片",
+      "week": "每週打開的影片",
+      "month": "每月打開的影片"
+    },
+    "weekOf": "{{date}} 起的一週",
+    "hoursTitle": "什麼時段在看",
+    "hoursDescription": "各時段打開的影片數（台灣時間）",
+    "views": "影片數",
+    "channelsTitle": "常看的頻道",
+    "channelsDescription": "把好頻道加入白名單，或標記 AI 內容。紀錄沒有觀看時長，所以只算打開了幾支影片。",
+    "tab": "{{name}}（{{count}}）",
+    "tabAll": "全部",
+    "channel": "頻道",
+    "lastWatched": "最近觀看",
+    "addToWhitelist": "加入白名單",
+    "markAi": "標記為 AI 內容",
+    "unmarkAi": "取消 AI 內容標記",
+    "aiAdvice": "標記只影響這裡的統計。要減少推薦，請在爸媽的 YouTube 首頁對這些頻道按「不要推薦這個頻道」，並刪除相關觀看紀錄。",
+    "noChannels": "沒有符合的頻道。",
+    "moreChannels": "只顯示前 {{shown}} 個，共 {{count}} 個頻道。",
+    "unknownChannel": "另有 {{count}} 支影片沒有頻道資料（可能已下架或設為私人），算在「其他」。",
+    "undated": "有 {{count}} 筆的日期看不懂，沒有匯入。"
   }
 }

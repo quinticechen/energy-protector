@@ -1,7 +1,7 @@
 # Energy Protector — MVP Design
 
 Status: agreed 2026-11-03 (grilling session, decisions Q1–Q20).
-Step-by-step setup: [setup.md](setup.md).
+Step-by-step setup: [setup.md](setup.md). Tables: [database.md](database.md).
 Product context: [PRD｜長輩選片白名單 App](../PRD｜長輩選片白名單%20App.md).
 
 ## Goal
@@ -106,7 +106,15 @@ several days to fill.
 - **預覽**: recently fetched videos marked kept/dropped with the reason, using the
   unsaved filter draft.
 - **立即更新**: runs `daily-sync` now and shows the result.
-- **執行紀錄**: recent runs with status, quota used and errors.
+- **觀看分析**: import the parents' Google Takeout watch history (HTML or JSON) to see the share of
+  whitelist, AI-marked and other videos, viewing hours and top channels. Add a channel to
+  the whitelist or mark it as AI content from the list.
+  - The YouTube Data API cannot read watch history, so the file is exported by hand.
+  - The file is parsed in the browser; views go to `watch_history` and AI marks to
+    `ai_channels`, both admin-only through RLS. Imports merge, so entries later deleted on
+    YouTube are kept until the admin clears them.
+  - Takeout has no watch duration: every figure counts videos opened. Ads are skipped.
+  - HTML dates carry only a zone abbreviation; `CST` is read as Taiwan time, not US Central.
 
 ## Manual setup (only the admin can do these)
 
