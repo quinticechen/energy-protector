@@ -20,7 +20,7 @@ import { formatDateTime } from "@/lib/format";
 import type { StoredHistory } from "@/lib/historyStore";
 
 const TAKEOUT_URL = "https://takeout.google.com/settings/takeout/custom/youtube";
-const STEPS = ["account", "history", "json", "upload"] as const;
+const STEPS = ["account", "history", "upload"] as const;
 
 export function HistoryImportCard({ history }: { history: StoredHistory }) {
   const { t, i18n } = useTranslation();
@@ -36,7 +36,10 @@ export function HistoryImportCard({ history }: { history: StoredHistory }) {
     event.target.value = ""; // Lets the same file be chosen again.
     if (!file) return;
     importHistory.mutate(file, {
-      onSuccess: ({ added, adsSkipped }) => toast.success(t("history.imported", { added, ads: adsSkipped })),
+      onSuccess: ({ added, adsSkipped, undated }) => {
+        toast.success(t("history.imported", { added, ads: adsSkipped }));
+        if (undated > 0) toast.warning(t("history.undated", { count: undated }));
+      },
       onError: (error) => (error instanceof TakeoutImportError ? toast.error(t(`history.errors.${error.code}`)) : onError(error)),
     });
   };
@@ -78,7 +81,7 @@ export function HistoryImportCard({ history }: { history: StoredHistory }) {
             </AlertDialog>
           )}
           <IconButton icon={Upload} label={t("history.upload")} variant="default" loading={importHistory.isPending} onClick={() => input.current?.click()} />
-          <input ref={input} type="file" accept=".json,application/json" className="hidden" onChange={onFile} aria-label={t("history.upload")} />
+          <input ref={input} type="file" accept=".html,.json,text/html,application/json" className="hidden" onChange={onFile} aria-label={t("history.upload")} />
         </div>
       </CardHeader>
       {!hasHistory && (

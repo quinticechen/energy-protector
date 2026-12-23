@@ -158,7 +158,7 @@
     "privacy": "The file is analysed and kept in this browser only; it is never uploaded. Tell your parents before you export it.",
     "stored": "{{count}} views stored, last import: {{date}}",
     "openTakeout": "Open Google Takeout",
-    "upload": "Import watch history (JSON)",
+    "upload": "Import watch history",
     "clear": "Clear watch history",
     "clearTitle": "Clear the watch history in this browser?",
     "clearBody": "The imported history and AI marks are deleted and cannot be restored. The history on YouTube is not affected.",
@@ -166,16 +166,15 @@
     "imported": "Added {{added}} views, skipped {{ads}} ads",
     "steps": {
       "account": "Open Google Takeout with the link at the top right, signed in to the account your parents watch YouTube with.",
-      "history": "Select only \"history\" under YouTube.",
-      "json": "Under \"Multiple formats\", change history from HTML to JSON, then create the export.",
-      "upload": "Download and unzip it, then import watch-history.json here (the file name depends on the account's language)."
+      "history": "Select only \"history\" under YouTube, then create the export.",
+      "upload": "Download and unzip it, then import watch-history.html from the history folder here (JSON works too)."
     },
     "errors": {
-      "zip": "This is a ZIP file. Unzip it first, then choose the JSON file inside.",
-      "html": "This is the HTML format. Change history to JSON in Google Takeout and export again.",
-      "invalid": "This file could not be read. Choose the watch history JSON file from Google Takeout.",
+      "zip": "This is a ZIP file. Unzip it first, then choose watch-history.html in the history folder.",
+      "invalid": "This file could not be read. Choose the watch history file (HTML or JSON) from Google Takeout.",
       "no_videos": "There are no watched videos in this file. Check that you exported watch history from your parents' account.",
-      "generic": "Something went wrong: {{message}}"
+      "generic": "Something went wrong: {{message}}",
+      "unknown_dates": "The dates in this file could not be read. Export again in JSON format."
     },
     "range": "Period",
     "rangeDays": "{{count}} days",
@@ -217,6 +216,7 @@
     "aiAdvice": "Marks only affect the numbers here. To reduce recommendations, choose \"Don't recommend channel\" on your parents' YouTube home page and delete the related history.",
     "noChannels": "No matching channels.",
     "moreChannels": "Showing the top {{shown}} of {{count}} channels.",
-    "unknownChannel": "{{count}} more videos have no channel (possibly removed or private); they count as \"Other\"."
+    "unknownChannel": "{{count}} more videos have no channel (possibly removed or private); they count as \"Other\".",
+    "undated": "{{count}} views were not imported because their date could not be read."
   }
 }

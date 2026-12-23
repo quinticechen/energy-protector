@@ -106,13 +106,14 @@ several days to fill.
 - **預覽**: recently fetched videos marked kept/dropped with the reason, using the
   unsaved filter draft.
 - **立即更新**: runs `daily-sync` now and shows the result.
-- **觀看分析**: import the parents' Google Takeout watch history (JSON) to see the share of
+- **觀看分析**: import the parents' Google Takeout watch history (HTML or JSON) to see the share of
   whitelist, AI-marked and other videos, viewing hours and top channels. Add a channel to
   the whitelist or mark it as AI content from the list.
   - The YouTube Data API cannot read watch history, so the file is exported by hand.
   - History and AI marks stay in the browser (IndexedDB), never in Supabase. Another browser
     starts empty. Imports merge, so entries later deleted on YouTube are kept.
   - Takeout has no watch duration: every figure counts videos opened. Ads are skipped.
+  - HTML dates carry only a zone abbreviation; `CST` is read as Taiwan time, not US Central.
 
 ## Manual setup (only the admin can do these)
 

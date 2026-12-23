@@ -1,4 +1,4 @@
-// Parses a Google Takeout YouTube watch history (JSON) and summarizes it against the whitelist.
+// Parses a Google Takeout YouTube watch history (HTML, the default, or JSON) and summarizes it against the whitelist.
 // Takeout has no watch duration, so every figure counts videos opened, not minutes watched.
 
 export interface WatchEntry {
@@ -7,13 +7,16 @@ export interface WatchEntry {
   /** Null when Takeout has no channel, e.g. for removed or private videos. */
   channelId: string | null;
   channelName: string | null;
-  /** ISO time the video was opened. */
+  /** ISO time the video was opened, in whole seconds (HTML exports have no milliseconds). */
   watchedAt: string;
 }
 
-export type TakeoutError = "zip" | "html" | "invalid" | "no_videos";
+export type TakeoutError = "zip" | "invalid" | "no_videos" | "unknown_dates";
 
-export type TakeoutResult = { ok: true; entries: WatchEntry[]; adsSkipped: number } | { ok: false; error: TakeoutError };
+export type TakeoutResult =
+  /** `undated`: videos skipped because their date could not be read. */
+  | { ok: true; entries: WatchEntry[]; adsSkipped: number; undated: number }
+  | { ok: false; error: TakeoutError };
 
 export type WatchCategory = "whitelist" | "ai" | "other";
 
@@ -95,44 +98,141 @@ export function cleanTitle(title: string): string {
   return wasWrapped && text.startsWith("「") && text.endsWith("」") ? text.slice(1, -1) : text;
 }
 
-function toEntry(item: Record<string, unknown>): WatchEntry | null {
-  const videoId = videoIdOf(item.titleUrl);
-  if (!videoId || typeof item.time !== "string" || Number.isNaN(Date.parse(item.time))) return null;
+/** One activity record, before it is known to be a readable, non-ad video. */
+interface RawRecord {
+  url: unknown;
+  title: string | null;
+  channelUrl: string | null;
+  channelName: string | null;
+  time: number;
+  isAd: boolean;
+}
+
+function fromJson(item: Record<string, unknown>): RawRecord {
   const channel = Array.isArray(item.subtitles) ? item.subtitles.find(isRecord) : undefined;
   return {
-    videoId,
-    title: typeof item.title === "string" ? cleanTitle(item.title) : videoId,
-    channelId: typeof channel?.url === "string" ? (CHANNEL_PATH.exec(channel.url)?.[1] ?? null) : null,
+    url: item.titleUrl,
+    title: typeof item.title === "string" ? cleanTitle(item.title) : null,
+    channelUrl: typeof channel?.url === "string" ? channel.url : null,
     channelName: typeof channel?.name === "string" ? channel.name : null,
-    watchedAt: new Date(item.time).toISOString(),
+    time: typeof item.time === "string" ? Date.parse(item.time) : NaN,
+    isAd: Array.isArray(item.details) && item.details.some((detail) => isRecord(detail) && detail.name === AD_DETAIL),
   };
+}
+
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", emsp: " " };
+
+function decodeHtml(text: string): string {
+  return text.replace(/&(?:#x([\da-f]+)|#(\d+)|(\w+));/gi, (match, hex?: string, decimal?: string, name?: string) => {
+    if (name) return ENTITIES[name] ?? match;
+    const code = hex ? parseInt(hex, 16) : Number(decimal);
+    return code <= 0x10ffff ? String.fromCodePoint(code) : match;
+  });
+}
+
+/** Offsets in hours. CST means Taiwan time here, not US Central: this app serves families in Taiwan. */
+const ZONE_OFFSETS: Record<string, number> = {
+  UTC: 0, GMT: 0, WET: 0, BST: 1, WEST: 1, CET: 1, CEST: 2, EET: 2, EEST: 3,
+  CST: 8, HKT: 8, SGT: 8, JST: 9, KST: 9,
+  EST: -5, EDT: -4, CDT: -5, MST: -7, MDT: -6, PST: -8, PDT: -7,
+};
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/** Reads the English and Chinese dates of an HTML export; NaN when the format or time zone is unknown. */
+export function parseHtmlDate(text: string): number {
+  const value = decodeHtml(text).replace(/[\s\u00a0\u202f]+/g, " ").trim();
+  const clock = /(\d{1,2}):(\d{2}):(\d{2}) ?(AM|PM)? ?([A-Z]{3,4})?(?:([+-]\d{1,2})(?::?(\d{2}))?)?$/i.exec(value);
+  if (!clock) return NaN;
+  const before = value.slice(0, clock.index);
+
+  let year: number, month: number, day: number;
+  const numeric = /(\d{4})[年/-] ?(\d{1,2})[月/-] ?(\d{1,2})/.exec(before);
+  const monthFirst = /([A-Za-z]{3})[a-z]* (\d{1,2}), (\d{4})/.exec(before);
+  const dayFirst = /(\d{1,2}) ([A-Za-z]{3})[a-z]* (\d{4})/.exec(before);
+  if (numeric) [year, month, day] = [Number(numeric[1]), Number(numeric[2]), Number(numeric[3])];
+  else if (monthFirst) [year, month, day] = [Number(monthFirst[3]), MONTHS.indexOf(monthFirst[1].toLowerCase()) + 1, Number(monthFirst[2])];
+  else if (dayFirst) [year, month, day] = [Number(dayFirst[3]), MONTHS.indexOf(dayFirst[2].toLowerCase()) + 1, Number(dayFirst[1])];
+  else return NaN;
+  if (month < 1) return NaN;
+
+  let hour = Number(clock[1]);
+  const period = clock[4]?.toUpperCase() ?? /(上午|凌晨|清晨|早上|中午|下午|晚上) ?$/.exec(before)?.[1];
+  if (period === "PM" || period === "下午" || period === "晚上") hour = (hour % 12) + 12;
+  else if (period === "中午") hour = hour < 11 ? hour + 12 : hour;
+  else if (period) hour %= 12;
+
+  const zone = clock[5]?.toUpperCase();
+  const sign = clock[6]?.startsWith("-") ? -1 : 1;
+  const explicit = clock[6] ? Number(clock[6]) + (sign * Number(clock[7] ?? 0)) / 60 : null;
+  const offset = explicit ?? (zone ? ZONE_OFFSETS[zone] : undefined);
+  if (offset === undefined) return NaN;
+  return Date.UTC(year, month - 1, day, hour, Number(clock[2]), Number(clock[3])) - offset * 3_600_000;
+}
+
+/** Each activity is one "outer-cell": links to the video and its channel, then the date. */
+function fromHtml(html: string): RawRecord[] {
+  const records: RawRecord[] = [];
+  for (const cell of html.split('<div class="outer-cell').slice(1)) {
+    const body = /mdl-typography--body-1">([\s\S]*?)<\/div>/.exec(cell)?.[1];
+    if (!body) continue;
+    const links = [...body.matchAll(/<a href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map((match) => ({
+      url: decodeHtml(match[1]),
+      text: decodeHtml(match[2]),
+    }));
+    if (links.length === 0) continue;
+    const channel = links.slice(1).find((link) => CHANNEL_PATH.test(link.url));
+    const lines = body.split(/<br\s*\/?>/).filter((line) => line.trim() !== "");
+    records.push({
+      url: links[0].url,
+      title: links[0].text,
+      channelUrl: channel?.url ?? null,
+      channelName: channel?.text ?? null,
+      time: parseHtmlDate(lines[lines.length - 1]),
+      isAd: cell.includes(AD_DETAIL),
+    });
+  }
+  return records;
 }
 
 export function parseTakeout(text: string): TakeoutResult {
   const body = text.replace(/^\uFEFF/, "").trimStart();
   if (body.startsWith("PK")) return { ok: false, error: "zip" };
-  if (body.startsWith("<")) return { ok: false, error: "html" };
-  let data: unknown;
-  try {
-    data = JSON.parse(body);
-  } catch {
-    return { ok: false, error: "invalid" };
+  let records: RawRecord[];
+  if (body.startsWith("<")) {
+    records = fromHtml(body);
+  } else {
+    try {
+      const data: unknown = JSON.parse(body);
+      if (!Array.isArray(data)) return { ok: false, error: "invalid" };
+      records = data.filter(isRecord).map(fromJson);
+    } catch {
+      return { ok: false, error: "invalid" };
+    }
   }
-  if (!Array.isArray(data)) return { ok: false, error: "invalid" };
 
   const entries: WatchEntry[] = [];
   let adsSkipped = 0;
-  for (const item of data) {
-    if (!isRecord(item)) continue;
-    const entry = toEntry(item);
-    if (!entry) continue;
-    if (Array.isArray(item.details) && item.details.some((detail) => isRecord(detail) && detail.name === AD_DETAIL)) {
+  let undated = 0;
+  for (const record of records) {
+    const videoId = videoIdOf(record.url);
+    if (!videoId) continue;
+    if (record.isAd) {
       adsSkipped += 1;
-      continue;
+    } else if (Number.isNaN(record.time)) {
+      undated += 1;
+    } else {
+      entries.push({
+        videoId,
+        title: record.title ?? videoId,
+        channelId: record.channelUrl ? (CHANNEL_PATH.exec(record.channelUrl)?.[1] ?? null) : null,
+        channelName: record.channelName,
+        watchedAt: new Date(Math.floor(record.time / 1000) * 1000).toISOString(),
+      });
     }
-    entries.push(entry);
   }
-  return entries.length > 0 ? { ok: true, entries: mergeEntries([], entries), adsSkipped } : { ok: false, error: "no_videos" };
+  if (entries.length === 0) return { ok: false, error: undated > 0 ? "unknown_dates" : "no_videos" };
+  return { ok: true, entries: mergeEntries([], entries), adsSkipped, undated };
 }
 
 /** Joins two exports without duplicates, newest first. Keeps entries since deleted on YouTube. */

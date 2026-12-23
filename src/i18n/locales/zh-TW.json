@@ -158,7 +158,7 @@
     "privacy": "檔案只在這個瀏覽器裡分析和保存，不會上傳。匯出前請先讓爸媽知道。",
     "stored": "已保存 {{count}} 筆觀看紀錄，上次匯入：{{date}}",
     "openTakeout": "開啟 Google Takeout",
-    "upload": "匯入觀看紀錄（JSON）",
+    "upload": "匯入觀看紀錄",
     "clear": "清除觀看紀錄",
     "clearTitle": "清除這個瀏覽器裡的觀看紀錄？",
     "clearBody": "匯入的紀錄和 AI 內容標記都會刪除，無法復原。YouTube 上的觀看紀錄不受影響。",
@@ -166,16 +166,15 @@
     "imported": "新增 {{added}} 筆觀看紀錄，略過 {{ads}} 筆廣告",
     "steps": {
       "account": "按右上角的連結開啟 Google Takeout，確認登入的是爸媽看 YouTube 的帳號。",
-      "history": "資料只選「YouTube」裡的「觀看紀錄」（history）。",
-      "json": "在「多種格式」把紀錄的格式從 HTML 改成 JSON，再建立匯出。",
-      "upload": "下載後解壓縮，回到這裡匯入 watch-history.json（中文帳號的檔名可能是「觀看記錄.json」）。"
+      "history": "資料只選「YouTube」裡的「觀看紀錄」（history），然後建立匯出。",
+      "upload": "下載後解壓縮，回到這裡匯入 history 資料夾裡的 watch-history.html（JSON 格式也可以）。"
     },
     "errors": {
-      "zip": "這是壓縮檔。請先解壓縮，再選裡面的 JSON 檔。",
-      "html": "這是 HTML 格式。請在 Google Takeout 把紀錄的格式改成 JSON，重新匯出。",
-      "invalid": "看不懂這個檔案，請選 Google Takeout 匯出的觀看紀錄 JSON 檔。",
+      "zip": "這是壓縮檔。請先解壓縮，再選 history 資料夾裡的 watch-history.html。",
+      "invalid": "看不懂這個檔案，請選 Google Takeout 匯出的觀看紀錄（HTML 或 JSON）。",
       "no_videos": "檔案裡沒有觀看紀錄。請確認匯出的是觀看紀錄，而且是爸媽的帳號。",
-      "generic": "發生錯誤：{{message}}"
+      "generic": "發生錯誤：{{message}}",
+      "unknown_dates": "看不懂檔案裡的日期格式，請改用 JSON 格式重新匯出。"
     },
     "range": "分析期間",
     "rangeDays": "{{count}} 天",
@@ -217,6 +216,7 @@
     "aiAdvice": "標記只影響這裡的統計。要減少推薦，請在爸媽的 YouTube 首頁對這些頻道按「不要推薦這個頻道」，並刪除相關觀看紀錄。",
     "noChannels": "沒有符合的頻道。",
     "moreChannels": "只顯示前 {{shown}} 個，共 {{count}} 個頻道。",
-    "unknownChannel": "另有 {{count}} 支影片沒有頻道資料（可能已下架或設為私人），算在「其他」。"
+    "unknownChannel": "另有 {{count}} 支影片沒有頻道資料（可能已下架或設為私人），算在「其他」。",
+    "undated": "有 {{count}} 筆的日期看不懂，沒有匯入。"
   }
 }

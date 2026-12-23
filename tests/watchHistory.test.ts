@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanTitle, mergeEntries, parseTakeout, summarizeHistory, type WatchEntry, type WatchRules } from "../supabase/functions/_shared/watchHistory.ts";
+import { cleanTitle, mergeEntries, parseHtmlDate, parseTakeout, summarizeHistory, type WatchEntry, type WatchRules } from "../supabase/functions/_shared/watchHistory.ts";
 
 const GOOD = `UC${"g".repeat(22)}`;
 const AI = `UC${"a".repeat(22)}`;
@@ -40,6 +40,7 @@ test("parseTakeout keeps watched videos and skips ads, posts and searches", () =
   );
   assert.ok(result.ok);
   assert.equal(result.adsSkipped, 1);
+  assert.equal(result.undated, 1);
   assert.deepEqual(result.entries.map((item) => item.videoId), ["ddddddddddd", "aaaaaaaaaaa"], "newest first");
   assert.equal(result.entries[0].channelId, null);
   assert.deepEqual(result.entries[1], {
@@ -47,8 +48,55 @@ test("parseTakeout keeps watched videos and skips ads, posts and searches", () =
     title: "Video aaaaaaaaaaa",
     channelId: GOOD,
     channelName: "Good",
-    watchedAt: "2026-12-01T01:00:00.123Z",
+    watchedAt: "2026-12-01T01:00:00.000Z",
   });
+});
+
+/** Same markup as a real Takeout export. */
+function htmlCell(id: string, date: string, { channel = true, ad = false, path = "watch?v=" } = {}): string {
+  return (
+    '<div class="outer-cell mdl-cell mdl-cell--12-col mdl-shadow--2dp"><div class="mdl-grid"><div class="header-cell mdl-cell mdl-cell--12-col"><p class="mdl-typography--title">YouTube<br></p></div>' +
+    `<div class="content-cell mdl-cell mdl-cell--6-col mdl-typography--body-1">Watched\u00a0<a href="https://www.youtube.com/${path}${id}">A &amp; B &#39;${id}&#39;</a><br>` +
+    (channel ? `<a href="https://www.youtube.com/channel/${GOOD}">Good &amp; Co</a><br>` : "") +
+    `${date}<br></div><div class="content-cell mdl-cell mdl-cell--12-col mdl-typography--caption"><b>Products:</b><br>&emsp;YouTube<br>${ad ? "<b>Details:</b><br>&emsp;From Google Ads<br>" : ""}</div></div></div>`
+  );
+}
+
+const htmlExport = (...cells: string[]) => `<html><head><style>.outer-cell{}</style></head><body>${cells.join("")}</body></html>`;
+
+test("parseTakeout reads the default HTML export", () => {
+  const result = parseTakeout(
+    htmlExport(
+      htmlCell("aaaaaaaaaaa", "Dec 23, 2026, 9:00:47\u202fPM CST"),
+      htmlCell("bbbbbbbbbbb", "Dec 22, 2026, 12:12:08\u202fAM CST", { channel: false }),
+      htmlCell("ccccccccccc", "Dec 21, 2026, 9:00:47\u202fPM CST", { ad: true }),
+      htmlCell("ddddddddddd", "Dec 20, 2026, 9:00:47\u202fPM CST", { path: "post/" }),
+    ),
+  );
+  assert.ok(result.ok);
+  assert.equal(result.adsSkipped, 1);
+  assert.deepEqual(result.entries, [
+    { videoId: "aaaaaaaaaaa", title: "A & B 'aaaaaaaaaaa'", channelId: GOOD, channelName: "Good & Co", watchedAt: "2026-12-23T13:00:47.000Z" },
+    { videoId: "bbbbbbbbbbb", title: "A & B 'bbbbbbbbbbb'", channelId: null, channelName: null, watchedAt: "2026-12-21T16:12:08.000Z" },
+  ]);
+});
+
+test("parseHtmlDate reads English and Chinese dates and rejects unknown zones", () => {
+  const iso = (text: string) => new Date(parseHtmlDate(text)).toISOString();
+  assert.equal(iso("Dec 23, 2026, 12:00:01 PM CST"), "2026-12-23T04:00:01.000Z");
+  assert.equal(iso("23 Dec 2026, 21:00:47 GMT"), "2026-12-23T21:00:47.000Z");
+  assert.equal(iso("2026年12月23日 下午9:00:47 CST"), "2026-12-23T13:00:47.000Z");
+  assert.equal(iso("2026/12/23 上午12:05:00 [GMT+8]".replace(/[[\]]/g, "")), "2026-12-22T16:05:00.000Z");
+  assert.equal(iso("Dec 23, 2026, 9:00:00 AM GMT+05:30"), "2026-12-23T03:30:00.000Z");
+  assert.ok(Number.isNaN(parseHtmlDate("Dec 23, 2026, 9:00:00 AM XYZ")));
+  assert.ok(Number.isNaN(parseHtmlDate("yesterday")));
+});
+
+test("the HTML and JSON exports of the same view merge into one", () => {
+  const html = parseTakeout(htmlExport(htmlCell("aaaaaaaaaaa", "Dec 23, 2026, 9:00:47 PM CST")));
+  const json = parseTakeout(JSON.stringify([record("aaaaaaaaaaa", "2026-12-23T13:00:47.812Z")]));
+  assert.ok(html.ok && json.ok);
+  assert.equal(mergeEntries(html.entries, json.entries).length, 1);
 });
 
 test("parseTakeout explains files it cannot read", () => {
@@ -57,7 +105,8 @@ test("parseTakeout explains files it cannot read", () => {
     return result.ok ? null : result.error;
   };
   assert.equal(error("PK\u0003\u0004"), "zip");
-  assert.equal(error("<html></html>"), "html");
+  assert.equal(error("<html></html>"), "no_videos");
+  assert.equal(error(htmlExport(htmlCell("aaaaaaaaaaa", "someday"))), "unknown_dates");
   assert.equal(error("{oops"), "invalid");
   assert.equal(error("{}"), "invalid");
   assert.equal(error("[]"), "no_videos");

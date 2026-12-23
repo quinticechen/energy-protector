@@ -21,6 +21,7 @@ export function useWatchHistory() {
 export interface ImportResult {
   added: number;
   adsSkipped: number;
+  undated: number;
 }
 
 export function useImportHistory() {
@@ -35,7 +36,7 @@ export function useImportHistory() {
         return { ...current, entries: mergeEntries(current.entries, parsed.entries), importedAt: new Date().toISOString() };
       });
       queryClient.setQueryData<StoredHistory>(HISTORY_KEY, next);
-      return { added: next.entries.length - before, adsSkipped: parsed.adsSkipped };
+      return { added: next.entries.length - before, adsSkipped: parsed.adsSkipped, undated: parsed.undated };
     },
   });
 }
