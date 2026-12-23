@@ -1,0 +1,66 @@
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { summarizeHistory } from "@shared/watchHistory.ts";
+import { HistoryChannels } from "@/components/HistoryChannels";
+import { HistoryImportCard } from "@/components/HistoryImportCard";
+import { HistoryOverview } from "@/components/HistoryOverview";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useSources } from "@/hooks/useSources";
+import { useSeriesVideoIds, useWatchHistory } from "@/hooks/useWatchHistory";
+import { FAMILY_TIME_ZONE, formatCalendarDate } from "@/lib/watchHistory";
+
+const RANGES = { "7": 7, "30": 30, "90": 90, all: null } as const;
+type RangeKey = keyof typeof RANGES;
+const RANGE_KEYS: RangeKey[] = ["7", "30", "90", "all"];
+
+export function HistoryPage() {
+  const { t, i18n } = useTranslation();
+  const history = useWatchHistory();
+  const sources = useSources();
+  const seriesVideos = useSeriesVideoIds();
+  const [range, setRange] = useState<RangeKey>("30");
+
+  const summary = useMemo(() => {
+    if (!history.data || !sources.data || !seriesVideos.data) return null;
+    return summarizeHistory(
+      history.data.entries,
+      {
+        whitelistChannels: new Set(sources.data.filter((s) => s.kind === "channel" && s.enabled).map((s) => s.youtubeId)),
+        whitelistVideos: new Set(seriesVideos.data),
+        aiChannels: new Set(history.data.aiChannels),
+      },
+      { days: RANGES[range], timeZone: FAMILY_TIME_ZONE },
+    );
+  }, [history.data, sources.data, seriesVideos.data, range]);
+
+  const error = history.error ?? sources.error ?? seriesVideos.error;
+  if (error) return <p className="text-destructive">{t("common.loadError", { message: error.message })}</p>;
+  if (!history.data || !summary) return <Skeleton className="h-96 w-full" />;
+
+  const date = (value: string) => formatCalendarDate(value, i18n.language, { dateStyle: "medium" });
+
+  return (
+    <div className="space-y-6">
+      <HistoryImportCard history={history.data} />
+      {summary.from && summary.to && (
+        <>
+          <div className="flex flex-wrap items-center gap-3">
+            <Tabs value={range} onValueChange={(value) => setRange(value as RangeKey)}>
+              <TabsList aria-label={t("history.range")}>
+                {RANGE_KEYS.map((key) => (
+                  <TabsTrigger key={key} value={key}>
+                    {key === "all" ? t("history.rangeAll") : t("history.rangeDays", { count: RANGES[key] ?? 0 })}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+            <p className="text-sm text-muted-foreground">{t("history.covers", { from: date(summary.from), to: date(summary.to) })}</p>
+          </div>
+          <HistoryOverview summary={summary} />
+          <HistoryChannels summary={summary} />
+        </>
+      )}
+    </div>
+  );
+}

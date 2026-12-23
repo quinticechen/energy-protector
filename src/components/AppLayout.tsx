@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 const NAV_ITEMS = [
   { to: "/", key: "nav.sources" },
   { to: "/filters", key: "nav.filters" },
+  { to: "/history", key: "nav.history" },
   { to: "/runs", key: "nav.runs" },
 ] as const;
 
