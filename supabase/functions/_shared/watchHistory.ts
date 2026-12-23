@@ -269,6 +269,23 @@ function nextBucket(start: string, unit: BucketUnit): string {
   return bucketStart(addDays(start, 31), "month");
 }
 
+/** Returns a function giving a time's calendar date and hour in one time zone. */
+function localClock(timeZone: string): (iso: string) => { date: string; hour: number } {
+  const format = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    hourCycle: "h23",
+  });
+  return (iso) => {
+    const parts: Record<string, string> = {};
+    for (const { type, value } of format.formatToParts(new Date(iso))) parts[type] = value;
+    return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
+  };
+}
+
 /**
  * Summarizes the last `days` days, counted back from the newest entry (an export is a
  * snapshot, so counting from today would leave older files empty). null = everything.
@@ -278,19 +295,8 @@ export function summarizeHistory(
   rules: WatchRules,
   options: { days: number | null; timeZone: string },
 ): WatchSummary {
-  const format = new Intl.DateTimeFormat("en-US", {
-    timeZone: options.timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    hourCycle: "h23",
-  });
-  const local = entries.map((entry) => {
-    const parts: Record<string, string> = {};
-    for (const { type, value } of format.formatToParts(new Date(entry.watchedAt))) parts[type] = value;
-    return { entry, date: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
-  });
+  const clock = localClock(options.timeZone);
+  const local = entries.map((entry) => ({ entry, ...clock(entry.watchedAt) }));
 
   const hours = new Array<number>(24).fill(0);
   const counts = emptyCounts();
@@ -358,4 +364,70 @@ export function summarizeHistory(
     hours,
     channels: [...channels.values()].sort((a, b) => b.count - a.count || b.lastWatchedAt.localeCompare(a.lastWatchedAt)),
   };
+}
+
+export interface DailyPick {
+  /** YYYY-MM-DD in the family's time zone. */
+  pickedOn: string;
+  videoId: string;
+  /** Null when the video's source was deleted. */
+  topicSlug: string | null;
+}
+
+export interface TopicStats {
+  topicSlug: string | null;
+  picks: number;
+  watchedPicks: number;
+  /** Views of the topic's whitelist channels, whether or not the video was picked. */
+  views: number;
+}
+
+export interface PickSummary {
+  picks: number;
+  watchedPicks: number;
+  /** Most viewed topic first; topics with neither picks nor views are left out. */
+  topics: TopicStats[];
+}
+
+/**
+ * Shows which picks were watched between two dates (inclusive). A pick counts as watched if
+ * it was opened on or after the day it was picked; the history cannot tell from where.
+ */
+export function summarizePicks(
+  picks: DailyPick[],
+  entries: WatchEntry[],
+  topicByChannel: ReadonlyMap<string, string>,
+  options: { from: string; to: string; timeZone: string },
+): PickSummary {
+  const clock = localClock(options.timeZone);
+  const topics = new Map<string | null, TopicStats>();
+  const statsOf = (topicSlug: string | null): TopicStats => {
+    const stats = topics.get(topicSlug) ?? { topicSlug, picks: 0, watchedPicks: 0, views: 0 };
+    topics.set(topicSlug, stats);
+    return stats;
+  };
+
+  const lastWatched = new Map<string, string>();
+  for (const entry of entries) {
+    const { date } = clock(entry.watchedAt);
+    if (date > (lastWatched.get(entry.videoId) ?? "")) lastWatched.set(entry.videoId, date);
+    const topic = entry.channelId ? topicByChannel.get(entry.channelId) : undefined;
+    if (topic && date >= options.from && date <= options.to) statsOf(topic).views += 1;
+  }
+
+  let total = 0;
+  let watchedPicks = 0;
+  for (const pick of picks) {
+    if (pick.pickedOn < options.from || pick.pickedOn > options.to) continue;
+    const watched = (lastWatched.get(pick.videoId) ?? "") >= pick.pickedOn;
+    const stats = statsOf(pick.topicSlug);
+    total += 1;
+    stats.picks += 1;
+    if (watched) {
+      watchedPicks += 1;
+      stats.watchedPicks += 1;
+    }
+  }
+
+  return { picks: total, watchedPicks, topics: [...topics.values()].sort((a, b) => b.views - a.views || b.watchedPicks - a.watchedPicks || b.picks - a.picks) };
 }

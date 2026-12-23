@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanTitle, mergeEntries, parseHtmlDate, parseTakeout, summarizeHistory, type WatchEntry, type WatchRules } from "../supabase/functions/_shared/watchHistory.ts";
+import { cleanTitle, mergeEntries, parseHtmlDate, parseTakeout, summarizeHistory, summarizePicks, type WatchEntry, type WatchRules } from "../supabase/functions/_shared/watchHistory.ts";
 
 const GOOD = `UC${"g".repeat(22)}`;
 const AI = `UC${"a".repeat(22)}`;
@@ -178,4 +178,28 @@ test("an empty history gives an empty summary", () => {
   const summary = summarize([], NO_RULES, 30);
   assert.equal(summary.total, 0);
   assert.equal(summary.from, null);
+});
+
+test("summarizePicks counts a pick as watched only from the day it was picked", () => {
+  const entries = [
+    entry("aaaaaaaaaaa", "2026-12-02T02:00:00.000Z", GOOD),
+    entry("bbbbbbbbbbb", "2026-12-01T02:00:00.000Z", GOOD),
+    entry("zzzzzzzzzzz", "2026-11-01T02:00:00.000Z", GOOD),
+    entry("yyyyyyyyyyy", "2026-12-02T02:00:00.000Z", OTHER),
+  ];
+  const picks = [
+    { pickedOn: "2026-12-01", videoId: "aaaaaaaaaaa", topicSlug: "health" },
+    { pickedOn: "2026-12-02", videoId: "bbbbbbbbbbb", topicSlug: "health" },
+    { pickedOn: "2026-12-02", videoId: "ccccccccccc", topicSlug: "news" },
+    { pickedOn: "2026-12-02", videoId: "ddddddddddd", topicSlug: null },
+    { pickedOn: "2026-11-30", videoId: "aaaaaaaaaaa", topicSlug: "health" },
+  ];
+  const summary = summarizePicks(picks, entries, new Map([[GOOD, "health"]]), { from: "2026-12-01", to: "2026-12-02", timeZone: "Asia/Taipei" });
+  assert.equal(summary.picks, 4);
+  assert.equal(summary.watchedPicks, 1);
+  assert.deepEqual(summary.topics, [
+    { topicSlug: "health", picks: 2, watchedPicks: 1, views: 2 },
+    { topicSlug: "news", picks: 1, watchedPicks: 0, views: 0 },
+    { topicSlug: null, picks: 1, watchedPicks: 0, views: 0 },
+  ]);
 });

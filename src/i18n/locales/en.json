@@ -126,7 +126,8 @@
   },
   "common": {
     "loading": "Loading…",
-    "loadError": "Could not load: {{message}}"
+    "loadError": "Could not load: {{message}}",
+    "saving": "Saving"
   },
   "topicRules": {
     "title": "Topic rules",
@@ -205,18 +206,28 @@
     "hoursDescription": "Videos opened by hour (Taiwan time)",
     "views": "Videos",
     "channelsTitle": "Most watched channels",
-    "channelsDescription": "Add good channels to the whitelist, or mark AI content. The history has no watch time, so this counts videos opened.",
+    "channelsDescription": "Choose a topic to add a good channel to the whitelist right away, or mark AI content. The history has no watch time, so this counts videos opened.",
     "tab": "{{name}} ({{count}})",
     "tabAll": "All",
     "channel": "Channel",
     "lastWatched": "Last watched",
-    "addToWhitelist": "Add to whitelist",
+    "addToWhitelist": "Add to whitelist…",
     "markAi": "Mark as AI content",
     "unmarkAi": "Remove the AI content mark",
     "aiAdvice": "Marks only affect the numbers here. To reduce recommendations, choose \"Don't recommend channel\" on your parents' YouTube home page and delete the related history.",
     "noChannels": "No matching channels.",
     "moreChannels": "Showing the top {{shown}} of {{count}} channels.",
     "unknownChannel": "{{count}} more videos have no channel (possibly removed or private); they count as \"Other\".",
-    "undated": "{{count}} views were not imported because their date could not be read."
+    "undated": "{{count}} views were not imported because their date could not be read.",
+    "topicChanged": "Changed the topic of \"{{title}}\"",
+    "picks": {
+      "title": "How picks perform",
+      "summary": "In this period the daily playlist had {{picks}} picks; your parents watched {{watched}} ({{percent}}%).",
+      "topic": "Topic",
+      "views": "Views of whitelist channels",
+      "watched": "Picks watched / picked",
+      "noTopic": "Source deleted",
+      "note": "Views include videos that were not picked. The history cannot tell whether they opened a video from the playlist or the home page. Topics follow each channel's current setting."
+    }
   }
 }

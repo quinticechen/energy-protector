@@ -108,7 +108,8 @@ several days to fill.
 - **立即更新**: runs `daily-sync` now and shows the result.
 - **觀看分析**: import the parents' Google Takeout watch history (HTML or JSON) to see the share of
   whitelist, AI-marked and other videos, viewing hours and top channels. Add a channel to
-  the whitelist or mark it as AI content from the list.
+  the whitelist (choosing a topic saves at once) or mark it as AI content from the list. Also
+  shows how many 今日精選 picks were watched and which topics get views.
   - The YouTube Data API cannot read watch history, so the file is exported by hand.
   - The file is parsed in the browser; views go to `watch_history` and AI marks to
     `ai_channels`, both admin-only through RLS. Imports merge, so entries later deleted on

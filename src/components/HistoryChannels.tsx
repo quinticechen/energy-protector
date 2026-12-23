@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { Source } from "@shared/types.ts";
 import type { WatchCategory, WatchSummary } from "@shared/watchHistory.ts";
 import { HistoryChannelRow } from "@/components/HistoryChannelRow";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,11 +12,12 @@ type ChannelTab = "all" | WatchCategory;
 const TABS: ChannelTab[] = ["all", "other", "ai", "whitelist"];
 const MAX_ROWS = 50;
 
-export function HistoryChannels({ summary }: { summary: WatchSummary }) {
+export function HistoryChannels({ summary, sources }: { summary: WatchSummary; sources: Source[] }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<ChannelTab>("all");
   const inTab = (key: ChannelTab) => summary.channels.filter((channel) => key === "all" || channel.category === key);
   const matching = inTab(tab);
+  const sourceByChannel = new Map(sources.map((source) => [source.youtubeId, source]));
 
   return (
     <Card>
@@ -50,7 +52,7 @@ export function HistoryChannels({ summary }: { summary: WatchSummary }) {
             </TableHeader>
             <TableBody>
               {matching.slice(0, MAX_ROWS).map((channel) => (
-                <HistoryChannelRow key={channel.channelId} channel={channel} />
+                <HistoryChannelRow key={channel.channelId} channel={channel} source={sourceByChannel.get(channel.channelId)} />
               ))}
             </TableBody>
           </Table>
