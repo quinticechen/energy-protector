@@ -20,7 +20,7 @@ export function useSession(): SessionState {
   return state;
 }
 
-/** Whether the signed-in user is on the admins list (checked by the database). */
+/** Whether the signed-in user may create viewers (checked by the database). */
 export function useIsAdmin(userId: string | undefined) {
   return useQuery({
     queryKey: ["is-admin", userId],

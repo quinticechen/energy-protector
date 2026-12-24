@@ -3,16 +3,18 @@ import { FunctionsHttpError } from "@supabase/supabase-js";
 import type { SubscriptionSyncSummary } from "@shared/subscriptionSync.ts";
 import type { Source, Topic } from "@shared/types.ts";
 import { topicFromRow } from "@shared/restStore.ts";
+import { useViewerId } from "@/hooks/useViewers";
 import { supabase } from "@/lib/supabase";
 
 const SOURCES_KEY = ["sources"] as const;
 
 export function useTopics() {
+  const viewerId = useViewerId();
   return useQuery({
-    queryKey: ["topics"],
+    queryKey: ["topics", viewerId],
     staleTime: Infinity,
     queryFn: async (): Promise<Topic[]> => {
-      const { data, error } = await supabase.from("topics").select("*").order("sort");
+      const { data, error } = await supabase.from("topics").select("*").eq("viewer_id", viewerId).order("sort");
       if (error) throw error;
       return data.map(topicFromRow);
     },
@@ -20,12 +22,13 @@ export function useTopics() {
 }
 
 export function useSources() {
+  const viewerId = useViewerId();
   return useQuery({
-    queryKey: SOURCES_KEY,
+    queryKey: [...SOURCES_KEY, viewerId],
     // Label suggestions are written from outside the UI.
     refetchOnWindowFocus: true,
     queryFn: async (): Promise<Source[]> => {
-      const { data, error } = await supabase.from("sources").select("*").order("created_at", { ascending: false });
+      const { data, error } = await supabase.from("sources").select("*").eq("viewer_id", viewerId).order("created_at", { ascending: false });
       if (error) throw error;
       return data.map((row) => ({
         id: row.id,
@@ -83,7 +86,7 @@ export function useDeleteSource() {
 }
 
 /** Error codes returned by the add-source Edge Function. */
-export type AddSourceErrorCode = "invalid_url" | "not_found" | "topic_required" | "unauthorized" | "generic";
+export type AddSourceErrorCode = "invalid_url" | "not_found" | "topic_required" | "unauthorized" | "not_linked" | "generic";
 
 export class AddSourceError extends Error {
   readonly code: AddSourceErrorCode;
@@ -94,14 +97,15 @@ export class AddSourceError extends Error {
 }
 
 export function useAddSource() {
+  const viewerId = useViewerId();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: { url: string; topicSlug: string | null }): Promise<Source> => {
-      const { data, error } = await supabase.functions.invoke<{ source: Source }>("add-source", { body: input });
+      const { data, error } = await supabase.functions.invoke<{ source: Source }>("add-source", { body: { ...input, viewerId } });
       if (error) {
         if (error instanceof FunctionsHttpError) {
           const body = (await error.context.json().catch(() => ({}))) as { error?: string; message?: string };
-          const known: AddSourceErrorCode[] = ["invalid_url", "not_found", "topic_required", "unauthorized"];
+          const known: AddSourceErrorCode[] = ["invalid_url", "not_found", "topic_required", "unauthorized", "not_linked"];
           const code = known.find((item) => item === body.error) ?? "generic";
           throw new AddSourceError(code, body.message ?? body.error ?? error.message);
         }
@@ -114,13 +118,14 @@ export function useAddSource() {
   });
 }
 
-/** Pulls the parents' current YouTube subscriptions into the source list. */
+/** Pulls the viewer's current YouTube subscriptions into the source list. */
 export function useSyncSubscriptions() {
+  const viewerId = useViewerId();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (): Promise<SubscriptionSyncSummary> => {
       const { data, error } = await supabase.functions.invoke<{ subscriptions: SubscriptionSyncSummary }>("daily-sync", {
-        body: { only: "subscriptions" },
+        body: { viewerId, only: "subscriptions" },
       });
       if (error) {
         const body =

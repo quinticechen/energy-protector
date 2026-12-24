@@ -9,6 +9,7 @@ import { HistoryPage } from "@/pages/HistoryPage";
 import { LabelsPage } from "@/pages/LabelsPage";
 import { RunsPage } from "@/pages/RunsPage";
 import { SourcesPage } from "@/pages/SourcesPage";
+import { ViewersPage } from "@/pages/ViewersPage";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } },
@@ -27,6 +28,7 @@ export function App() {
                 <Route path="history" element={<HistoryPage />} />
                 <Route path="labels" element={<LabelsPage />} />
                 <Route path="runs" element={<RunsPage />} />
+                <Route path="viewers" element={<ViewersPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>
             </Routes>

@@ -1,14 +1,19 @@
 // Energy Protector admin CLI (one-time setup tasks).
-// Usage: node --experimental-strip-types cli/ep.ts <link|import-subs|add-admin <email>|sync|thumbnails|unlabelled <file>|suggest-labels <file>>
+// Usage: npm run ep -- <command> [arguments] [--viewer <name or id>]. Run it without a command for the list.
 import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { fillMissingThumbnails } from "../supabase/functions/_shared/channelThumbnails.ts";
-import { createRestStore } from "../supabase/functions/_shared/restStore.ts";
+import { createRestStore, createViewerDirectory, type Viewer } from "../supabase/functions/_shared/restStore.ts";
 import { runSubscriptionSync } from "../supabase/functions/_shared/subscriptionSync.ts";
 import { runSync } from "../supabase/functions/_shared/syncJob.ts";
 import { createYouTubeClient, refreshAccessToken } from "../supabase/functions/_shared/youtubeClient.ts";
-import { loadEnvFiles, saveEnvValue } from "./envFile.ts";
+import { loadEnvFiles } from "./envFile.ts";
 import { exportUnlabelled, suggestLabels } from "./labels.ts";
+
+const [command, ...rest] = process.argv.slice(2);
+const viewerFlag = rest.indexOf("--viewer");
+const viewerArg = viewerFlag === -1 ? undefined : rest[viewerFlag + 1];
+const args = viewerFlag === -1 ? rest : rest.filter((_, index) => index !== viewerFlag && index !== viewerFlag + 1);
 
 const LOOPBACK_PORT = 53682;
 const YOUTUBE_SCOPE = "https://www.googleapis.com/auth/youtube";
@@ -24,21 +29,36 @@ function env(name: string): string {
   return value;
 }
 
-function store() {
-  return createRestStore({ url: env("SUPABASE_URL"), serviceKey: env("SUPABASE_SERVICE_ROLE_KEY") });
+function directory() {
+  return createViewerDirectory({ url: env("SUPABASE_URL"), serviceKey: env("SUPABASE_SERVICE_ROLE_KEY") });
+}
+
+/** The viewer named with --viewer, or the only one. */
+async function currentViewer(): Promise<Viewer> {
+  const all = await directory().listViewers();
+  const matches = viewerArg === undefined ? all : all.filter((viewer) => viewer.id === viewerArg || viewer.name === viewerArg);
+  if (matches.length === 1) return matches[0];
+  throw new Error(`Choose one viewer with --viewer <name or id>: ${all.map((viewer) => `${viewer.name} (${viewer.id})`).join(", ") || "none yet; create one in the UI"}`);
+}
+
+async function store() {
+  return createRestStore({ url: env("SUPABASE_URL"), serviceKey: env("SUPABASE_SERVICE_ROLE_KEY"), viewerId: (await currentViewer()).id });
+}
+
+async function accessToken(): Promise<string> {
+  const viewer = await currentViewer();
+  const refreshToken = await directory().getYouTubeToken(viewer.id);
+  if (!refreshToken) throw new Error(`${viewer.name} has no linked YouTube account. Run: npm run ep -- link --viewer "${viewer.name}"`);
+  return refreshAccessToken({ clientId: env("GOOGLE_CLIENT_ID"), clientSecret: env("GOOGLE_CLIENT_SECRET"), refreshToken });
 }
 
 async function youtube() {
-  const accessToken = await refreshAccessToken({
-    clientId: env("GOOGLE_CLIENT_ID"),
-    clientSecret: env("GOOGLE_CLIENT_SECRET"),
-    refreshToken: env("YOUTUBE_REFRESH_TOKEN"),
-  });
-  return createYouTubeClient({ accessToken });
+  return createYouTubeClient({ accessToken: await accessToken() });
 }
 
-/** OAuth loopback flow with PKCE. Sign in as the parents' YouTube account. */
+/** OAuth loopback flow with PKCE. Sign in as the viewer's YouTube account. */
 async function link(): Promise<void> {
+  const viewer = await currentViewer();
   const clientId = env("GOOGLE_CLIENT_ID");
   const clientSecret = env("GOOGLE_CLIENT_SECRET");
   const redirectUri = `http://127.0.0.1:${LOOPBACK_PORT}/callback`;
@@ -74,7 +94,7 @@ async function link(): Promise<void> {
       else reject(new Error(error ?? "OAuth state mismatch"));
     });
     server.listen(LOOPBACK_PORT, "127.0.0.1", () => {
-      console.log("Open this link and sign in with your parents' YouTube account (pick the right channel/brand account):\n");
+      console.log(`Open this link and sign in with the YouTube account of ${viewer.name} (pick the right channel/brand account):\n`);
       console.log(authUrl.toString(), "\n");
     });
   });
@@ -98,15 +118,16 @@ async function link(): Promise<void> {
     headers: { authorization: `Bearer ${tokens.access_token}` },
   }).then((res) => res.json() as Promise<{ items?: { snippet: { title: string } }[] }>);
 
-  console.log(`Linked YouTube channel: ${me.items?.[0]?.snippet.title ?? "(no channel on this account)"}`);
-  // The token is written to the env file, never printed, so it stays out of logs and chats.
-  const file = saveEnvValue("YOUTUBE_REFRESH_TOKEN", tokens.refresh_token);
-  console.log(`Saved YOUTUBE_REFRESH_TOKEN to ${file}. Next: copy it to the Edge Function secrets (see docs/setup.md).`);
+  const channelTitle = me.items?.[0]?.snippet.title;
+  if (!channelTitle) throw new Error("This account has no YouTube channel, so it cannot hold playlists. Nothing was saved.");
+  // The token goes to Vault, never to the screen, so it stays out of logs and chats.
+  await directory().setYouTubeToken(viewer.id, tokens.refresh_token, channelTitle);
+  console.log(`Linked ${viewer.name} to the YouTube channel ${channelTitle}.`);
 }
 
-/** Syncs the parents' subscriptions: new ones arrive disabled; the admin enables them in the UI (來源). */
+/** Syncs the viewer's subscriptions: new ones arrive disabled; the admin enables them in the UI (來源). */
 async function importSubscriptions(): Promise<void> {
-  const summary = await runSubscriptionSync(await youtube(), store());
+  const summary = await runSubscriptionSync(await youtube(), await store());
   if (summary.skipped) {
     console.log("YouTube returned no subscriptions; nothing changed (check the linked account).");
     return;
@@ -119,25 +140,21 @@ async function importSubscriptions(): Promise<void> {
 
 /** Shows which YouTube account is linked and what YouTube reports for it right now. */
 async function whoami(): Promise<void> {
-  const accessToken = await refreshAccessToken({
-    clientId: env("GOOGLE_CLIENT_ID"),
-    clientSecret: env("GOOGLE_CLIENT_SECRET"),
-    refreshToken: env("YOUTUBE_REFRESH_TOKEN"),
-  });
+  const token = await accessToken();
   const me = (await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", {
-    headers: { authorization: `Bearer ${accessToken}` },
+    headers: { authorization: `Bearer ${token}` },
   }).then((res) => res.json())) as { items?: { id: string; snippet: { title: string } }[] };
   const channel = me.items?.[0];
   console.log(`Linked account channel: ${channel ? `${channel.snippet.title} (${channel.id})` : "(no channel)"}`);
-  const subscriptions = await createYouTubeClient({ accessToken }).listSubscriptions();
+  const subscriptions = await createYouTubeClient({ accessToken: token }).listSubscriptions();
   console.log(`YouTube reports ${subscriptions.length} subscriptions:`);
   console.log(subscriptions.map((item) => `  ${item.title}`).sort().join("\n"));
 }
 
-/** Lists the managed playlists on the parents' account with their current video count. */
+/** Lists the managed playlists on the viewer's account with their current video count. */
 async function playlists(): Promise<void> {
   const yt = await youtube();
-  for (const playlist of await store().getManagedPlaylists()) {
+  for (const playlist of await (await store()).getManagedPlaylists()) {
     const items = await yt.listPlaylistItems(playlist.youtubePlaylistId, 5000).catch(() => null);
     console.log(`${playlist.title.padEnd(12, "　")} ${items === null ? "missing on YouTube" : `${items.length} videos`}`);
   }
@@ -159,14 +176,14 @@ async function addAdmin(email: string | undefined): Promise<void> {
     body: JSON.stringify({ email: email.toLowerCase() }),
   });
   if (!response.ok) throw new Error(`Failed (${response.status}): ${await response.text()}`);
-  console.log(`${email} can now sign in to the admin UI.`);
+  console.log(`${email} can now sign in and create viewers.`);
 }
 
 /** Runs the daily sync from this machine (same code as the Edge Function). */
 async function sync(): Promise<void> {
   const summary = await runSync({
     yt: await youtube(),
-    store: store(),
+    store: await store(),
     now: new Date(),
     timeZone: process.env.FAMILY_TIME_ZONE ?? "Asia/Taipei",
     quotaBudget: Number(process.env.QUOTA_BUDGET ?? 8000),
@@ -176,7 +193,7 @@ async function sync(): Promise<void> {
 
 /** Fills missing channel thumbnails now; the daily sync does a few per run. */
 async function thumbnails(): Promise<void> {
-  console.log(`Filled ${await fillMissingThumbnails(await youtube(), store())} channel thumbnails.`);
+  console.log(`Filled ${await fillMissingThumbnails(await youtube(), await store())} channel thumbnails.`);
 }
 
 async function withFile(file: string | undefined, action: typeof exportUnlabelled): Promise<void> {
@@ -184,11 +201,15 @@ async function withFile(file: string | undefined, action: typeof exportUnlabelle
     console.error("Give a file path, outside this public repository: it holds viewing data.");
     process.exit(1);
   }
-  await action({ url: env("SUPABASE_URL"), serviceKey: env("SUPABASE_SERVICE_ROLE_KEY") }, file);
+  await action({ url: env("SUPABASE_URL"), serviceKey: env("SUPABASE_SERVICE_ROLE_KEY"), viewerId: (await currentViewer()).id }, file);
 }
 
-const [command, ...args] = process.argv.slice(2);
+async function viewers(): Promise<void> {
+  for (const viewer of await directory().listViewers()) console.log(`${viewer.name}  ${viewer.id}  ${viewer.linked ? "linked" : "not linked"}`);
+}
+
 const commands: Record<string, () => Promise<void>> = {
+  viewers,
   link,
   "import-subs": importSubscriptions,
   "add-admin": () => addAdmin(args[0]),
@@ -202,7 +223,7 @@ const commands: Record<string, () => Promise<void>> = {
 
 const run = command ? commands[command] : undefined;
 if (!run) {
-  console.log("Commands: link | import-subs | whoami | playlists | add-admin <email> | sync | thumbnails | unlabelled <file> | suggest-labels <file>");
+  console.log("Commands: viewers | link | import-subs | whoami | playlists | add-admin <email> | sync | thumbnails | unlabelled <file> | suggest-labels <file>\nWith several viewers, add --viewer <name or id>.");
   process.exit(command ? 1 : 0);
 }
 run().catch((error: unknown) => {

@@ -10,7 +10,11 @@ Your parents keep using the official YouTube app on their TV. Every day a job pi
 videos from a whitelist of trusted channels and writes them into private playlists
 in their account. You (the admin) manage the whitelist and filters in a web UI.
 
-Scope: one family, one shared YouTube account, one whitelist. Rule-based selection;
+**Update 2026-12-24:** the app now supports several viewers, each with their own whitelist, filters,
+history and YouTube account, and several managers per viewer. See "Viewers and managers" in
+[database.md](database.md). Where this document says "parents" or "one family", read "each viewer".
+
+MVP scope: one family, one shared YouTube account, one whitelist. Rule-based selection;
 no AI in the MVP (AI classification and scoring are planned for v2).
 
 ## Architecture

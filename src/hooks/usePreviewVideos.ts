@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { LiveStatus, SourceKind, VideoRecord } from "@shared/types.ts";
+import { useViewerId } from "@/hooks/useViewers";
 import { supabase } from "@/lib/supabase";
 
 export interface PreviewVideo extends VideoRecord {
@@ -11,12 +12,14 @@ export interface PreviewVideo extends VideoRecord {
 
 /** The most recently published fetched videos, optionally only one topic's, for the filter preview. */
 export function usePreviewVideos(topicSlug: string | null, limit = 150) {
+  const viewerId = useViewerId();
   return useQuery({
-    queryKey: ["preview-videos", topicSlug, limit],
+    queryKey: ["preview-videos", viewerId, topicSlug, limit],
     queryFn: async (): Promise<PreviewVideo[]> => {
       let query = supabase
         .from("videos")
-        .select("*, sources!inner(title, kind, topic_slug)")
+        .select("*, sources!inner(title, kind, topic_slug, viewer_id)")
+        .eq("sources.viewer_id", viewerId)
         .order("published_at", { ascending: false })
         .limit(limit);
       if (topicSlug) query = query.eq("sources.topic_slug", topicSlug);

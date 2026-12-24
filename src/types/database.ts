@@ -21,6 +21,7 @@ export type Database = {
           is_ai: boolean
           label_slug: string
           needs_review: boolean
+          viewer_id: string
         }
         Insert: {
           channel_id: string
@@ -28,6 +29,7 @@ export type Database = {
           is_ai?: boolean
           label_slug?: string
           needs_review?: boolean
+          viewer_id: string
         }
         Update: {
           channel_id?: string
@@ -35,14 +37,15 @@ export type Database = {
           is_ai?: boolean
           label_slug?: string
           needs_review?: boolean
+          viewer_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "ai_channels_label_slug_fkey"
-            columns: ["label_slug"]
+            foreignKeyName: "ai_channels_viewer_id_label_slug_fkey"
+            columns: ["viewer_id", "label_slug"]
             isOneToOne: false
             referencedRelation: "excluded_labels"
-            referencedColumns: ["slug"]
+            referencedColumns: ["viewer_id", "slug"]
           },
         ]
       }
@@ -62,14 +65,17 @@ export type Database = {
         Row: {
           picked_on: string
           video_id: string
+          viewer_id: string
         }
         Insert: {
           picked_on: string
           video_id: string
+          viewer_id: string
         }
         Update: {
           picked_on?: string
           video_id?: string
+          viewer_id?: string
         }
         Relationships: []
       }
@@ -79,18 +85,21 @@ export type Database = {
           name: string
           slug: string
           sort: number
+          viewer_id: string
         }
         Insert: {
           description?: string
           name: string
           slug: string
           sort?: number
+          viewer_id: string
         }
         Update: {
           description?: string
           name?: string
           slug?: string
           sort?: number
+          viewer_id?: string
         }
         Relationships: []
       }
@@ -98,23 +107,23 @@ export type Database = {
         Row: {
           blocked_keywords: string[]
           exclude_live: boolean
-          id: number
           min_duration_seconds: number
           updated_at: string
+          viewer_id: string
         }
         Insert: {
           blocked_keywords?: string[]
           exclude_live?: boolean
-          id?: number
           min_duration_seconds?: number
           updated_at?: string
+          viewer_id: string
         }
         Update: {
           blocked_keywords?: string[]
           exclude_live?: boolean
-          id?: number
           min_duration_seconds?: number
           updated_at?: string
+          viewer_id?: string
         }
         Relationships: []
       }
@@ -126,6 +135,7 @@ export type Database = {
           id: number
           reason: string
           to_label: string | null
+          viewer_id: string
         }
         Insert: {
           channel_id: string
@@ -134,6 +144,7 @@ export type Database = {
           id?: never
           reason: string
           to_label?: string | null
+          viewer_id: string
         }
         Update: {
           channel_id?: string
@@ -142,6 +153,7 @@ export type Database = {
           id?: never
           reason?: string
           to_label?: string | null
+          viewer_id?: string
         }
         Relationships: []
       }
@@ -155,6 +167,7 @@ export type Database = {
           label: string
           model: string
           reason: string
+          viewer_id: string
         }
         Insert: {
           batch: string
@@ -165,6 +178,7 @@ export type Database = {
           label: string
           model: string
           reason: string
+          viewer_id: string
         }
         Update: {
           batch?: string
@@ -175,6 +189,7 @@ export type Database = {
           label?: string
           model?: string
           reason?: string
+          viewer_id?: string
         }
         Relationships: []
       }
@@ -184,18 +199,21 @@ export type Database = {
           key: string
           title: string
           youtube_playlist_id: string
+          viewer_id: string
         }
         Insert: {
           created_at?: string
           key: string
           title: string
           youtube_playlist_id: string
+          viewer_id: string
         }
         Update: {
           created_at?: string
           key?: string
           title?: string
           youtube_playlist_id?: string
+          viewer_id?: string
         }
         Relationships: []
       }
@@ -212,6 +230,7 @@ export type Database = {
           title: string
           topic_slug: string | null
           youtube_id: string
+          viewer_id: string
         }
         Insert: {
           created_at?: string
@@ -225,6 +244,7 @@ export type Database = {
           title: string
           topic_slug?: string | null
           youtube_id: string
+          viewer_id: string
         }
         Update: {
           created_at?: string
@@ -238,14 +258,15 @@ export type Database = {
           title?: string
           topic_slug?: string | null
           youtube_id?: string
+          viewer_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "sources_topic_slug_fkey"
-            columns: ["topic_slug"]
+            foreignKeyName: "sources_viewer_id_topic_slug_fkey"
+            columns: ["viewer_id", "topic_slug"]
             isOneToOne: false
             referencedRelation: "topics"
-            referencedColumns: ["slug"]
+            referencedColumns: ["viewer_id", "slug"]
           },
         ]
       }
@@ -259,6 +280,7 @@ export type Database = {
           status: string
           summary: Json | null
           trigger: string
+          viewer_id: string
         }
         Insert: {
           error?: string | null
@@ -269,6 +291,7 @@ export type Database = {
           status?: string
           summary?: Json | null
           trigger: string
+          viewer_id: string
         }
         Update: {
           error?: string | null
@@ -279,6 +302,7 @@ export type Database = {
           status?: string
           summary?: Json | null
           trigger?: string
+          viewer_id?: string
         }
         Relationships: []
       }
@@ -292,6 +316,7 @@ export type Database = {
           name: string
           slug: string
           sort: number
+          viewer_id: string
         }
         Insert: {
           allow_live_recordings?: boolean
@@ -302,6 +327,7 @@ export type Database = {
           name: string
           slug: string
           sort?: number
+          viewer_id: string
         }
         Update: {
           allow_live_recordings?: boolean
@@ -312,6 +338,7 @@ export type Database = {
           name?: string
           slug?: string
           sort?: number
+          viewer_id?: string
         }
         Relationships: []
       }
@@ -370,6 +397,7 @@ export type Database = {
           title: string
           video_id: string
           watched_at: string
+          viewer_id: string
         }
         Insert: {
           channel_id?: string | null
@@ -378,6 +406,7 @@ export type Database = {
           title: string
           video_id: string
           watched_at: string
+          viewer_id: string
         }
         Update: {
           channel_id?: string | null
@@ -386,6 +415,60 @@ export type Database = {
           title?: string
           video_id?: string
           watched_at?: string
+          viewer_id?: string
+        }
+        Relationships: []
+      }
+      viewer_managers: {
+        Row: {
+          created_at: string
+          email: string
+          role: string
+          viewer_id: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          role?: string
+          viewer_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          role?: string
+          viewer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "viewer_managers_viewer_id_fkey"
+            columns: ["viewer_id"]
+            isOneToOne: false
+            referencedRelation: "viewers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      viewers: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          youtube_channel_title: string | null
+          youtube_linked_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          youtube_channel_title?: string | null
+          youtube_linked_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          youtube_channel_title?: string | null
+          youtube_linked_at?: string | null
         }
         Relationships: []
       }
@@ -396,6 +479,7 @@ export type Database = {
           picked_on: string | null
           topic_slug: string | null
           video_id: string | null
+          viewer_id: string | null
         }
         Relationships: []
       }
@@ -408,14 +492,17 @@ export type Database = {
           label: string | null
           model: string | null
           reason: string | null
+          viewer_id: string | null
         }
         Relationships: []
       }
     }
     Functions: {
+      create_viewer: { Args: { p_copy_labels_from?: string; p_name: string }; Returns: string }
+      delete_viewer: { Args: { p_viewer_id: string }; Returns: undefined }
       is_admin: { Args: never; Returns: boolean }
       set_channel_label: {
-        Args: { p_channel_id: string; p_excluded_slug: string | null; p_title: string; p_topic_slug: string | null }
+        Args: { p_channel_id: string; p_excluded_slug: string | null; p_title: string; p_topic_slug: string | null; p_viewer_id: string }
         Returns: undefined
       }
     }

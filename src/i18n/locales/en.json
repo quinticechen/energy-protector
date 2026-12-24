@@ -8,7 +8,8 @@
     "filters": "Filters",
     "runs": "Run history",
     "history": "Watch history",
-    "labels": "Labels"
+    "labels": "Labels",
+    "viewers": "Viewers"
   },
   "actions": {
     "signIn": "Sign in with Google",
@@ -27,7 +28,7 @@
     "title": "Admin sign-in",
     "description": "Only Google accounts on the admin list can use this.",
     "notAdminTitle": "This account has no access",
-    "notAdminBody": "{{email}} is not on the admin list. Add it with the CLI's add-admin command, or sign in with another account.",
+    "notAdminBody": "{{email}} does not manage any viewer yet. Ask an owner to add you on their Viewers page, or sign in with another account.",
     "error": "Sign-in failed: {{message}}"
   },
   "sources": {
@@ -55,17 +56,18 @@
       "not_found": "No such channel or playlist on YouTube",
       "topic_required": "Choose a topic for this channel first",
       "unauthorized": "Your session expired; sign in again",
-      "generic": "Something went wrong: {{message}}"
+      "generic": "Something went wrong: {{message}}",
+      "not_linked": "No YouTube account is linked to this viewer; see the Viewers page"
     },
     "syncing": "Syncing YouTube subscriptions…",
     "syncedNoChange": "In sync with YouTube subscriptions; no changes",
     "synced": "Synced with YouTube: {{added}} added, {{unsubscribed}} unsubscribed ({{disabled}} switched off)",
-    "syncSkipped": "YouTube returned no subscriptions, so nothing changed for safety. Check that the linked account is your parents'.",
+    "syncSkipped": "YouTube returned no subscriptions, so nothing changed for safety. Check that the right account is linked.",
     "syncError": "Subscription sync failed: {{message}}",
     "syncNow": "Sync YouTube subscriptions again",
     "unsubscribed": "Unsubscribed",
     "manual": "Added manually",
-    "unsubscribedHint": "Your parents' account unsubscribed from this channel, so it was switched off."
+    "unsubscribedHint": "The viewer's account unsubscribed from this channel, so it was switched off."
   },
   "filters": {
     "title": "Filters",
@@ -156,8 +158,8 @@
   },
   "history": {
     "title": "Watch history",
-    "description": "Import the YouTube watch history of your parents' account to see what they actually watch.",
-    "privacy": "The history is stored in the database and only admins can see it. Tell your parents before you export it.",
+    "description": "Import the YouTube watch history of this viewer to see what they actually watch.",
+    "privacy": "The history is stored in the database and only this viewer's managers can see it. Tell them before you export someone else's history.",
     "stored": "{{count}} views stored, last import: {{date}}",
     "openTakeout": "Open Google Takeout",
     "upload": "Import watch history",
@@ -167,14 +169,14 @@
     "cleared": "Cleared",
     "imported": "Added {{added}} views, skipped {{ads}} ads",
     "steps": {
-      "account": "Open Google Takeout with the link at the top right, signed in to the account your parents watch YouTube with.",
+      "account": "Open Google Takeout with the link at the top right, signed in to the account this viewer watches YouTube with.",
       "history": "Select only \"history\" under YouTube, then create the export.",
       "upload": "Download and unzip it, then import watch-history.html from the history folder here (JSON works too)."
     },
     "errors": {
       "zip": "This is a ZIP file. Unzip it first, then choose watch-history.html in the history folder.",
       "invalid": "This file could not be read. Choose the watch history file (HTML or JSON) from Google Takeout.",
-      "no_videos": "There are no watched videos in this file. Check that you exported watch history from your parents' account.",
+      "no_videos": "There are no watched videos in this file. Check that you exported watch history from this viewer's account.",
       "generic": "Something went wrong: {{message}}",
       "unknown_dates": "The dates in this file could not be read. Export again in JSON format."
     },
@@ -215,7 +217,7 @@
     "addToWhitelist": "Add to whitelist…",
     "markAi": "Mark as excluded",
     "unmarkAi": "Remove the excluded mark",
-    "aiAdvice": "Marks only affect the numbers here. To reduce recommendations, choose \"Don't recommend channel\" on your parents' YouTube home page and delete the related history.",
+    "aiAdvice": "Marks only affect the numbers here. To reduce recommendations, choose \"Don't recommend channel\" on the viewer's YouTube home page and delete the related history.",
     "noChannels": "No matching channels.",
     "moreChannels": "Showing the top {{shown}} of {{count}} channels.",
     "unknownChannel": "{{count}} more videos have no channel (possibly removed or private); they count as \"Other\".",
@@ -223,7 +225,7 @@
     "topicChanged": "Changed the topic of \"{{title}}\"",
     "picks": {
       "title": "How picks perform",
-      "summary": "In this period the daily playlist had {{picks}} picks; your parents watched {{watched}} ({{percent}}%).",
+      "summary": "In this period the daily playlist had {{picks}} picks, of which {{watched}} were watched ({{percent}}%).",
       "topic": "Topic",
       "views": "Views of whitelist channels",
       "watched": "Picks watched / picked",
@@ -249,7 +251,7 @@
     "topicInUse": "Channels still use this label, so it cannot be deleted",
     "saveError": "Could not save: {{message}}",
     "reviewTitle": "Review labels",
-    "reviewDescription": "The channels your parents watched and their labels. Confirming a label does not change any playlist; switching on \"Whitelist\" does.",
+    "reviewDescription": "The channels this viewer watched and their labels. Confirming a label does not change any playlist; switching on \"Whitelist\" does.",
     "states": {
       "pending": "To review",
       "unlabelled": "Unlabelled",
@@ -281,13 +283,13 @@
     "manage": {
       "topics": {
         "title": "Labels that can be recommended",
-        "description": "A label is a topic. Once it has an enabled channel, it becomes a playlist on your parents' YouTube. The clearer the description, the better the suggested labels. After a rename, the playlist gets the new name on the next update.",
+        "description": "A label is a topic. Once it has an enabled channel, it becomes a playlist on YouTube. The clearer the description, the better the suggested labels. After a rename, the playlist gets the new name on the next update.",
         "count": "Enabled / channels",
         "placeholder": "e.g. hiking, camping and small towns in Taiwan"
       },
       "excluded_labels": {
         "title": "Excluded labels",
-        "description": "Only to understand which unwanted content your parents watch. They never become a playlist.",
+        "description": "Only to understand which unwanted content is watched. They never become a playlist.",
         "count": "Channels",
         "placeholder": "e.g. AI-generated short dramas"
       }
@@ -310,5 +312,40 @@
       "low": "Low confidence"
     },
     "confidenceFilter": "Filter by confidence"
+  },
+  "viewers": {
+    "current": "Current viewer",
+    "name": "Name",
+    "namePlaceholder": "E.g. Me, Parents",
+    "createTitle": "Add a viewer",
+    "createDescription": "A viewer is someone you pick videos for. Each one has their own channels, labels, filters, watch history and YouTube playlists.",
+    "create": "Add viewer",
+    "created": "Added \"{{name}}\"",
+    "labelsFrom": "Where the labels come from",
+    "copyLabels": "Copy the labels of \"{{name}}\"",
+    "builtInLabels": "Use the built-in labels",
+    "linked": "Linked YouTube channel: {{channel}}",
+    "notLinked": "No YouTube account linked yet. You can already import watch history to analyse it. To create playlists, run this command in the project folder and sign in with this viewer's account.",
+    "linkFirst": "No YouTube account is linked to this viewer; see the Viewers page",
+    "delete": "Delete \"{{name}}\"",
+    "deleteTitle": "Delete viewer \"{{name}}\"?",
+    "deleteBody": "This deletes the viewer's channels, labels, watch history and settings for every manager and cannot be undone. Playlists on YouTube stay.",
+    "managers": "Managers",
+    "managersHint": "Managers see the watch history and edit channels and labels. Owners can also rename or delete the viewer and choose its managers. No email is sent: ask them to sign in with this Google account.",
+    "you": "(you)",
+    "role": "Role",
+    "roles": {
+      "owner": "Owner",
+      "manager": "Manager"
+    },
+    "email": "Manager's Google account",
+    "emailPlaceholder": "Their Google account email",
+    "addManager": "Add manager",
+    "managerAdded": "Added {{email}}",
+    "alreadyManager": "This person is already a manager.",
+    "removeManager": "Remove {{email}}",
+    "leave": "Leave",
+    "lastOwner": "At least one owner is needed",
+    "error": "Could not save: {{message}}"
   }
 }

@@ -11,6 +11,7 @@ const PAGE_SIZE = 1000;
 interface Database {
   url: string;
   serviceKey: string;
+  viewerId: string;
 }
 
 interface ViewRow {
@@ -35,7 +36,7 @@ async function request<T>(db: Database, method: string, path: string, body?: unk
 async function readAll<Row>(db: Database, path: string): Promise<Row[]> {
   const rows: Row[] = [];
   for (;;) {
-    const page = await request<Row[]>(db, "GET", `${path}&limit=${PAGE_SIZE}&offset=${rows.length}`);
+    const page = await request<Row[]>(db, "GET", `${path}&viewer_id=eq.${db.viewerId}&limit=${PAGE_SIZE}&offset=${rows.length}`);
     rows.push(...page);
     if (page.length < PAGE_SIZE) return rows;
   }
@@ -107,6 +108,7 @@ export async function suggestLabels(db: Database, file: string): Promise<void> {
 
   // The database checks the expected state again, so a decision made in the meantime is kept.
   const saved = await request<string[]>(db, "POST", "rpc/suggest_channel_labels", {
+    p_viewer_id: db.viewerId,
     p_model: model,
     p_batch: batch,
     p_items: plan.accepted.map(({ channel, suggestion }) => ({

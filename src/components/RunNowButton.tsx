@@ -3,10 +3,12 @@ import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { IconButton } from "@/components/IconButton";
 import { useRunSync } from "@/hooks/useRuns";
+import { useViewerContext } from "@/hooks/useViewers";
 
 export function RunNowButton() {
   const { t } = useTranslation();
   const runSync = useRunSync();
+  const { linked } = useViewerContext().current;
 
   const run = () => {
     const toastId = toast.loading(t("runs.running"));
@@ -19,5 +21,5 @@ export function RunNowButton() {
     });
   };
 
-  return <IconButton icon={RefreshCw} label={t("actions.runNow")} variant="default" loading={runSync.isPending} onClick={run} />;
+  return <IconButton icon={RefreshCw} label={linked ? t("actions.runNow") : t("viewers.linkFirst")} variant="default" disabled={!linked} loading={runSync.isPending} onClick={run} />;
 }
