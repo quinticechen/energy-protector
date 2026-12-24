@@ -1,0 +1,149 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { CheckCircle2, Copy, Loader2, LogIn } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
+import { IconButton } from "@/components/IconButton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useFinishYouTubeLink, useStartYouTubeLink, useYouTubeInvite, youTubeLinkErrorCode } from "@/hooks/useYouTubeLink";
+
+const GOOGLE_PERMISSIONS_URL = "https://myaccount.google.com/permissions";
+// Google refuses to sign in inside these apps' own browsers.
+const IN_APP_BROWSER = /\bLine\/|FBAN|FBAV|Instagram|; wv\)/;
+
+function Shell({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
+      <Card className="w-full max-w-md">{children}</Card>
+    </div>
+  );
+}
+
+function Working({ text }: { text: string }) {
+  return (
+    <CardContent className="flex items-center justify-center gap-2 py-12 text-muted-foreground" role="status">
+      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+      {text}
+    </CardContent>
+  );
+}
+
+/** Opened from an invitation link by the viewer, who is not signed in here. */
+export function ConnectPage() {
+  const { t } = useTranslation();
+  const [params] = useSearchParams();
+  const token = params.get("invite") ?? "";
+  const failed = params.get("failed");
+  const invite = useYouTubeInvite(token);
+  const start = useStartYouTubeLink();
+
+  if (invite.isPending) return <Shell><Working text={t("common.loading")} /></Shell>;
+  if (invite.isError) {
+    const code = youTubeLinkErrorCode(invite.error);
+    return (
+      <Shell>
+        <CardHeader>
+          <CardTitle>{t("connect.unavailable")}</CardTitle>
+          <CardDescription className="text-base">{t(`youtube.errors.${code}`, { message: invite.error.message })}</CardDescription>
+        </CardHeader>
+      </Shell>
+    );
+  }
+
+  const inAppBrowser = IN_APP_BROWSER.test(navigator.userAgent);
+  const copyAddress = () => {
+    navigator.clipboard
+      .writeText(window.location.href)
+      .then(() => toast.success(t("youtube.invite.copied")))
+      .catch(() => toast.error(t("youtube.invite.copyFailed")));
+  };
+
+  return (
+    <Shell>
+      <CardHeader>
+        <CardTitle>{t("connect.title")}</CardTitle>
+        <CardDescription className="text-base">{t("connect.intro", { email: invite.data.invitedBy, name: invite.data.viewerName })}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4 text-base">
+        {failed && (
+          <Alert variant="destructive">
+            <AlertDescription>{t(`youtube.errors.${youTubeLinkErrorCode(failed)}`, { message: failed })}</AlertDescription>
+          </Alert>
+        )}
+        <div>
+          <p className="font-medium">{t("connect.willTitle")}</p>
+          <ul className="list-disc pl-5">
+            <li>{t("connect.willSubscriptions")}</li>
+            <li>{t("connect.willPlaylists")}</li>
+          </ul>
+        </div>
+        <p>{t("connect.wont")}</p>
+        <p className="text-sm text-muted-foreground">{t("connect.googleNote")}</p>
+        {inAppBrowser ? (
+          <div className="flex items-center gap-2 rounded-md border px-3 py-2">
+            <span className="flex-1">{t("connect.inAppBrowser")}</span>
+            <IconButton icon={Copy} label={t("youtube.invite.copy")} variant="default" onClick={copyAddress} />
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 rounded-md border px-3 py-2">
+            <span className="flex-1">{t("connect.action")}</span>
+            <IconButton
+              icon={LogIn}
+              label={t("connect.agree")}
+              variant="default"
+              loading={start.isPending}
+              onClick={() =>
+                start.mutate(
+                  { invite: token },
+                  { onError: (error) => toast.error(t(`youtube.errors.${youTubeLinkErrorCode(error)}`, { message: error.message })) },
+                )
+              }
+            />
+          </div>
+        )}
+        <p className="text-sm text-muted-foreground">
+          {t("connect.revoke")}{" "}
+          <a href={GOOGLE_PERMISSIONS_URL} target="_blank" rel="noreferrer" className="underline">
+            {t("connect.revokeLink")}
+          </a>
+        </p>
+      </CardContent>
+    </Shell>
+  );
+}
+
+/** Google returns the viewer here. */
+export function ConnectCallbackPage({ invite }: { invite: string }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const { mutateAsync: finish } = useFinishYouTubeLink();
+  const [channel, setChannel] = useState<string | null>(null);
+  const started = useRef(false);
+
+  useEffect(() => {
+    // The code works only once (StrictMode runs effects twice in development).
+    if (started.current) return;
+    started.current = true;
+    finish(params)
+      .then(({ channelTitle }) => {
+        setChannel(channelTitle);
+        window.history.replaceState(null, "", "/connect");
+      })
+      .catch((error: Error) => navigate(`/connect?${new URLSearchParams({ invite, failed: youTubeLinkErrorCode(error) })}`, { replace: true }));
+  }, [finish, invite, navigate, params]);
+
+  if (channel === null) return <Shell><Working text={t("youtube.linking")} /></Shell>;
+  return (
+    <Shell>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <CheckCircle2 className="h-6 w-6 text-primary" aria-hidden />
+          {t("connect.doneTitle")}
+        </CardTitle>
+        <CardDescription className="text-base">{t("connect.doneBody", { channel })}</CardDescription>
+      </CardHeader>
+    </Shell>
+  );
+}

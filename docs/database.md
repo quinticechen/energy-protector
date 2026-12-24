@@ -55,6 +55,11 @@ managers (emails) >──< viewers ──< every other table, through viewer_id
 - Created with `create_viewer()`, which copies another viewer's labels or adds the built-in ones.
   `delete_viewer()` (owners only) also deletes everything stored about the viewer.
 
+### `youtube_invites`
+- The open link an owner sent so that a viewer can authorize their own account without signing in here.
+  One per viewer; valid for 7 days and used up by linking. Only the token's SHA-256 is stored
+  (`create_youtube_invite()`, `get_youtube_invite()`). No direct access for anyone signed in.
+
 ### `viewer_managers`
 - `viewer_id` + `email` (lower case), `role`: `manager` sees and edits the viewer's data; `owner` can also
   rename or delete the viewer and choose managers. A trigger keeps at least one owner.
