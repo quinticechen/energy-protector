@@ -52,6 +52,7 @@ export interface YouTubeApi {
   listPlaylistItems(playlistId: string, maxItems: number): Promise<PlaylistEntry[]>;
   listVideos(ids: string[]): Promise<VideoDetails[]>;
   createPlaylist(title: string, description: string): Promise<string>;
+  renamePlaylist(playlistId: string, title: string, description: string): Promise<void>;
   insertPlaylistItem(playlistId: string, videoId: string, position?: number): Promise<void>;
   deletePlaylistItem(itemId: string): Promise<void>;
   getChannel(lookup: { id: string } | { handle: string }): Promise<ChannelDetails | null>;
@@ -189,6 +190,11 @@ export function createYouTubeClient(options: { accessToken: string; fetchFn?: Fe
         { snippet: { title, description }, status: { privacyStatus: "private" } },
       );
       return created.id;
+    },
+
+    async renamePlaylist(playlistId, title, description) {
+      // An update without the description would erase it.
+      await call("PUT", "playlists", { part: "snippet" }, QUOTA_COST.write, { id: playlistId, snippet: { title, description } });
     },
 
     async insertPlaylistItem(playlistId, videoId, position) {

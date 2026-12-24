@@ -25,6 +25,7 @@ export class FakeYouTube implements YouTubeApi {
   failingPlaylists = new Set<string>();
   /** Videos the API refuses to add (e.g. turned private after being fetched). */
   rejectInserts = new Set<string>();
+  rejectRenames = false;
   writes: string[] = [];
   private quota = 0;
   private nextId = 1;
@@ -80,6 +81,14 @@ export class FakeYouTube implements YouTubeApi {
     this.playlists.set(id, { title, items: [] });
     this.writes.push(`create ${title}`);
     return id;
+  }
+
+  async renamePlaylist(playlistId: string, title: string): Promise<void> {
+    this.quota += QUOTA_COST.write;
+    const playlist = this.playlists.get(playlistId);
+    if (!playlist || this.rejectRenames) throw new YouTubeError(403, "forbidden", "cannot rename");
+    playlist.title = title;
+    this.writes.push(`rename ${title}`);
   }
 
   async insertPlaylistItem(playlistId: string, videoId: string, position?: number): Promise<void> {

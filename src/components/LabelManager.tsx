@@ -3,10 +3,13 @@ import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { IconButton } from "@/components/IconButton";
+import { InlineField } from "@/components/InlineField";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useAddLabel, useDeleteLabel, useDescribeLabel, type EditableLabel, type LabelKind } from "@/hooks/useLabels";
+import { useAddLabel, useDeleteLabel, useUpdateLabel, type EditableLabel, type LabelKind } from "@/hooks/useLabels";
+
+const MAX_NAME_LENGTH = 20;
 
 interface LabelManagerProps {
   kind: LabelKind;
@@ -22,7 +25,7 @@ interface LabelManagerProps {
 export function LabelManager({ kind, labels, takenNames, usage, fixed = [] }: LabelManagerProps) {
   const { t } = useTranslation();
   const addLabel = useAddLabel(kind);
-  const describeLabel = useDescribeLabel(kind);
+  const updateLabel = useUpdateLabel(kind);
   const deleteLabel = useDeleteLabel(kind);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -30,6 +33,27 @@ export function LabelManager({ kind, labels, takenNames, usage, fixed = [] }: La
 
   const trimmed = name.trim();
   const duplicate = takenNames.includes(trimmed);
+
+  const save = (label: EditableLabel, changes: { name?: string; description?: string }, revert: () => void) =>
+    updateLabel.mutate(
+      { slug: label.slug, ...changes },
+      {
+        onSuccess: () => toast.success(t("labels.updated", { name: changes.name ?? label.name })),
+        onError: (error) => {
+          revert();
+          onError(error);
+        },
+      },
+    );
+
+  const rename = (label: EditableLabel, newName: string, revert: () => void) => {
+    if (newName && !takenNames.includes(newName)) {
+      save(label, { name: newName }, revert);
+      return;
+    }
+    revert();
+    toast.error(t(newName ? "labels.duplicate" : "labels.nameRequired"));
+  };
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -57,7 +81,7 @@ export function LabelManager({ kind, labels, takenNames, usage, fixed = [] }: La
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-32">{t("labels.name")}</TableHead>
+              <TableHead className="w-40">{t("labels.name")}</TableHead>
               <TableHead>{t("labels.meaning")}</TableHead>
               <TableHead className="w-28 text-right">{t(`labels.manage.${kind}.count`)}</TableHead>
               <TableHead className="w-12" />
@@ -69,22 +93,22 @@ export function LabelManager({ kind, labels, takenNames, usage, fixed = [] }: La
               const isFixed = fixed.includes(label.slug);
               return (
                 <TableRow key={label.slug}>
-                  <TableCell className="font-medium">{label.name}</TableCell>
                   <TableCell>
-                    <Input
-                      key={label.description}
-                      defaultValue={label.description}
+                    <InlineField
+                      value={label.name}
+                      aria-label={`${label.name} · ${t("labels.name")}`}
+                      maxLength={MAX_NAME_LENGTH}
+                      className="h-9 font-medium"
+                      onSave={(name, revert) => rename(label, name, revert)}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <InlineField
+                      value={label.description}
                       placeholder={t("labels.meaningEmpty")}
                       aria-label={`${label.name} · ${t("labels.meaning")}`}
                       className="h-9"
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur();
-                      }}
-                      onBlur={(event) => {
-                        const value = event.target.value.trim();
-                        if (value === label.description) return;
-                        describeLabel.mutate({ slug: label.slug, description: value }, { onSuccess: () => toast.success(t("labels.meaningSaved", { name: label.name })), onError });
-                      }}
+                      onSave={(description, revert) => save(label, { description }, revert)}
                     />
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
@@ -104,7 +128,7 @@ export function LabelManager({ kind, labels, takenNames, usage, fixed = [] }: La
           </TableBody>
         </Table>
         <form onSubmit={onSubmit} className="flex flex-wrap items-center gap-2">
-          <Input value={name} onChange={(event) => setName(event.target.value)} placeholder={t("labels.newName")} aria-label={t("labels.newName")} maxLength={20} className="w-36" />
+          <Input value={name} onChange={(event) => setName(event.target.value)} placeholder={t("labels.newName")} aria-label={t("labels.newName")} maxLength={MAX_NAME_LENGTH} className="w-36" />
           <Input
             value={description}
             onChange={(event) => setDescription(event.target.value)}
