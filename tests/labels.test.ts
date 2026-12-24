@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { AI_LABEL, labelChannels, planSuggestions, type AiMark, type ExcludedLabel } from "../supabase/functions/_shared/labels.ts";
-import type { Source, Topic } from "../supabase/functions/_shared/types.ts";
+import { AI_LABEL, labelChannels, planSuggestions, type AiMark, type LabelSuggestion } from "../supabase/functions/_shared/labels.ts";
+import type { Source } from "../supabase/functions/_shared/types.ts";
 import type { WatchEntry } from "../supabase/functions/_shared/watchHistory.ts";
-import { NO_TOPIC_RULES } from "../supabase/functions/_shared/filters.ts";
 
 const view = (channelId: string | null, title = "t"): WatchEntry => ({
   videoId: `${channelId}-${title}`,
@@ -25,11 +24,6 @@ const source = (youtubeId: string, patch: Partial<Source> = {}): Source => ({
   ...patch,
 });
 const mark = (channelId: string, patch: Partial<AiMark> = {}): AiMark => ({ channelId, isAi: true, label: AI_LABEL, needsReview: false, ...patch });
-const topics: Topic[] = [{ slug: "travel", name: "旅遊", sort: 1, description: "", rules: { ...NO_TOPIC_RULES } }];
-const excluded: ExcludedLabel[] = [
-  { slug: AI_LABEL, name: "AI 內容", description: "", sort: 0 },
-  { slug: "x-drama", name: "AI 短劇", description: "", sort: 1 },
-];
 
 function labelOne(sources: Source[], marks: AiMark[]) {
   const [{ label, state }] = labelChannels([view("a")], sources, marks);
@@ -71,33 +65,42 @@ test("labels: pending suggestions stay listed without history; other sources do 
   assert.deepEqual(channels.map((channel) => channel.channelId), ["a"]);
 });
 
-test("suggestions: only known labels for channels nobody labelled or reviewed", () => {
-  const channels = labelChannels(["a", "b", "c", "d"].map((id) => view(id)), [source("c")], [mark("d", { isAi: false })]);
-  const plan = planSuggestions(
-    [
-      { channelId: "a", label: AI_LABEL },
-      { channelId: "b", label: "travel" },
-      { channelId: "b", label: AI_LABEL },
-      { channelId: "c", label: AI_LABEL },
-      { channelId: "d", label: AI_LABEL },
-      { channelId: "x", label: "travel" },
-    ],
-    channels,
-    topics,
-    excluded,
-  );
-  assert.deepEqual(plan.excluded.map(({ channel, label }) => [channel.channelId, label]), [["a", AI_LABEL]]);
-  assert.deepEqual(plan.topics.map(({ channel, topicSlug }) => [channel.channelId, topicSlug]), [["b", "travel"]]);
-  assert.equal(plan.rejected.length, 4);
-  assert.match(planSuggestions([{ channelId: "a", label: "nope" }], channels, topics, excluded).rejected[0], /unknown label/);
+const KNOWN = new Set(["travel", "craft", AI_LABEL]);
+const suggest = (channelId: string, label: string, patch: Partial<LabelSuggestion> = {}): LabelSuggestion => ({
+  channelId,
+  label,
+  confidence: "high",
+  reason: "因為",
+  ...patch,
 });
 
-test("suggestions: general AI marks can be narrowed, specific ones and topics cannot", () => {
-  const channels = labelChannels(["a", "b", "c"].map((id) => view(id)), [source("c")], [mark("a"), mark("b", { label: "x-drama" })]);
-  const suggest = (channelId: string, label: string) => planSuggestions([{ channelId, label }], channels, topics, excluded);
-  assert.deepEqual(suggest("a", "x-drama").excluded.map(({ label }) => label), ["x-drama"]);
-  assert.equal(suggest("a", "travel").rejected.length, 1);
-  assert.equal(suggest("a", AI_LABEL).rejected.length, 1);
-  assert.equal(suggest("b", AI_LABEL).rejected.length, 1);
-  assert.equal(suggest("c", "x-drama").rejected.length, 1);
+test("suggestions: accepted for unlabelled and unreviewed channels", () => {
+  const channels = labelChannels(["a", "b"].map((id) => view(id)), [source("b", { needsReview: true })], []);
+  const plan = planSuggestions([suggest("a", AI_LABEL), suggest("b", "craft")], channels, KNOWN);
+  assert.deepEqual(plan.accepted.map(({ channel, suggestion }) => [channel.channelId, suggestion.label]), [["a", AI_LABEL], ["b", "craft"]]);
+  assert.deepEqual(plan.rejected, []);
+});
+
+test("suggestions: a confirmed label is only questioned by naming it, a whitelisted channel never", () => {
+  const channels = labelChannels(
+    ["a", "b", "c"].map((id) => view(id)),
+    [source("a"), source("b", { enabled: true })],
+    [mark("c", { isAi: false })],
+  );
+  const accepted = (item: LabelSuggestion) => planSuggestions([item], channels, KNOWN).accepted.length;
+  assert.equal(accepted(suggest("a", "craft")), 0);
+  assert.equal(accepted(suggest("a", "craft", { replaces: AI_LABEL })), 0);
+  assert.equal(accepted(suggest("a", "craft", { replaces: "travel" })), 1);
+  assert.equal(accepted(suggest("a", "travel", { replaces: "travel" })), 0);
+  assert.equal(accepted(suggest("b", "craft", { replaces: "travel" })), 0);
+  assert.equal(accepted(suggest("c", "craft")), 0, "a decision for no label stands");
+});
+
+test("suggestions: malformed ones are left out with a reason", () => {
+  const channels = labelChannels([view("a")], [], []);
+  const problem = (...items: LabelSuggestion[]) => planSuggestions(items, channels, KNOWN).rejected[0];
+  assert.match(problem(suggest("x", "travel")), /not in the watch history/);
+  assert.match(problem(suggest("a", "nope")), /unknown label/);
+  assert.match(problem(suggest("a", "travel"), suggest("a", AI_LABEL)), /twice/);
+  assert.match(problem(suggest("a", "travel", { reason: "" })), /reason/);
 });

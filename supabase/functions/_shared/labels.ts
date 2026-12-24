@@ -1,5 +1,5 @@
 // Channel labels: which watched channels have one, and checking suggested ones.
-import type { Source, Topic } from "./types.ts";
+import type { Source } from "./types.ts";
 import { cleanTitle, type WatchEntry } from "./watchHistory.ts";
 
 /** The built-in excluded label; admins can add narrower ones (slug "x-…"). */
@@ -94,44 +94,57 @@ export function labelChannels(entries: WatchEntry[], sources: Source[], marks: A
   return [...channels.values()].sort((a, b) => b.count - a.count);
 }
 
+export const CONFIDENCES = ["high", "medium", "low"] as const;
+export type Confidence = (typeof CONFIDENCES)[number];
+
 export interface LabelSuggestion {
   channelId: string;
+  /** A topic or excluded label slug. */
   label: string;
+  confidence: Confidence;
+  /** Shown to the admin, so in their language. */
+  reason: string;
+  /** Required to question a confirmed label: the label the admin chose. */
+  replaces?: string;
 }
 
 export interface SuggestionPlan {
-  excluded: { channel: LabelledChannel; label: string }[];
-  topics: { channel: LabelledChannel; topicSlug: string }[];
+  accepted: { channel: LabelledChannel; suggestion: LabelSuggestion }[];
   /** Human-readable reasons for the suggestions left out. */
   rejected: string[];
 }
 
-/** An admin's plain "AI content" may still be narrowed down to a more specific excluded label. */
-export function isRefinable(channel: LabelledChannel): boolean {
-  return channel.label === AI_LABEL;
-}
-
 /**
- * Keeps suggestions with a known label for channels nobody has labelled or reviewed, and
- * narrower excluded labels for channels that only have the general one.
+ * Keeps well-formed suggestions for unlabelled channels and for earlier suggestions nobody
+ * reviewed. A confirmed label is only questioned when the suggestion names it, and a
+ * whitelisted channel never is.
  */
-export function planSuggestions(suggestions: LabelSuggestion[], channels: LabelledChannel[], topics: Topic[], excludedLabels: ExcludedLabel[]): SuggestionPlan {
+export function planSuggestions(suggestions: LabelSuggestion[], channels: LabelledChannel[], knownLabels: ReadonlySet<string>): SuggestionPlan {
   const byId = new Map(channels.map((channel) => [channel.channelId, channel]));
-  const slugs = new Set(topics.map((topic) => topic.slug));
-  const excludedSlugs = new Set(excludedLabels.map((item) => item.slug));
   const seen = new Set<string>();
-  const plan: SuggestionPlan = { excluded: [], topics: [], rejected: [] };
-  for (const { channelId, label } of suggestions) {
+  const plan: SuggestionPlan = { accepted: [], rejected: [] };
+  for (const suggestion of suggestions) {
+    const { channelId, label, confidence, reason, replaces } = suggestion;
     const channel = byId.get(channelId);
-    if (!channel) plan.rejected.push(`${channelId}: not in the watch history`);
-    else if (channel.state !== "unlabelled" && !(isRefinable(channel) && label !== AI_LABEL && excludedSlugs.has(label))) plan.rejected.push(`${channelId}: already labelled or reviewed`);
-    else if (seen.has(channelId)) plan.rejected.push(`${channelId}: suggested twice`);
-    else if (!excludedSlugs.has(label) && !slugs.has(label)) plan.rejected.push(`${channelId}: unknown label "${label}"`);
-    else {
-      seen.add(channelId);
-      if (excludedSlugs.has(label)) plan.excluded.push({ channel, label });
-      else plan.topics.push({ channel, topicSlug: label });
+    const problem = !channel
+      ? "not in the watch history"
+      : seen.has(channelId)
+        ? "suggested twice"
+        : !knownLabels.has(label)
+          ? `unknown label "${label}"`
+          : !CONFIDENCES.includes(confidence) || !reason
+            ? "needs a confidence (high, medium, low) and a reason"
+            : channel.enabled
+              ? "whitelisted"
+              : channel.state === "confirmed" && (channel.label === null || replaces !== channel.label || label === channel.label)
+                ? "an admin already decided"
+                : null;
+    if (problem || !channel) {
+      plan.rejected.push(`${channelId}: ${problem}`);
+      continue;
     }
+    seen.add(channelId);
+    plan.accepted.push({ channel, suggestion });
   }
   return plan;
 }

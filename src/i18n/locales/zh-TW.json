@@ -293,6 +293,22 @@
       }
     },
     "updated": "已更新標籤「{{name}}」",
-    "nameRequired": "標籤需要名稱。"
+    "nameRequired": "標籤需要名稱。",
+    "why": "為什麼改掉「{{name}}」的標籤？（可略過）",
+    "reasons": {
+      "ai_made": "是 AI 做的",
+      "not_ai": "不是 AI 做的",
+      "low_value": "內容沒幫助",
+      "useful": "其實有幫助",
+      "wrong_topic": "主題不對",
+      "mixed": "內容混雜"
+    },
+    "confidence": {
+      "all": "全部把握",
+      "high": "把握高",
+      "medium": "把握中",
+      "low": "把握低"
+    },
+    "confidenceFilter": "依把握程度篩選"
   }
 }

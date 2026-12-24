@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ExcludedLabel, LabelledChannel } from "@shared/labels.ts";
+import type { Confidence, ExcludedLabel, LabelledChannel } from "@shared/labels.ts";
+import { fetchAll } from "@/lib/fetchAll";
 import { supabase } from "@/lib/supabase";
 
 function useRefresh(keys: string[]) {
@@ -23,6 +24,48 @@ export function useSetLabel() {
       if (error) throw error;
     },
     onSuccess: refresh,
+  });
+}
+
+export interface StoredSuggestion {
+  label: string;
+  confidence: Confidence;
+  reason: string;
+}
+
+/** The latest suggestion per channel, with why it was made. */
+export function useLabelSuggestions() {
+  return useQuery({
+    queryKey: ["label-suggestions"],
+    refetchOnWindowFocus: true,
+    queryFn: async (): Promise<Map<string, StoredSuggestion>> => {
+      const rows = await fetchAll((from, to) =>
+        supabase.from("latest_label_suggestions").select("channel_id, label, confidence, reason").order("channel_id").range(from, to),
+      );
+      // Generated types make every view column nullable; none of these ever are.
+      return new Map(
+        rows.flatMap(({ channel_id, label, confidence, reason }): [string, StoredSuggestion][] =>
+          channel_id && label && reason ? [[channel_id, { label, confidence: confidence as Confidence, reason }]] : [],
+        ),
+      );
+    },
+  });
+}
+
+export const CHANGE_REASONS = ["ai_made", "not_ai", "low_value", "useful", "wrong_topic", "mixed"] as const;
+
+export interface LabelChange {
+  channelId: string;
+  from: string | null;
+  to: string | null;
+}
+
+export function useSaveChangeReason() {
+  return useMutation({
+    mutationFn: async ({ channelId, from, to, reason }: LabelChange & { reason: (typeof CHANGE_REASONS)[number] }) => {
+      const { error } = await supabase.from("label_change_reasons").insert({ channel_id: channelId, from_label: from, to_label: to, reason });
+      if (error) throw error;
+    },
   });
 }
 

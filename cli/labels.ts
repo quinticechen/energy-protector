@@ -1,7 +1,7 @@
 // Label suggestions: Claude Code reads the unlabelled channels, writes a file of
 // suggestions, and an admin reviews them in the UI (標籤). Nothing here enables a channel.
 import { readFileSync, writeFileSync } from "node:fs";
-import { AI_LABEL, isRefinable, labelChannels, planSuggestions, type ExcludedLabel, type LabelledChannel, type LabelSuggestion } from "../supabase/functions/_shared/labels.ts";
+import { labelChannels, planSuggestions, type ExcludedLabel, type LabelledChannel, type LabelSuggestion } from "../supabase/functions/_shared/labels.ts";
 import { sourceFromRow, topicFromRow, type SourceRow, type TopicRow } from "../supabase/functions/_shared/restStore.ts";
 import type { Topic } from "../supabase/functions/_shared/types.ts";
 
@@ -69,65 +69,58 @@ export async function exportUnlabelled(db: Database, file: string): Promise<void
   const byId = new Map(channels.map((channel) => [channel.channelId, channel]));
   const unlabelled = channels.filter((channel) => channel.state === "unlabelled");
   const examples = channels.filter((channel) => channel.state === "confirmed");
+  const pending = channels.filter((channel) => channel.state === "pending");
   const brief = ({ channelId, name, count, samples }: LabelledChannel) => ({ channelId, name, count, sampleTitles: samples.map((sample) => sample.title) });
   const output = {
     labels: [
       ...topics.map(({ slug, name, description }) => ({ label: slug, name, description, excluded: false })),
       ...excludedLabels.map(({ slug, name, description }) => ({ label: slug, name, description, excluded: true })),
     ],
-    examples: examples.map((channel) => ({ label: channel.label, name: channel.name, sampleTitles: brief(channel).sampleTitles })),
+    examples: examples.map((channel) => ({ label: channel.label, whitelisted: channel.enabled, ...brief(channel) })),
     // Suggestions the admin changed, newest first: do not repeat these mistakes.
     corrections: corrections.flatMap(({ channel_id, suggested_label, final_label }) => {
       const channel = byId.get(channel_id);
       return channel ? [{ suggested: suggested_label, chosen: final_label, name: channel.name, sampleTitles: brief(channel).sampleTitles }] : [];
     }),
-    // Only "ai" so far: suggest a narrower excluded label if one fits.
-    refinable: channels.filter(isRefinable).map(brief),
+    // Suggested earlier and not reviewed: may be suggested again.
+    pending: pending.map((channel) => ({ label: channel.label, ...brief(channel) })),
     unlabelled: unlabelled.map(brief),
   };
   writeFileSync(file, JSON.stringify(output, null, 1));
-  console.log(`Wrote ${unlabelled.length} unlabelled channels, ${examples.length} examples and ${corrections.length} corrections to ${file}.`);
+  console.log(`Wrote ${unlabelled.length} unlabelled and ${pending.length} pending channels, ${examples.length} examples and ${corrections.length} corrections to ${file}.`);
 }
 
-/** Stores suggestions from a JSON file: [{ "channelId": "UC…", "label": "<topic or excluded label slug>" }]. */
-export async function suggestLabels(db: Database, file: string): Promise<void> {
-  const suggestions = JSON.parse(readFileSync(file, "utf8")) as LabelSuggestion[];
-  const { channels, topics, excludedLabels } = await load(db);
-  const plan = planSuggestions(suggestions, channels, topics, excludedLabels);
+interface SuggestionFile {
+  /** What made the suggestions, e.g. a model ID. */
+  model: string;
+  /** Name of this run, to compare runs later. */
+  batch: string;
+  suggestions: LabelSuggestion[];
+}
 
-  // ignore-duplicates and the filters below keep a decision an admin made in the meantime.
-  const ignore = "resolution=ignore-duplicates,return=representation";
-  let saved = 0;
-  const marked = plan.excluded.filter(({ channel }) => !isRefinable(channel));
-  if (marked.length > 0) {
-    const rows = marked.map(({ channel, label }) => ({ channel_id: channel.channelId, label_slug: label, needs_review: true }));
-    saved += (await request<unknown[]>(db, "POST", "ai_channels?on_conflict=channel_id", rows, ignore)).length;
-  }
-  for (const { channel, label } of plan.excluded) {
-    if (!isRefinable(channel)) continue;
-    const path = `ai_channels?channel_id=eq.${channel.channelId}&is_ai=is.true&label_slug=eq.${AI_LABEL}`;
-    saved += (await request<unknown[]>(db, "PATCH", path, { label_slug: label, needs_review: true })).length;
-  }
-  const added = plan.topics.filter(({ channel }) => channel.sourceId === null);
-  if (added.length > 0) {
-    const rows = added.map(({ channel, topicSlug }) => ({
-      kind: "channel",
-      youtube_id: channel.channelId,
+/** Stores the suggestions of a JSON file (see SuggestionFile) for review. */
+export async function suggestLabels(db: Database, file: string): Promise<void> {
+  const { model, batch, suggestions } = JSON.parse(readFileSync(file, "utf8")) as SuggestionFile;
+  if (!model || !batch) throw new Error("The file needs a model and a batch name.");
+  const { channels, topics, excludedLabels } = await load(db);
+  const plan = planSuggestions(suggestions, channels, new Set([...topics, ...excludedLabels].map((label) => label.slug)));
+
+  // The database checks the expected state again, so a decision made in the meantime is kept.
+  const saved = await request<string[]>(db, "POST", "rpc/suggest_channel_labels", {
+    p_model: model,
+    p_batch: batch,
+    p_items: plan.accepted.map(({ channel, suggestion }) => ({
+      channel_id: channel.channelId,
       title: channel.name,
-      topic_slug: topicSlug,
-      enabled: false,
-      origin: "manual",
-      subscribed: false,
-      needs_review: true,
-    }));
-    saved += (await request<unknown[]>(db, "POST", "sources?on_conflict=youtube_id", rows, ignore)).length;
-  }
-  // Imported subscriptions that never got a topic.
-  for (const { channel, topicSlug } of plan.topics) {
-    if (channel.sourceId === null) continue;
-    const path = `sources?id=eq.${channel.sourceId}&enabled=is.false&topic_slug=is.null`;
-    saved += (await request<unknown[]>(db, "PATCH", path, { topic_slug: topicSlug, needs_review: true })).length;
-  }
-  console.log(`Saved ${saved} suggestions for review in the UI (標籤); left out ${plan.rejected.length}.`);
+      label: suggestion.label,
+      confidence: suggestion.confidence,
+      reason: suggestion.reason,
+      expected_label: channel.label,
+      expected_state: { pending: "suggested", confirmed: "confirmed", unlabelled: "none" }[channel.state],
+    })),
+  });
+  console.log(`Saved ${saved.length} suggestions for review in the UI (標籤); left out ${suggestions.length - saved.length}.`);
+  const savedIds = new Set(saved);
+  for (const { channel } of plan.accepted) if (!savedIds.has(channel.channelId)) plan.rejected.push(`${channel.channelId}: changed while saving`);
   for (const reason of plan.rejected) console.log(`  ${reason}`);
 }

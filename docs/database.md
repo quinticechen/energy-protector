@@ -21,6 +21,8 @@ This repository is public: never add row contents, viewing figures, emails or ke
 | `excluded_labels` | A kind of content that must not be recommended | Migrations; 標籤 |
 | `label_history` | A change of one channel's label or whitelist switch | Triggers |
 | `label_definition_history` | A change of a label's name or description | Triggers |
+| `label_suggestions` | A suggested label with its reason and confidence | CLI (`ep suggest-labels`) |
+| `label_change_reasons` | Why the admin changed a suggestion | Admin UI |
 | `ai_channels` | A decision or suggestion: is this channel excluded, and as what? | 觀看分析, 標籤, `ep suggest-labels` |
 
 ```
@@ -120,6 +122,17 @@ topics ──< sources ──< videos          daily-sync ──► managed_play
 - `slug`, `excluded`, `name`, `description`, `deleted`, `changed_at`. Judge a decision by the
   wording in force at that time.
 
+### `label_suggestions`
+- `channel_id`, `label`, `confidence` (`high`, `medium`, `low`), `reason`, `model`, `batch`,
+  `created_at`. `model` and `batch` let later runs be compared. The view
+  `latest_label_suggestions` has the newest one per channel.
+- Written by `suggest_channel_labels()`, together with the label itself. It skips whitelisted
+  channels and any whose label changed since the export.
+
+### `label_change_reasons`
+- `channel_id`, `from_label`, `to_label`, `reason` (`ai_made`, `not_ai`, `low_value`, `useful`,
+  `wrong_topic`, `mixed`), `created_at`. Optional: the UI asks after a suggestion is changed.
+
 ## Access
 
 Row level security is on for every table. Signed-out visitors can read nothing. Edge Functions
@@ -133,7 +146,8 @@ and the CLI use the service role, which bypasses these rules.
 | `videos`, `managed_playlists`, `daily_picks`, `sync_runs` | read |
 | `watch_history` | read, insert, delete |
 | `ai_channels`, `excluded_labels` | read, insert, update, delete (labels: unused only) |
-| `label_history`, `label_definition_history` | read |
+| `label_history`, `label_definition_history`, `label_suggestions` | read |
+| `label_change_reasons` | read, insert |
 | `admins` | nothing |
 
 `set_channel_label()` saves an admin's label for one channel in `sources` and `ai_channels`
