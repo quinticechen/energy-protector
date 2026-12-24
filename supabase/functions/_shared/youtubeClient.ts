@@ -56,6 +56,8 @@ export interface YouTubeApi {
   insertPlaylistItem(playlistId: string, videoId: string, position?: number): Promise<void>;
   deletePlaylistItem(itemId: string): Promise<void>;
   getChannel(lookup: { id: string } | { handle: string }): Promise<ChannelDetails | null>;
+  /** Channels that no longer exist are left out. */
+  listChannels(ids: string[]): Promise<ChannelDetails[]>;
   getPlaylist(id: string): Promise<PlaylistDetails | null>;
   getVideoChannelId(videoId: string): Promise<string | null>;
   listSubscriptions(): Promise<ChannelDetails[]>;
@@ -217,6 +219,22 @@ export function createYouTubeClient(options: { accessToken: string; fetchFn?: Fe
       );
       const item = page.items?.[0];
       return item ? { id: item.id, title: item.snippet.title, thumbnailUrl: pickThumbnail(item.snippet.thumbnails) } : null;
+    },
+
+    async listChannels(ids) {
+      const channels: ChannelDetails[] = [];
+      for (let i = 0; i < ids.length; i += 50) {
+        const page = await call<{ items?: { id: string; snippet: { title: string; thumbnails?: Thumbnails } }[] }>(
+          "GET",
+          "channels",
+          { part: "snippet", id: ids.slice(i, i + 50).join(","), maxResults: "50" },
+          QUOTA_COST.read,
+        );
+        for (const item of page.items ?? []) {
+          channels.push({ id: item.id, title: item.snippet.title, thumbnailUrl: pickThumbnail(item.snippet.thumbnails) });
+        }
+      }
+      return channels;
     },
 
     async getPlaylist(id) {

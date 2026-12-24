@@ -1,12 +1,15 @@
 // Daily sync. Called by pg_cron (x-cron-secret header) or by the admin UI.
 // Body { "only": "subscriptions" } syncs just the parents' subscriptions (cheap; not logged as a run).
 import { adminEmail, corsHeaders, json, serveWithEnv, sendAlert, storeFor, youtubeFor } from "../_shared/edge.ts";
+import { fillMissingThumbnails } from "../_shared/channelThumbnails.ts";
 import { runSubscriptionSync, type SubscriptionSyncSummary } from "../_shared/subscriptionSync.ts";
 import { runSync } from "../_shared/syncJob.ts";
 import { YouTubeError } from "../_shared/youtubeClient.ts";
 
 // Edge Functions are killed at 150 s; stop writing well before that so the run is recorded.
 const TIME_BUDGET_MS = 110_000;
+// One database write each; the rest follow on later runs.
+const MAX_THUMBNAILS = 50;
 const STALE_RUN_MS = 10 * 60_000;
 const RELINK_HINT = "在電腦上執行 `npm run ep link`，再更新 YOUTUBE_REFRESH_TOKEN。";
 
@@ -55,6 +58,8 @@ serveWithEnv(async (req, env) => {
     summary.subscriptions = subscriptions;
     if (subscriptionError) summary.errors.unshift(subscriptionError);
     await store.finishRun(runId, { summary });
+    // Cosmetic, so it runs last and never fails the run.
+    await fillMissingThumbnails(yt, store, MAX_THUMBNAILS).catch((error: unknown) => console.error(`Thumbnails: ${describe(error)}`));
     if (summary.errors.length > 0) {
       await sendAlert(env, `Energy Protector：更新時有 ${summary.errors.length} 個問題`, summary.errors);
     }

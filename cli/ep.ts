@@ -1,7 +1,8 @@
 // Energy Protector admin CLI (one-time setup tasks).
-// Usage: node --experimental-strip-types cli/ep.ts <link|import-subs|add-admin <email>|sync|unlabelled <file>|suggest-labels <file>>
+// Usage: node --experimental-strip-types cli/ep.ts <link|import-subs|add-admin <email>|sync|thumbnails|unlabelled <file>|suggest-labels <file>>
 import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
+import { fillMissingThumbnails } from "../supabase/functions/_shared/channelThumbnails.ts";
 import { createRestStore } from "../supabase/functions/_shared/restStore.ts";
 import { runSubscriptionSync } from "../supabase/functions/_shared/subscriptionSync.ts";
 import { runSync } from "../supabase/functions/_shared/syncJob.ts";
@@ -173,6 +174,11 @@ async function sync(): Promise<void> {
   console.log(JSON.stringify(summary, null, 2));
 }
 
+/** Fills missing channel thumbnails now; the daily sync does a few per run. */
+async function thumbnails(): Promise<void> {
+  console.log(`Filled ${await fillMissingThumbnails(await youtube(), store())} channel thumbnails.`);
+}
+
 async function withFile(file: string | undefined, action: typeof exportUnlabelled): Promise<void> {
   if (!file) {
     console.error("Give a file path, outside this public repository: it holds viewing data.");
@@ -189,13 +195,14 @@ const commands: Record<string, () => Promise<void>> = {
   whoami,
   playlists,
   sync,
+  thumbnails,
   unlabelled: () => withFile(args[0], exportUnlabelled),
   "suggest-labels": () => withFile(args[0], suggestLabels),
 };
 
 const run = command ? commands[command] : undefined;
 if (!run) {
-  console.log("Commands: link | import-subs | whoami | playlists | add-admin <email> | sync | unlabelled <file> | suggest-labels <file>");
+  console.log("Commands: link | import-subs | whoami | playlists | add-admin <email> | sync | thumbnails | unlabelled <file> | suggest-labels <file>");
   process.exit(command ? 1 : 0);
 }
 run().catch((error: unknown) => {
