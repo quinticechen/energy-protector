@@ -45,18 +45,18 @@ export function AddSourceForm() {
 
   return (
     <form onSubmit={submit} className="space-y-2">
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-wrap gap-2 sm:flex-nowrap">
         <Input
           value={url}
           onChange={(event) => setUrl(event.target.value)}
           placeholder={t("sources.urlPlaceholder")}
           aria-label={t("sources.addTitle")}
-          className="flex-1"
+          className="basis-full sm:flex-1 sm:basis-auto"
         />
         {isPlaylist ? (
-          <span className="flex h-10 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground sm:w-44">{t("sources.seriesTopic")}</span>
+          <span className="flex h-10 flex-1 items-center rounded-md border bg-muted px-3 text-sm text-muted-foreground sm:w-44 sm:flex-none">{t("sources.seriesTopic")}</span>
         ) : (
-          <TopicSelect value={topicSlug} onChange={setTopicSlug} className="sm:w-44" />
+          <TopicSelect value={topicSlug} onChange={setTopicSlug} className="w-auto flex-1 sm:w-44 sm:flex-none" />
         )}
         <IconButton icon={Plus} type="submit" label={t("actions.add")} variant="default" loading={addSource.isPending} disabled={!url.trim()} />
       </div>

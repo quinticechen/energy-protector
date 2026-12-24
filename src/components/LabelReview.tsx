@@ -53,7 +53,7 @@ export function LabelReview({ channels, topics, excluded, suggestions }: LabelRe
           <CardDescription>{t("labels.reviewDescription")}</CardDescription>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Tabs value={state} onValueChange={(value) => setState(value as LabelState)}>
+          <Tabs className="max-w-full" value={state} onValueChange={(value) => setState(value as LabelState)}>
             <TabsList>
               {STATES.map((key) => (
                 <TabsTrigger key={key} value={key}>
@@ -114,7 +114,7 @@ export function LabelReview({ channels, topics, excluded, suggestions }: LabelRe
         {shown.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("history.noChannels")}</p>
         ) : (
-          <Table>
+          <Table stacked>
             <TableHeader>
               <TableRow>
                 <TableHead>{t("history.channel")}</TableHead>

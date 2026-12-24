@@ -412,14 +412,10 @@
     "propose": "Propose fitting labels",
     "useExisting": "Use existing labels",
     "proposing": "Finding labels that fit these channels; this takes about a minute…",
-    "reviewDescription": "Everything switched on is applied. You can edit names and descriptions later under Manage labels.",
+    "reviewDescription": "Suggestions based on this viewer's channels. Untick what you do not want; you can still edit labels later under Manage labels.",
     "noChanges": "The existing labels already fit; nothing to add or remove.",
-    "add": "Add",
-    "addExcluded": "Add · not recommended",
-    "remove": "Remove",
-    "removeReason": "Does not fit this viewer, and no channel uses it.",
     "examples": "E.g. {{names}}",
-    "apply": "Apply and start",
+    "apply": "Add {{adding}}, delete {{removing}} and start",
     "starting": "Labelling…",
     "labelDescription": "These are only suggestions; playlists do not change. Please keep this window open.",
     "progress": "Labelling: {{tried}} / {{count}}",
@@ -434,6 +430,22 @@
       "busy": "AI is busy. Try again in a few minutes.",
       "unauthorized": "You do not manage this viewer. Please sign in again.",
       "generic": "Something went wrong: {{message}}"
-    }
+    },
+    "addTitle": "Labels to add",
+    "addHint": "Ticked labels are added.",
+    "removeTitle": "Old labels to remove",
+    "removeHint": "They do not fit this viewer and no channel uses them. Ticked labels are deleted; unticked ones stay.",
+    "state": {
+      "add": {
+        "on": "Will be added",
+        "off": "Not added"
+      },
+      "remove": {
+        "on": "Will be deleted",
+        "off": "Kept"
+      }
+    },
+    "excluded": "Not recommended: for analysis only, never in a playlist",
+    "applyNone": "Keep labels as they are and start"
   }
 }

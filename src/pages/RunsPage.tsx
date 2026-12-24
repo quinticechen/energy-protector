@@ -21,8 +21,8 @@ export function RunsPage() {
         {runs.isError && <p className="text-sm text-destructive">{t("common.loadError", { message: runs.error.message })}</p>}
         {runs.isSuccess && runs.data.length === 0 && <p className="text-sm text-muted-foreground">{t("runs.empty")}</p>}
         {runs.isSuccess && runs.data.length > 0 && (
-          <div className="overflow-x-auto">
-            <Table>
+          <div>
+            <Table stacked>
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-44">{t("runs.started")}</TableHead>
@@ -42,8 +42,11 @@ export function RunsPage() {
                       <TableCell>
                         <RunStatusBadge status={run.status} />
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">{run.quotaUsed ?? "—"}</TableCell>
-                      <TableCell className="space-y-1 text-sm">
+                      <TableCell className="tabular-nums md:text-right">
+                        <span className="text-muted-foreground md:hidden">{t("runs.quota")} </span>
+                        {run.quotaUsed ?? "—"}
+                      </TableCell>
+                      <TableCell className="space-y-1 text-sm max-md:basis-full">
                         {run.summary && <p className="text-muted-foreground">{t("runs.fetched", { count: run.summary.fetchedVideos })}</p>}
                         {run.summary?.subscriptions && (run.summary.subscriptions.added.length > 0 || run.summary.subscriptions.unsubscribed.length > 0) && (
                           <p className="text-muted-foreground">

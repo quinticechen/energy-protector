@@ -7,7 +7,7 @@ export function ViewerSwitcher() {
   const { viewers, current, select } = useViewerContext();
   return (
     <Select value={current.id} onValueChange={select}>
-      <SelectTrigger className="h-9 w-32" aria-label={t("viewers.current")}>
+      <SelectTrigger className="h-9 w-24 sm:w-32" aria-label={t("viewers.current")}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

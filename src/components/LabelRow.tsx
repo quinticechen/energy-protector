@@ -51,7 +51,7 @@ export function LabelRow({ channel, topics, excluded, suggestion }: LabelRowProp
 
   return (
     <TableRow className="align-top">
-      <TableCell className="min-w-56">
+      <TableCell className="min-w-56 max-md:basis-full">
         <span className="font-medium">{channel.name}</span>
         {suggestion && (
           <p className="mt-1 flex items-start gap-2 text-sm text-muted-foreground">
@@ -63,11 +63,14 @@ export function LabelRow({ channel, topics, excluded, suggestion }: LabelRowProp
         )}
         <VideoSamples samples={channel.samples} />
       </TableCell>
-      <TableCell className="text-right tabular-nums">{channel.count}</TableCell>
-      <TableCell>
+      <TableCell className="tabular-nums max-md:grow md:text-right">
+        <span className="text-muted-foreground md:hidden">{t("history.views")} </span>
+        {channel.count}
+      </TableCell>
+      <TableCell className="max-md:order-last max-md:basis-full">
         <div className="flex items-center gap-1">
           <Select value={value} disabled={saving} onValueChange={choose}>
-            <SelectTrigger className="h-9 w-36" aria-label={`${channel.name} · ${t("labels.label")}`}>
+            <SelectTrigger className="h-9 w-full md:w-36" aria-label={`${channel.name} · ${t("labels.label")}`}>
               <SelectValue placeholder={t("labels.choose")} />
             </SelectTrigger>
             <SelectContent>
@@ -101,13 +104,16 @@ export function LabelRow({ channel, topics, excluded, suggestion }: LabelRowProp
       </TableCell>
       <TableCell>
         {hasTopic && sourceId && (
-          <Switch
-            checked={channel.enabled}
-            disabled={saving}
-            onCheckedChange={(enabled) => updateSource.mutate({ id: sourceId, enabled }, { onError })}
-            aria-label={`${channel.name} · ${t("labels.whitelist")}`}
-            title={t("labels.whitelistHint")}
-          />
+          <div className="flex items-center gap-2">
+            <span className="text-muted-foreground md:hidden">{t("labels.whitelist")}</span>
+            <Switch
+              checked={channel.enabled}
+              disabled={saving}
+              onCheckedChange={(enabled) => updateSource.mutate({ id: sourceId, enabled }, { onError })}
+              aria-label={`${channel.name} · ${t("labels.whitelist")}`}
+              title={t("labels.whitelistHint")}
+            />
+          </div>
         )}
       </TableCell>
       <TableCell>

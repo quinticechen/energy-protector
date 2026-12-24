@@ -91,7 +91,7 @@ export function FiltersPage() {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className="space-y-6">
         <Card>
-          <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
+          <CardHeader className="justify-between gap-3 space-y-0 sm:flex-row sm:items-start sm:gap-4">
             <div className="space-y-1.5">
               <CardTitle>{t("filters.title")}</CardTitle>
               <CardDescription>{t("filters.description")}</CardDescription>

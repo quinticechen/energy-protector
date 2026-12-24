@@ -2,14 +2,18 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
+/** On phones each row becomes a small card whose cells wrap, so nothing is cut off at the side. */
+const STACKED =
+  "max-md:block max-md:[&_tbody]:block max-md:[&_td]:w-auto max-md:[&_td]:p-0 max-md:[&_thead]:hidden max-md:[&_tr]:flex max-md:[&_tr]:flex-wrap max-md:[&_tr]:items-center max-md:[&_tr]:gap-x-3 max-md:[&_tr]:gap-y-2 max-md:[&_tr]:py-4"
+
 const Table = React.forwardRef<
   HTMLTableElement,
-  React.HTMLAttributes<HTMLTableElement>
->(({ className, ...props }, ref) => (
+  React.HTMLAttributes<HTMLTableElement> & { stacked?: boolean }
+>(({ className, stacked = false, ...props }, ref) => (
   <div className="relative w-full overflow-auto">
     <table
       ref={ref}
-      className={cn("w-full caption-bottom text-sm", className)}
+      className={cn("w-full caption-bottom text-sm", stacked && STACKED, className)}
       {...props}
     />
   </div>
