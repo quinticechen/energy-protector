@@ -5,7 +5,7 @@ import { LabelReview } from "@/components/LabelReview";
 import { LabelManager } from "@/components/LabelManager";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useExcludedLabels } from "@/hooks/useLabels";
+import { useExcludedLabels, useLabelSuggestions } from "@/hooks/useLabels";
 import { useSources, useTopics } from "@/hooks/useSources";
 import { useAiMarks, useWatchHistory } from "@/hooks/useWatchHistory";
 
@@ -19,15 +19,16 @@ export function LabelsPage() {
   const sources = useSources();
   const topics = useTopics();
   const excluded = useExcludedLabels();
+  const suggestions = useLabelSuggestions();
 
   const channels = useMemo(
     () => (history.data && marks.data && sources.data ? labelChannels(history.data.entries, sources.data, marks.data) : null),
     [history.data, marks.data, sources.data],
   );
 
-  const error = history.error ?? marks.error ?? sources.error ?? topics.error ?? excluded.error;
+  const error = history.error ?? marks.error ?? sources.error ?? topics.error ?? excluded.error ?? suggestions.error;
   if (error) return <p className="text-destructive">{t("common.loadError", { message: error.message })}</p>;
-  if (!channels || !topics.data || !excluded.data || !sources.data || !marks.data) return <Skeleton className="h-96 w-full" />;
+  if (!channels || !topics.data || !excluded.data || !sources.data || !marks.data || !suggestions.data) return <Skeleton className="h-96 w-full" />;
 
   const takenNames = [...topics.data, ...excluded.data].map((label) => label.name);
   const topicUsage = new Map(
@@ -49,7 +50,7 @@ export function LabelsPage() {
         </TabsList>
       </Tabs>
       {tab === "review" ? (
-        <LabelReview channels={channels} topics={topics.data} excluded={excluded.data} />
+        <LabelReview channels={channels} topics={topics.data} excluded={excluded.data} suggestions={suggestions.data} />
       ) : (
         <>
           <LabelManager kind="topics" labels={topics.data} takenNames={takenNames} usage={topicUsage} />

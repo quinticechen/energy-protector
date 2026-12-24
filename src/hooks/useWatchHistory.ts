@@ -1,12 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AI_LABEL, type AiMark } from "@shared/labels.ts";
 import { parseTakeout, type DailyPick, type TakeoutError, type WatchEntry } from "@shared/watchHistory.ts";
+import { fetchAll } from "@/lib/fetchAll";
 import { supabase } from "@/lib/supabase";
 
 const HISTORY_KEY = ["watch-history"] as const;
 const AI_KEY = ["ai-channels"] as const;
-/** PostgREST returns at most 1,000 rows per request. */
-const PAGE_SIZE = 1000;
 const INSERT_SIZE = 500;
 
 export interface StoredHistory {
@@ -20,17 +19,6 @@ export class TakeoutImportError extends Error {
   constructor(code: TakeoutError) {
     super(code);
     this.code = code;
-  }
-}
-
-/** Reads every page of a query; `page` must return rows in a stable order. */
-async function fetchAll<Row>(page: (from: number, to: number) => PromiseLike<{ data: Row[] | null; error: Error | null }>): Promise<Row[]> {
-  const rows: Row[] = [];
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await page(from, from + PAGE_SIZE - 1);
-    if (error) throw error;
-    rows.push(...(data ?? []));
-    if (!data || data.length < PAGE_SIZE) return rows;
   }
 }
 

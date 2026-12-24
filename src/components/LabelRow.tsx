@@ -3,19 +3,29 @@ import { Check, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import type { ExcludedLabel, LabelledChannel } from "@shared/labels.ts";
 import type { Topic } from "@shared/types.ts";
+import { askChangeReason } from "@/components/ChangeReasonToast";
 import { IconButton } from "@/components/IconButton";
 import { VideoSamples } from "@/components/VideoSamples";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { useConfirmLabels, useSetLabel } from "@/hooks/useLabels";
+import { Badge } from "@/components/ui/badge";
+import { useConfirmLabels, useSetLabel, type StoredSuggestion } from "@/hooks/useLabels";
 import { useUpdateSource } from "@/hooks/useSources";
 import { youtubeUrl } from "@/lib/format";
 
 /** Radix Select cannot use an empty value for "no label". */
 const NO_LABEL = "none";
 
-export function LabelRow({ channel, topics, excluded }: { channel: LabelledChannel; topics: Topic[]; excluded: ExcludedLabel[] }) {
+interface LabelRowProps {
+  channel: LabelledChannel;
+  topics: Topic[];
+  excluded: ExcludedLabel[];
+  /** Why the shown label was suggested; only for labels waiting for review. */
+  suggestion?: StoredSuggestion;
+}
+
+export function LabelRow({ channel, topics, excluded, suggestion }: LabelRowProps) {
   const { t } = useTranslation();
   const setLabel = useSetLabel();
   const confirm = useConfirmLabels();
@@ -29,13 +39,28 @@ export function LabelRow({ channel, topics, excluded }: { channel: LabelledChann
 
   const choose = (slug: string) => {
     const kind = excluded.some((label) => label.slug === slug) ? "excluded_labels" : "topics";
-    setLabel.mutate({ channel, choice: slug === NO_LABEL ? null : { kind, slug } }, { onError });
+    const to = slug === NO_LABEL ? null : slug;
+    // The row may be gone by then: a changed suggestion leaves the "to review" tab.
+    setLabel
+      .mutateAsync({ channel, choice: to === null ? null : { kind, slug: to } })
+      .then(() => {
+        if (channel.state === "pending") askChangeReason(channel.name, { channelId: channel.channelId, from: channel.label, to });
+      })
+      .catch(onError);
   };
 
   return (
     <TableRow className="align-top">
       <TableCell className="min-w-56">
         <span className="font-medium">{channel.name}</span>
+        {suggestion && (
+          <p className="mt-1 flex items-start gap-2 text-sm text-muted-foreground">
+            <Badge variant={suggestion.confidence === "low" ? "secondary" : "outline"} className="shrink-0 whitespace-nowrap font-normal">
+              {t(`labels.confidence.${suggestion.confidence}`)}
+            </Badge>
+            {suggestion.reason}
+          </p>
+        )}
         <VideoSamples samples={channel.samples} />
       </TableCell>
       <TableCell className="text-right tabular-nums">{channel.count}</TableCell>

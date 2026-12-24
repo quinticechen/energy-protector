@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckCheck } from "lucide-react";
 import { toast } from "sonner";
-import type { ExcludedLabel, LabelledChannel, LabelState } from "@shared/labels.ts";
+import { CONFIDENCES, type ExcludedLabel, type LabelledChannel, type LabelState } from "@shared/labels.ts";
 import type { Topic } from "@shared/types.ts";
 import { IconButton } from "@/components/IconButton";
 import { LabelRow } from "@/components/LabelRow";
@@ -10,24 +10,39 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useConfirmLabels } from "@/hooks/useLabels";
+import { useConfirmLabels, type StoredSuggestion } from "@/hooks/useLabels";
 
 const STATES: LabelState[] = ["pending", "unlabelled", "confirmed"];
 const ALL = "all";
 const MAX_ROWS = 100;
 
-export function LabelReview({ channels, topics, excluded }: { channels: LabelledChannel[]; topics: Topic[]; excluded: ExcludedLabel[] }) {
+interface LabelReviewProps {
+  channels: LabelledChannel[];
+  topics: Topic[];
+  excluded: ExcludedLabel[];
+  suggestions: Map<string, StoredSuggestion>;
+}
+
+export function LabelReview({ channels, topics, excluded, suggestions }: LabelReviewProps) {
   const { t } = useTranslation();
   const confirm = useConfirmLabels();
   const [state, setState] = useState<LabelState>("pending");
   const [chosenLabel, setChosenLabel] = useState(ALL);
+  const [confidence, setConfidence] = useState<string>(ALL);
 
   const inState = channels.filter((channel) => channel.state === state);
   const countOf = (label: string) => inState.filter((channel) => channel.label === label).length;
   const options = [...topics, ...excluded].map(({ slug, name }) => ({ value: slug, name })).filter((option) => countOf(option.value) > 0);
   // The chosen label can run out of channels while reviewing.
   const label = options.some((option) => option.value === chosenLabel) ? chosenLabel : ALL;
-  const matching = label === ALL ? inState : inState.filter((channel) => channel.label === label);
+  const suggestionOf = (channel: LabelledChannel) => {
+    const suggestion = channel.state === "pending" ? suggestions.get(channel.channelId) : undefined;
+    return suggestion?.label === channel.label ? suggestion : undefined;
+  };
+  const matching = inState.filter(
+    (channel) =>
+      (label === ALL || channel.label === label) && (state !== "pending" || confidence === ALL || suggestionOf(channel)?.confidence === confidence),
+  );
   const shown = matching.slice(0, MAX_ROWS);
 
   return (
@@ -62,8 +77,23 @@ export function LabelReview({ channels, topics, excluded }: { channels: Labelled
               </SelectContent>
             </Select>
           )}
+          {state === "pending" && (
+            <Select value={confidence} onValueChange={setConfidence}>
+              <SelectTrigger className="h-9 w-36" aria-label={t("labels.confidenceFilter")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>{t("labels.confidence.all")}</SelectItem>
+                {CONFIDENCES.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {t(`labels.confidence.${value}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           {/* One label at a time, and only the rows on screen, so nothing is confirmed unseen. */}
-          {state === "pending" && label !== ALL && (
+          {state === "pending" && label !== ALL && shown.length > 0 && (
             <IconButton
               icon={CheckCheck}
               variant="default"
@@ -96,7 +126,7 @@ export function LabelReview({ channels, topics, excluded }: { channels: Labelled
             </TableHeader>
             <TableBody>
               {shown.map((channel) => (
-                <LabelRow key={channel.channelId} channel={channel} topics={topics} excluded={excluded} />
+                <LabelRow key={channel.channelId} channel={channel} topics={topics} excluded={excluded} suggestion={suggestionOf(channel)} />
               ))}
             </TableBody>
           </Table>

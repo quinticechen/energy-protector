@@ -293,6 +293,22 @@
       }
     },
     "updated": "Updated the label \"{{name}}\"",
-    "nameRequired": "A label needs a name."
+    "nameRequired": "A label needs a name.",
+    "why": "Why change the label of \"{{name}}\"? (optional)",
+    "reasons": {
+      "ai_made": "Made by AI",
+      "not_ai": "Not made by AI",
+      "low_value": "Not worthwhile",
+      "useful": "Actually useful",
+      "wrong_topic": "Wrong topic",
+      "mixed": "Mixed content"
+    },
+    "confidence": {
+      "all": "Any confidence",
+      "high": "High confidence",
+      "medium": "Medium confidence",
+      "low": "Low confidence"
+    },
+    "confidenceFilter": "Filter by confidence"
   }
 }

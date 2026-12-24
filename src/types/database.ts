@@ -118,6 +118,66 @@ export type Database = {
         }
         Relationships: []
       }
+      label_change_reasons: {
+        Row: {
+          channel_id: string
+          created_at: string
+          from_label: string | null
+          id: number
+          reason: string
+          to_label: string | null
+        }
+        Insert: {
+          channel_id: string
+          created_at?: string
+          from_label?: string | null
+          id?: never
+          reason: string
+          to_label?: string | null
+        }
+        Update: {
+          channel_id?: string
+          created_at?: string
+          from_label?: string | null
+          id?: never
+          reason?: string
+          to_label?: string | null
+        }
+        Relationships: []
+      }
+      label_suggestions: {
+        Row: {
+          batch: string
+          channel_id: string
+          confidence: string
+          created_at: string
+          id: number
+          label: string
+          model: string
+          reason: string
+        }
+        Insert: {
+          batch: string
+          channel_id: string
+          confidence: string
+          created_at?: string
+          id?: never
+          label: string
+          model: string
+          reason: string
+        }
+        Update: {
+          batch?: string
+          channel_id?: string
+          confidence?: string
+          created_at?: string
+          id?: never
+          label?: string
+          model?: string
+          reason?: string
+        }
+        Relationships: []
+      }
       managed_playlists: {
         Row: {
           created_at: string
@@ -336,6 +396,18 @@ export type Database = {
           picked_on: string | null
           topic_slug: string | null
           video_id: string | null
+        }
+        Relationships: []
+      }
+      latest_label_suggestions: {
+        Row: {
+          batch: string | null
+          channel_id: string | null
+          confidence: string | null
+          created_at: string | null
+          label: string | null
+          model: string | null
+          reason: string | null
         }
         Relationships: []
       }
