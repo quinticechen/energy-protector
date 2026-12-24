@@ -7,6 +7,8 @@ import { supabase } from "@/lib/supabase";
 export const AI_USAGE_KEY = "ai-usage";
 
 export interface AiAllowance {
+  /** This account has no limit; `remaining` is then Infinity. */
+  unlimited: boolean;
   limit: number;
   used: number;
   remaining: number;
@@ -14,7 +16,7 @@ export interface AiAllowance {
   resetsAt: string;
 }
 
-/** What this viewer may still use this month; one unit is one channel in one step. */
+/** What this viewer may still use this month; counted in credits. */
 export function useAiAllowance() {
   const viewerId = useViewerId();
   return useQuery({
@@ -23,9 +25,10 @@ export function useAiAllowance() {
       const { data, error } = await supabase.rpc("get_ai_allowance", { p_viewer_id: viewerId }).single();
       if (error) throw error;
       return {
+        unlimited: data.unlimited,
         limit: data.monthly_limit,
         used: data.used,
-        remaining: Math.max(0, data.monthly_limit - data.used),
+        remaining: data.unlimited ? Infinity : Math.max(0, data.monthly_limit - data.used),
         monthStart: data.month_start,
         resetsAt: data.resets_at,
       };

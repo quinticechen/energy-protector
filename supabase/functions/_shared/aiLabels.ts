@@ -6,6 +6,8 @@ import { AI_LABEL, CONFIDENCES, type Confidence, type LabelledChannel, type Labe
 /** Where the button was pressed: the subscriptions or the watch history. */
 export type LabelScope = "sources" | "history";
 
+/** Credits one label proposal costs, however many channels it looks at. Labelling costs 1 per channel. */
+export const PROPOSAL_CREDITS = 20;
 /** Channels per model request. */
 export const BATCH_SIZE = 25;
 /** Channels the label proposal looks at, most watched first. */

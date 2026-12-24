@@ -523,7 +523,7 @@ export type Database = {
     Functions: {
       get_ai_allowance: {
         Args: { p_viewer_id: string }
-        Returns: { month_start: string; monthly_limit: number; resets_at: string; used: number }[]
+        Returns: { month_start: string; monthly_limit: number; resets_at: string; unlimited: boolean; used: number }[]
       }
       create_youtube_invite: { Args: { p_viewer_id: string }; Returns: string }
       create_viewer: { Args: { p_copy_labels_from?: string; p_name: string }; Returns: string }

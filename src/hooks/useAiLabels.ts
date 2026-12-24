@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useTranslation } from "react-i18next";
-import { channelsToLabel, channelsToPropose, type LabelProposal, type LabelScope } from "@shared/aiLabels.ts";
+import { channelsToLabel, type LabelProposal, type LabelScope } from "@shared/aiLabels.ts";
 import { labelChannels } from "@shared/labels.ts";
 import type { Source } from "@shared/types.ts";
 import type { WatchEntry } from "@shared/watchHistory.ts";
@@ -39,20 +39,12 @@ async function callAi<T>(body: Record<string, unknown>): Promise<T> {
   return data;
 }
 
-export interface AiLabelCosts {
-  /** Channels a label proposal looks at. */
-  propose: number;
-  /** Channels without a label. */
-  label: number;
-}
-
-/** How many channels the AI button of a page would look at in each step; null while loading. */
-export function useAiLabelCosts(scope: LabelScope, sources: Source[] | undefined, entries: WatchEntry[] | undefined): AiLabelCosts | null {
+/** How many channels of a page have no label; null while loading. */
+export function useUnlabelledCount(scope: LabelScope, sources: Source[] | undefined, entries: WatchEntry[] | undefined): number | null {
   const marks = useAiMarks();
   return useMemo(() => {
     if (!sources || !entries || !marks.data) return null;
-    const channels = labelChannels(entries, sources, marks.data);
-    return { propose: channelsToPropose(channels, scope).length, label: channelsToLabel(channels, scope).length };
+    return channelsToLabel(labelChannels(entries, sources, marks.data), scope).length;
   }, [scope, sources, entries, marks.data]);
 }
 

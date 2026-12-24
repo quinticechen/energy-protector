@@ -452,11 +452,12 @@
     },
     "excluded": "Not recommended: for analysis only, never in a playlist",
     "applyNone": "Keep labels as they are and start",
-    "allowance": "Proposing uses {{propose}} credits, labelling {{label}}. {{remaining}} free credits are left this month."
+    "cost": "Proposing uses {{propose}} credits, labelling {{label}}.",
+    "left": "{{remaining}} free credits are left this month."
   },
   "aiUsage": {
     "title": "AI usage",
-    "description": "This month's free allowance for “{{name}}”. AI uses 1 credit per channel it looks at.",
+    "description": "What AI used to propose labels and label channels for “{{name}}”.",
     "remaining": "Left to use",
     "ofLimit": "of {{limit}} free per month",
     "used": "{{used}} used",
@@ -467,14 +468,18 @@
       "label": "Label channels"
     },
     "stepHints": {
-      "propose": "Looks at all channels and proposes fitting labels. Every proposal counts again.",
-      "label": "Suggests a label for each channel without one."
+      "propose": "{{count}} credits each time, however many channels it looks at.",
+      "label": "1 credit per channel, only for channels without a label."
     },
     "historyTitle": "Used this month",
     "noHistory": "AI has not been used this month.",
     "when": "When",
     "what": "What",
     "who": "Who",
-    "amount": "Credits"
+    "amount": "Credits",
+    "unlimited": "No limit",
+    "unlimitedHint": "Your account has no limit.",
+    "usedTotal": "{{used}} credits were used for this viewer this month.",
+    "exemptNote": "Use by accounts without a limit is not taken from the free allowance."
   }
 }

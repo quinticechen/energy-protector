@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import type { LabelProposal, LabelScope } from "@shared/aiLabels.ts";
+import { PROPOSAL_CREDITS, type LabelProposal, type LabelScope } from "@shared/aiLabels.ts";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -14,16 +14,16 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAiAllowance } from "@/hooks/useAiUsage";
-import { type AiLabelCosts, AiLabelError, useApplyProposal, useProposeLabels, useRunAiLabels } from "@/hooks/useAiLabels";
+import { AiLabelError, useApplyProposal, useProposeLabels, useRunAiLabels } from "@/hooks/useAiLabels";
 
 interface AiLabelDialogProps {
   scope: LabelScope;
-  costs: AiLabelCosts;
+  count: number;
   onClose: () => void;
 }
 
 /** First the labels that fit this viewer, which the user picks; then a suggestion for every channel. */
-export function AiLabelDialog({ scope, costs, onClose }: AiLabelDialogProps) {
+export function AiLabelDialog({ scope, count, onClose }: AiLabelDialogProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const propose = useProposeLabels(scope);
@@ -32,8 +32,8 @@ export function AiLabelDialog({ scope, costs, onClose }: AiLabelDialogProps) {
   const { run, progress, stop } = useRunAiLabels(scope);
   // Names the user switched off; everything proposed starts switched on.
   const [declined, setDeclined] = useState<ReadonlySet<string>>(new Set());
-  // Labelling brings the counts down; the texts keep the ones from the start.
-  const [start] = useState(costs);
+  // Labelling brings the count down; the texts keep the one from the start.
+  const [total] = useState(count);
 
   const proposal = propose.data;
   // While unknown, the server decides.
@@ -112,12 +112,13 @@ export function AiLabelDialog({ scope, costs, onClose }: AiLabelDialogProps) {
         <AlertDialogHeader>
           <AlertDialogTitle>{t("aiLabels.title")}</AlertDialogTitle>
           <AlertDialogDescription>
-            {t(labelling ? "aiLabels.labelDescription" : proposal ? (hasChanges ? "aiLabels.reviewDescription" : "aiLabels.noChanges") : "aiLabels.intro", { count: start.label })}
+            {t(labelling ? "aiLabels.labelDescription" : proposal ? (hasChanges ? "aiLabels.reviewDescription" : "aiLabels.noChanges") : "aiLabels.intro", { count: total })}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         {!labelling && !proposal && !propose.isPending && allowance.data && (
-          <p className="text-sm">{t("aiLabels.allowance", { ...start, remaining: allowance.data.remaining })}</p>
+          <p className="text-sm">{t("aiLabels.cost", { propose: PROPOSAL_CREDITS, label: total })}{" "}
+            {allowance.data.unlimited ? t("aiUsage.unlimitedHint") : t("aiLabels.left", { remaining })}</p>
         )}
         {propose.isPending && working(t("aiLabels.proposing"))}
         {!labelling && hasChanges && (
@@ -145,7 +146,7 @@ export function AiLabelDialog({ scope, costs, onClose }: AiLabelDialogProps) {
               <Button variant="outline" disabled={busy || remaining === 0} onClick={() => run.mutate()}>
                 {t("aiLabels.useExisting")}
               </Button>
-              <Button disabled={busy || remaining < start.propose} onClick={() => propose.mutate()}>
+              <Button disabled={busy || remaining < PROPOSAL_CREDITS} onClick={() => propose.mutate()}>
                 {t("aiLabels.propose")}
               </Button>
             </>

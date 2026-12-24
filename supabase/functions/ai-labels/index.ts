@@ -11,6 +11,7 @@ import {
   chunk,
   labelRequest,
   languageName,
+  PROPOSAL_CREDITS,
   proposalRequest,
   readLabels,
   readProposal,
@@ -71,13 +72,13 @@ serveWithEnv(async (req, env) => {
   const anthropic = new Anthropic({ apiKey, timeout: 60_000, maxRetries: 1 });
 
   /** One model request, booked against the monthly allowance. */
-  async function ask(request: ModelRequest, channels: number): Promise<{ answer: unknown; model: string }> {
+  async function ask(request: ModelRequest, credits: number): Promise<{ answer: unknown; model: string }> {
     const usageId = await databaseRequest<number | null>(db, "POST", "rpc/reserve_ai_usage", {
       p_viewer_id: viewerId,
       p_email: email,
       p_step: step,
       p_model: model,
-      p_channels: channels,
+      p_channels: credits,
     });
     if (usageId === null) throw new QuotaError("quota_exceeded");
     const book = (changes: Record<string, unknown>) => databaseRequest(db, "PATCH", `ai_usage?id=eq.${usageId}`, changes, "return=minimal");
@@ -119,7 +120,7 @@ serveWithEnv(async (req, env) => {
     if (step === "propose") {
       const channels = channelsToPropose(data.channels, scope);
       if (channels.length === 0) return json(env, 200, { add: [], remove: [] });
-      const { answer } = await ask(proposalRequest(data, channels, await lookUp(db, yt, channels, false), language), channels.length);
+      const { answer } = await ask(proposalRequest(data, channels, await lookUp(db, yt, channels, false), language), PROPOSAL_CREDITS);
       return json(env, 200, readProposal(answer, data));
     }
 
