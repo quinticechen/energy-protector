@@ -1,6 +1,20 @@
 // Daily sync. Called by pg_cron (x-cron-secret header) or by the admin UI.
-// Body { "only": "subscriptions" } syncs just the parents' subscriptions (cheap; not logged as a run).
-import { adminEmail, corsHeaders, json, serveWithEnv, sendAlert, storeFor, youtubeFor } from "../_shared/edge.ts";
+// Body { "viewerId" } updates one viewer; without it (cron only) every linked viewer gets a run of
+// their own, because one function call is too short for several.
+// { "viewerId", "only": "subscriptions" } syncs just the subscriptions (cheap; not logged as a run).
+import {
+  corsHeaders,
+  directoryFor,
+  isManagerRequest,
+  json,
+  NotLinkedError,
+  serveWithEnv,
+  sendAlert,
+  storeFor,
+  viewerIdOf,
+  youtubeFor,
+  type EdgeEnv,
+} from "../_shared/edge.ts";
 import { fillMissingThumbnails } from "../_shared/channelThumbnails.ts";
 import { runSubscriptionSync, type SubscriptionSyncSummary } from "../_shared/subscriptionSync.ts";
 import { runSync } from "../_shared/syncJob.ts";
@@ -11,24 +25,53 @@ const TIME_BUDGET_MS = 110_000;
 // One database write each; the rest follow on later runs.
 const MAX_THUMBNAILS = 50;
 const STALE_RUN_MS = 10 * 60_000;
-const RELINK_HINT = "在電腦上執行 `npm run ep link`，再更新 YOUTUBE_REFRESH_TOKEN。";
+const RELINK_HINT = "在電腦上執行 `npm run ep -- link --viewer <觀看者名稱>` 重新連結。";
 
 function describe(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/** Starts one run per linked viewer and waits for them. */
+async function runAll(env: EdgeEnv, viewerIds: string[]): Promise<{ viewerId: string; ok: boolean }[]> {
+  return Promise.all(
+    viewerIds.map(async (viewerId) => {
+      try {
+        const response = await fetch(`${env.supabaseUrl}/functions/v1/daily-sync`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-cron-secret": env.cronSecret },
+          body: JSON.stringify({ viewerId }),
+        });
+        if (!response.ok) console.error(`Run of ${viewerId} failed: ${response.status}`);
+        return { viewerId, ok: response.ok };
+      } catch (error) {
+        console.error(`Run of ${viewerId} failed: ${describe(error)}`);
+        return { viewerId, ok: false };
+      }
+    }),
+  );
 }
 
 serveWithEnv(async (req, env) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders(env) });
   if (req.method !== "POST") return json(env, 405, { error: "method_not_allowed" });
 
-  const store = storeFor(env);
+  const directory = directoryFor(env);
   const isCron = req.headers.get("x-cron-secret") === env.cronSecret;
-  if (!isCron && !(await adminEmail(req, env, store))) return json(env, 401, { error: "unauthorized" });
+  const body = (await req.json().catch(() => ({}))) as { viewerId?: unknown; only?: unknown };
+  const viewerId = viewerIdOf(body);
+  if (!isCron) {
+    if (!viewerId) return json(env, 400, { error: "viewer_required" });
+    if (!(await isManagerRequest(req, env, directory, viewerId))) return json(env, 401, { error: "unauthorized" });
+  }
+  const linked = (await directory.listViewers()).filter((viewer) => viewer.linked);
+  if (!viewerId) return json(env, 200, { runs: await runAll(env, linked.map((viewer) => viewer.id)) });
 
-  const body = (await req.json().catch(() => ({}))) as { only?: unknown };
+  const viewer = linked.find((item) => item.id === viewerId);
+  if (!viewer) return json(env, 409, { error: "not_linked" });
+  const store = storeFor(env, viewerId);
   if (body.only === "subscriptions") {
     try {
-      const subscriptions = await runSubscriptionSync(await youtubeFor(env), store);
+      const subscriptions = await runSubscriptionSync(await youtubeFor(env, directory, viewerId), store);
       return json(env, 200, { subscriptions });
     } catch (error) {
       return json(env, 500, { error: describe(error) });
@@ -38,7 +81,7 @@ serveWithEnv(async (req, env) => {
   await store.failStaleRuns(new Date(Date.now() - STALE_RUN_MS));
   const runId = await store.startRun(isCron ? "cron" : "manual");
   try {
-    const yt = await youtubeFor(env);
+    const yt = await youtubeFor(env, directory, viewerId);
     // Subscriptions first, so unsubscribed channels are already disabled for this run.
     let subscriptions: SubscriptionSyncSummary | null = null;
     let subscriptionError: string | null = null;
@@ -52,7 +95,8 @@ serveWithEnv(async (req, env) => {
       store,
       now: new Date(),
       timeZone: env.timeZone,
-      quotaBudget: env.quotaBudget,
+      // All viewers share one daily quota.
+      quotaBudget: Math.floor(env.quotaBudget / linked.length),
       timeBudgetMs: TIME_BUDGET_MS,
     });
     summary.subscriptions = subscriptions;
@@ -61,14 +105,14 @@ serveWithEnv(async (req, env) => {
     // Cosmetic, so it runs last and never fails the run.
     await fillMissingThumbnails(yt, store, MAX_THUMBNAILS).catch((error: unknown) => console.error(`Thumbnails: ${describe(error)}`));
     if (summary.errors.length > 0) {
-      await sendAlert(env, `Energy Protector：更新時有 ${summary.errors.length} 個問題`, summary.errors);
+      await sendAlert(env, `Handpicked（${viewer.name}）：更新時有 ${summary.errors.length} 個問題`, summary.errors);
     }
     return json(env, 200, { runId, ...summary });
   } catch (error) {
     const message = describe(error);
     await store.finishRun(runId, { error: message });
-    const relink = error instanceof YouTubeError && error.reason === "invalid_grant";
-    await sendAlert(env, relink ? "Energy Protector：YouTube 授權失效，請重新連結" : "Energy Protector：每日更新失敗", [
+    const relink = error instanceof NotLinkedError || (error instanceof YouTubeError && error.reason === "invalid_grant");
+    await sendAlert(env, relink ? `Handpicked（${viewer.name}）：YouTube 授權失效，請重新連結` : `Handpicked（${viewer.name}）：每日更新失敗`, [
       message,
       ...(relink ? ["", RELINK_HINT] : []),
     ]);

@@ -8,7 +8,8 @@
     "filters": "篩選規則",
     "runs": "執行紀錄",
     "history": "觀看分析",
-    "labels": "標籤"
+    "labels": "標籤",
+    "viewers": "觀看者"
   },
   "actions": {
     "signIn": "使用 Google 登入",
@@ -25,9 +26,9 @@
   },
   "auth": {
     "title": "管理者登入",
-    "description": "只有被加入管理名單的 Google 帳號可以使用。",
+    "description": "只有被加入為管理者的 Google 帳號可以使用。",
     "notAdminTitle": "這個帳號沒有權限",
-    "notAdminBody": "{{email}} 不在管理名單裡。請用 CLI 執行 add-admin 加入，或換一個帳號登入。",
+    "notAdminBody": "{{email}} 還不是任何觀看者的管理者。請擁有者在「觀看者」頁加入你，或換一個帳號登入。",
     "error": "登入失敗：{{message}}"
   },
   "sources": {
@@ -55,17 +56,18 @@
       "not_found": "在 YouTube 上找不到這個頻道或播放清單",
       "topic_required": "頻道需要先選主題",
       "unauthorized": "登入已過期，請重新登入",
-      "generic": "發生錯誤：{{message}}"
+      "generic": "發生錯誤：{{message}}",
+      "not_linked": "這位觀看者還沒連結 YouTube，請到「觀看者」頁查看連結方式"
     },
     "syncing": "正在同步 YouTube 訂閱…",
     "syncedNoChange": "已和 YouTube 訂閱同步，沒有變動",
     "synced": "已和 YouTube 訂閱同步：新增 {{added}}、取消 {{unsubscribed}}（其中 {{disabled}} 個已自動停用）",
-    "syncSkipped": "YouTube 沒有回傳任何訂閱，為了安全這次沒有變動。請確認連結的是爸媽的帳號。",
+    "syncSkipped": "YouTube 沒有回傳任何訂閱，為了安全這次沒有變動。請確認連結的帳號正確。",
     "syncError": "同步訂閱失敗：{{message}}",
     "syncNow": "重新同步 YouTube 訂閱",
     "unsubscribed": "已取消訂閱",
     "manual": "手動加入",
-    "unsubscribedHint": "爸媽的帳號已取消訂閱這個頻道，所以自動停用了。"
+    "unsubscribedHint": "觀看者的帳號已取消訂閱這個頻道，所以自動停用了。"
   },
   "filters": {
     "title": "篩選規則",
@@ -156,8 +158,8 @@
   },
   "history": {
     "title": "觀看分析",
-    "description": "匯入爸媽帳號的 YouTube 觀看紀錄，看看他們實際在看什麼。",
-    "privacy": "紀錄會存進資料庫，只有管理者看得到。匯出前請先讓爸媽知道。",
+    "description": "匯入這位觀看者的 YouTube 觀看紀錄，看看實際在看什麼。",
+    "privacy": "紀錄會存進資料庫，只有這位觀看者的管理者看得到。匯出別人的紀錄前，請先讓對方知道。",
     "stored": "已保存 {{count}} 筆觀看紀錄，上次匯入：{{date}}",
     "openTakeout": "開啟 Google Takeout",
     "upload": "匯入觀看紀錄",
@@ -167,14 +169,14 @@
     "cleared": "已清除",
     "imported": "新增 {{added}} 筆觀看紀錄，略過 {{ads}} 筆廣告",
     "steps": {
-      "account": "按右上角的連結開啟 Google Takeout，確認登入的是爸媽看 YouTube 的帳號。",
+      "account": "按右上角的連結開啟 Google Takeout，確認登入的是這位觀看者看 YouTube 的帳號。",
       "history": "資料只選「YouTube」裡的「觀看紀錄」（history），然後建立匯出。",
       "upload": "下載後解壓縮，回到這裡匯入 history 資料夾裡的 watch-history.html（JSON 格式也可以）。"
     },
     "errors": {
       "zip": "這是壓縮檔。請先解壓縮，再選 history 資料夾裡的 watch-history.html。",
       "invalid": "看不懂這個檔案，請選 Google Takeout 匯出的觀看紀錄（HTML 或 JSON）。",
-      "no_videos": "檔案裡沒有觀看紀錄。請確認匯出的是觀看紀錄，而且是爸媽的帳號。",
+      "no_videos": "檔案裡沒有觀看紀錄。請確認匯出的是觀看紀錄，而且是這位觀看者的帳號。",
       "generic": "發生錯誤：{{message}}",
       "unknown_dates": "看不懂檔案裡的日期格式，請改用 JSON 格式重新匯出。"
     },
@@ -215,7 +217,7 @@
     "addToWhitelist": "加入白名單…",
     "markAi": "標記為不推薦",
     "unmarkAi": "取消不推薦",
-    "aiAdvice": "標記只影響這裡的統計。要減少推薦，請在爸媽的 YouTube 首頁對這些頻道按「不要推薦這個頻道」，並刪除相關觀看紀錄。",
+    "aiAdvice": "標記只影響這裡的統計。要減少推薦，請在觀看者的 YouTube 首頁對這些頻道按「不要推薦這個頻道」，並刪除相關觀看紀錄。",
     "noChannels": "沒有符合的頻道。",
     "moreChannels": "只顯示前 {{shown}} 個，共 {{count}} 個頻道。",
     "unknownChannel": "另有 {{count}} 支影片沒有頻道資料（可能已下架或設為私人），算在「其他」。",
@@ -223,12 +225,12 @@
     "topicChanged": "已更改「{{title}}」的主題",
     "picks": {
       "title": "選片成效",
-      "summary": "這段期間「今日精選」選了 {{picks}} 支，爸媽看過 {{watched}} 支（{{percent}}%）。",
+      "summary": "這段期間「今日精選」選了 {{picks}} 支，看過 {{watched}} 支（{{percent}}%）。",
       "topic": "主題",
       "views": "白名單頻道的觀看數",
       "watched": "精選看過／選出",
       "noTopic": "來源已刪除",
-      "note": "觀看數包含沒被選進精選的影片。紀錄看不出他們是從播放清單還是首頁點開的；主題依頻道目前的設定計算。"
+      "note": "觀看數包含沒被選進精選的影片。紀錄看不出是從播放清單還是首頁點開的；主題依頻道目前的設定計算。"
     },
     "excluded": {
       "title": "不推薦內容的種類",
@@ -249,7 +251,7 @@
     "topicInUse": "還有頻道使用這個標籤，不能刪除",
     "saveError": "儲存失敗：{{message}}",
     "reviewTitle": "檢視標籤",
-    "reviewDescription": "爸媽看過的頻道和它們的標籤。確認標籤不會改變播放清單；打開「白名單」才會。",
+    "reviewDescription": "這位觀看者看過的頻道和它們的標籤。確認標籤不會改變播放清單；打開「白名單」才會。",
     "states": {
       "pending": "待確認",
       "unlabelled": "尚未標籤",
@@ -281,13 +283,13 @@
     "manage": {
       "topics": {
         "title": "可以推薦的標籤",
-        "description": "標籤就是主題。只要有一個啟用的頻道，它就會變成爸媽 YouTube 上的一個播放清單。說明寫得越清楚，自動建議的標籤越準。改名後，播放清單會在下次更新時跟著改名。",
+        "description": "標籤就是主題。只要有一個啟用的頻道，它就會變成 YouTube 上的一個播放清單。說明寫得越清楚，自動建議的標籤越準。改名後，播放清單會在下次更新時跟著改名。",
         "count": "啟用／頻道",
         "placeholder": "例如：台灣登山、露營、小鎮散步"
       },
       "excluded_labels": {
         "title": "不推薦的標籤",
-        "description": "只用來了解爸媽在看哪些不想推薦的內容，永遠不會變成播放清單。",
+        "description": "只用來了解在看哪些不想推薦的內容，永遠不會變成播放清單。",
         "count": "頻道數",
         "placeholder": "例如：AI 生成的短劇、漫劇"
       }
@@ -310,5 +312,40 @@
       "low": "把握低"
     },
     "confidenceFilter": "依把握程度篩選"
+  },
+  "viewers": {
+    "current": "目前的觀看者",
+    "name": "名稱",
+    "namePlaceholder": "例如：我、爸媽",
+    "createTitle": "新增觀看者",
+    "createDescription": "觀看者是要幫誰選片。每位觀看者有自己的頻道、標籤、篩選規則、觀看紀錄和 YouTube 播放清單。",
+    "create": "新增觀看者",
+    "created": "已新增「{{name}}」",
+    "labelsFrom": "標籤從哪裡來",
+    "copyLabels": "複製「{{name}}」的標籤",
+    "builtInLabels": "使用內建標籤",
+    "linked": "已連結 YouTube 頻道：{{channel}}",
+    "notLinked": "還沒連結 YouTube。可以先匯入觀看紀錄來分析；要建立播放清單，請在電腦的專案資料夾執行下面的指令，再用這位觀看者的帳號登入。",
+    "linkFirst": "這位觀看者還沒連結 YouTube，請到「觀看者」頁查看連結方式",
+    "delete": "刪除「{{name}}」",
+    "deleteTitle": "刪除觀看者「{{name}}」？",
+    "deleteBody": "這位觀看者的頻道、標籤、觀看紀錄和所有設定都會刪除，無法復原，其他管理者也會看不到。YouTube 上的播放清單不會被刪除。",
+    "managers": "管理者",
+    "managersHint": "管理者可以看觀看紀錄、改頻道和標籤；擁有者還能改名、刪除，以及增減管理者。系統不會寄信，請直接請對方用這個 Google 帳號登入。",
+    "you": "（你）",
+    "role": "角色",
+    "roles": {
+      "owner": "擁有者",
+      "manager": "管理者"
+    },
+    "email": "管理者的 Google 帳號",
+    "emailPlaceholder": "對方的 Google 帳號 Email",
+    "addManager": "新增管理者",
+    "managerAdded": "已加入 {{email}}",
+    "alreadyManager": "這個人已經是管理者了。",
+    "removeManager": "移除 {{email}}",
+    "leave": "退出",
+    "lastOwner": "至少要保留一位擁有者",
+    "error": "儲存失敗：{{message}}"
   }
 }

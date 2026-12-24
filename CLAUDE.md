@@ -15,9 +15,12 @@ admin edits the whitelist and filters in a web UI.
   imports and no dependencies, so it runs in Deno (Edge Functions), Node (CLI, tests)
   and the browser (filter preview). Keep it dependency-free.
 - `supabase/functions/daily-sync`, `add-source` — Edge Functions (Deno).
-- `supabase/migrations/` — schema and RLS. Admin access = row in `admins`.
-- `cli/ep.ts` — one-time tasks: `link`, `import-subs`, `add-admin`, `sync`, `thumbnails`.
-- `cli/labels.ts` — `ep unlabelled`, `ep suggest-labels` (see below).
+- `supabase/migrations/` — schema and RLS. Access = row in `viewer_managers`; `admins` may create viewers.
+- Everything belongs to a **viewer** (tenant); managers and viewers are many-to-many. Every query, RPC and
+  React Query key needs the viewer: use `useViewerId()` in the UI and `createRestStore({ viewerId })` elsewhere.
+- `cli/ep.ts` — one-time tasks: `viewers`, `link`, `import-subs`, `add-admin`, `sync`, `thumbnails`.
+- `cli/labels.ts` — `ep unlabelled`, `ep suggest-labels` (see below). With several viewers, add `--viewer <name or id>`.
+- `tests/sql/` — applies all migrations to a throwaway local Postgres and checks access rules.
 - `tests/` — `node:test` suites; `fakes.ts` holds in-memory YouTube and store fakes.
 
 ## Conventions
@@ -47,6 +50,7 @@ admin edits the whitelist and filters in a web UI.
 
 ```sh
 npm test            # node:test suites; passing = "# fail 0"
+tests/sql/run.sh    # after a migration change; every line must be ok (needs postgresql@17)
 npm run typecheck   # tsc; needs typescript + @types/node installed
 ```
 

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Confidence, ExcludedLabel, LabelledChannel } from "@shared/labels.ts";
 import { fetchAll } from "@/lib/fetchAll";
+import { useViewerId } from "@/hooks/useViewers";
 import { supabase } from "@/lib/supabase";
 
 function useRefresh(keys: string[]) {
@@ -12,10 +13,12 @@ function useRefresh(keys: string[]) {
 export type LabelChoice = { kind: LabelKind; slug: string } | null;
 
 export function useSetLabel() {
+  const viewerId = useViewerId();
   const refresh = useRefresh(["sources", "ai-channels"]);
   return useMutation({
     mutationFn: async ({ channel, choice }: { channel: LabelledChannel; choice: LabelChoice }) => {
       const { error } = await supabase.rpc("set_channel_label", {
+        p_viewer_id: viewerId,
         p_channel_id: channel.channelId,
         p_title: channel.name,
         p_topic_slug: choice?.kind === "topics" ? choice.slug : null,
@@ -35,12 +38,13 @@ export interface StoredSuggestion {
 
 /** The latest suggestion per channel, with why it was made. */
 export function useLabelSuggestions() {
+  const viewerId = useViewerId();
   return useQuery({
-    queryKey: ["label-suggestions"],
+    queryKey: ["label-suggestions", viewerId],
     refetchOnWindowFocus: true,
     queryFn: async (): Promise<Map<string, StoredSuggestion>> => {
       const rows = await fetchAll((from, to) =>
-        supabase.from("latest_label_suggestions").select("channel_id, label, confidence, reason").order("channel_id").range(from, to),
+        supabase.from("latest_label_suggestions").select("channel_id, label, confidence, reason").eq("viewer_id", viewerId).order("channel_id").range(from, to),
       );
       // Generated types make every view column nullable; none of these ever are.
       return new Map(
@@ -61,9 +65,10 @@ export interface LabelChange {
 }
 
 export function useSaveChangeReason() {
+  const viewerId = useViewerId();
   return useMutation({
     mutationFn: async ({ channelId, from, to, reason }: LabelChange & { reason: (typeof CHANGE_REASONS)[number] }) => {
-      const { error } = await supabase.from("label_change_reasons").insert({ channel_id: channelId, from_label: from, to_label: to, reason });
+      const { error } = await supabase.from("label_change_reasons").insert({ viewer_id: viewerId, channel_id: channelId, from_label: from, to_label: to, reason });
       if (error) throw error;
     },
   });
@@ -71,13 +76,14 @@ export function useSaveChangeReason() {
 
 /** Confirms the suggested labels of several channels as they are. */
 export function useConfirmLabels() {
+  const viewerId = useViewerId();
   const refresh = useRefresh(["sources", "ai-channels"]);
   return useMutation({
     mutationFn: async (channels: LabelledChannel[]) => {
       const ids = channels.map((channel) => channel.channelId);
       const [sources, marks] = await Promise.all([
-        supabase.from("sources").update({ needs_review: false }).in("youtube_id", ids),
-        supabase.from("ai_channels").update({ needs_review: false }).in("channel_id", ids),
+        supabase.from("sources").update({ needs_review: false }).eq("viewer_id", viewerId).in("youtube_id", ids),
+        supabase.from("ai_channels").update({ needs_review: false }).eq("viewer_id", viewerId).in("channel_id", ids),
       ]);
       const error = sources.error ?? marks.error;
       if (error) throw error;
@@ -97,11 +103,12 @@ export interface EditableLabel {
 }
 
 export function useExcludedLabels() {
+  const viewerId = useViewerId();
   return useQuery({
-    queryKey: ["excluded_labels"],
+    queryKey: ["excluded_labels", viewerId],
     staleTime: Infinity,
     queryFn: async (): Promise<ExcludedLabel[]> => {
-      const { data, error } = await supabase.from("excluded_labels").select("*").order("sort");
+      const { data, error } = await supabase.from("excluded_labels").select("*").eq("viewer_id", viewerId).order("sort");
       if (error) throw error;
       return data;
     },
@@ -109,10 +116,12 @@ export function useExcludedLabels() {
 }
 
 export function useAddLabel(kind: LabelKind) {
+  const viewerId = useViewerId();
   const refresh = useRefresh([kind]);
   return useMutation({
     mutationFn: async ({ name, description, labels }: { name: string; description: string; labels: EditableLabel[] }) => {
       const { error } = await supabase.from(kind).insert({
+        viewer_id: viewerId,
         // The slug is only an internal key; Chinese names have no natural one.
         slug: `${kind === "topics" ? "t" : "x"}-${crypto.randomUUID().slice(0, 8)}`,
         name,
@@ -127,10 +136,11 @@ export function useAddLabel(kind: LabelKind) {
 
 /** Renaming a topic also renames its YouTube playlist on the next daily run. */
 export function useUpdateLabel(kind: LabelKind) {
+  const viewerId = useViewerId();
   const refresh = useRefresh([kind]);
   return useMutation({
     mutationFn: async ({ slug, ...changes }: { slug: string; name?: string; description?: string }) => {
-      const { error } = await supabase.from(kind).update(changes).eq("slug", slug);
+      const { error } = await supabase.from(kind).update(changes).eq("viewer_id", viewerId).eq("slug", slug);
       if (error) throw error;
     },
     onSuccess: refresh,
@@ -139,10 +149,11 @@ export function useUpdateLabel(kind: LabelKind) {
 
 /** Deletes an unused label; the database refuses if a channel still has it. */
 export function useDeleteLabel(kind: LabelKind) {
+  const viewerId = useViewerId();
   const refresh = useRefresh([kind]);
   return useMutation({
     mutationFn: async (slug: string) => {
-      const { error } = await supabase.from(kind).delete().eq("slug", slug);
+      const { error } = await supabase.from(kind).delete().eq("viewer_id", viewerId).eq("slug", slug);
       if (error) throw error;
     },
     onSuccess: refresh,

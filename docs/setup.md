@@ -15,9 +15,9 @@ says how to check it worked. Commands run from `energy-protector/`.
    ```
 3. Copy `.env.example` to `.env.local`; fill `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`
    (Project Settings → API).
-4. Allow yourself into the admin UI: `npm run ep add-admin <your-email>`.
+4. Allow yourself to create viewers: `npm run ep add-admin <your-email>`.
 
-Check: Table Editor shows `filter_settings` with one row and `topics` with 4 rows.
+Check: Table Editor shows your email in `admins`. The label tables stay empty until the first viewer exists.
 
 ## 2. Google Cloud (YouTube access)
 
@@ -27,10 +27,11 @@ Check: Table Editor shows `filter_settings` with one row and `topics` with 4 row
    This stops refresh tokens expiring after 7 days.
 3. Credentials → OAuth client ID → **Desktop app**. Put its ID and secret in `.env.local`
    as `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
-4. Link your parents' account: `npm run ep link`, open the printed link, sign in as the
+4. Finish steps 4 and 5, sign in to the UI and create a viewer (e.g. your parents) under 觀看者.
+5. Link their account: `npm run ep -- link --viewer <name>`, open the printed link, sign in as the
    account their TV uses (choose the right channel if it asks), continue past the warning.
-   Copy the printed `YOUTUBE_REFRESH_TOKEN` into `.env.local`.
-5. Import their subscriptions: `npm run ep import-subs`.
+   The token is stored encrypted in the database. Repeat for every viewer.
+6. Import their subscriptions: `npm run ep -- import-subs --viewer <name>`.
 
 Check: `link` prints the parents' channel name; `sources` now has rows with `enabled = false`.
 
@@ -44,7 +45,7 @@ for alerts to yourself.
 
 ```sh
 supabase secrets set \
-  GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... YOUTUBE_REFRESH_TOKEN=... \
+  GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... \
   CRON_SECRET=$(openssl rand -hex 32) \
   RESEND_API_KEY=... ALERT_EMAIL=<your-email> \
   ALLOWED_ORIGIN=https://<your-domain>
@@ -64,7 +65,8 @@ Check: `select * from cron.job;` lists `energy-protector-daily-sync`.
 2. Supabase → Authentication → Providers → Google: paste the web client ID and secret.
 3. Supabase → Authentication → URL Configuration: Site URL `https://<your-domain>`; add
    `http://localhost:8080` to redirect URLs for local development.
-4. Vercel: import the repo, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, then
+4. Vercel: import the repo, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (only these two;
+   never the service key or a YouTube token) for Production and Preview, then
    Settings → Domains → add your domain and create the DNS record Vercel shows.
 
 ## 6. On the parents' TV (once)

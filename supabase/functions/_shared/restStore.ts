@@ -98,20 +98,42 @@ function videoToRow(video: VideoRecord): VideoRow & { fetched_at: string } {
   };
 }
 
+/** One viewer's data. */
 export interface RestStore extends SyncStore, SubscriptionStore {
-  isAdmin(email: string): Promise<boolean>;
   startRun(trigger: "cron" | "manual"): Promise<number>;
   /** Marks runs stuck in 'running' (the function was killed) as failed. */
   failStaleRuns(olderThan: Date): Promise<void>;
   finishRun(id: number, result: { summary?: SyncSummary; error?: string }): Promise<void>;
 }
 
-/** Supabase PostgREST client using the service role key (bypasses RLS). Server-side only. */
-export function createRestStore(options: { url: string; serviceKey: string; fetchFn?: FetchFn }): RestStore {
+export interface Viewer {
+  id: string;
+  name: string;
+  linked: boolean;
+}
+
+/** What spans viewers: who they are, who manages them and their YouTube tokens. */
+export interface ViewerDirectory {
+  listViewers(): Promise<Viewer[]>;
+  isManager(viewerId: string, email: string): Promise<boolean>;
+  getYouTubeToken(viewerId: string): Promise<string | null>;
+  setYouTubeToken(viewerId: string, token: string, channelTitle: string): Promise<void>;
+}
+
+interface RestOptions {
+  url: string;
+  serviceKey: string;
+  fetchFn?: FetchFn;
+}
+
+type RestRequest = <T>(method: string, path: string, body?: unknown, prefer?: string) => Promise<T>;
+
+/** Supabase PostgREST requests with the service role key (bypasses RLS). Server-side only. */
+function createRequest(options: RestOptions): RestRequest {
   const fetchFn = options.fetchFn ?? fetch;
   const base = `${options.url.replace(/\/$/, "")}/rest/v1`;
 
-  async function request<T>(method: string, path: string, body?: unknown, prefer?: string): Promise<T> {
+  return async function request<T>(method: string, path: string, body?: unknown, prefer?: string): Promise<T> {
     const response = await fetchFn(`${base}/${path}`, {
       method,
       headers: {
@@ -125,7 +147,43 @@ export function createRestStore(options: { url: string; serviceKey: string; fetc
     const text = await response.text();
     if (!response.ok) throw new Error(`Database ${method} ${path.split("?")[0]} failed (${response.status}): ${text}`);
     return (text ? JSON.parse(text) : undefined) as T;
-  }
+  };
+}
+
+export function createViewerDirectory(options: RestOptions): ViewerDirectory {
+  const request = createRequest(options);
+  return {
+    async listViewers() {
+      const rows = await request<{ id: string; name: string; youtube_linked_at: string | null }[]>(
+        "GET",
+        "viewers?select=id,name,youtube_linked_at&order=created_at",
+      );
+      return rows.map((row) => ({ id: row.id, name: row.name, linked: row.youtube_linked_at !== null }));
+    },
+
+    async isManager(viewerId, email) {
+      const rows = await request<unknown[]>(
+        "GET",
+        `viewer_managers?viewer_id=eq.${encodeURIComponent(viewerId)}&email=eq.${encodeURIComponent(email.toLowerCase())}&select=role`,
+      );
+      return rows.length > 0;
+    },
+
+    async getYouTubeToken(viewerId) {
+      return request<string | null>("POST", "rpc/get_youtube_token", { p_viewer_id: viewerId });
+    },
+
+    async setYouTubeToken(viewerId, token, channelTitle) {
+      await request("POST", "rpc/set_youtube_token", { p_viewer_id: viewerId, p_token: token, p_channel_title: channelTitle });
+    },
+  };
+}
+
+/** Every request is limited to one viewer: the service role would otherwise see them all. */
+export function createRestStore(options: RestOptions & { viewerId: string }): RestStore {
+  const request = createRequest(options);
+  const viewer_id = options.viewerId;
+  const mine = `viewer_id=eq.${encodeURIComponent(viewer_id)}`;
 
   const inList = (values: string[]) => `(${values.map((value) => `"${value.replace(/"/g, '\\"')}"`).join(",")})`;
 
@@ -133,19 +191,19 @@ export function createRestStore(options: { url: string; serviceKey: string; fetc
     async getFilters(): Promise<FilterSettings> {
       const [row] = await request<{ min_duration_seconds: number; exclude_live: boolean; blocked_keywords: string[] }[]>(
         "GET",
-        "filter_settings?id=eq.1&select=min_duration_seconds,exclude_live,blocked_keywords",
+        `filter_settings?${mine}&select=min_duration_seconds,exclude_live,blocked_keywords`,
       );
-      if (!row) throw new Error("filter_settings row is missing; apply the migration first");
+      if (!row) throw new Error("filter_settings row is missing for this viewer");
       return { minDurationSeconds: row.min_duration_seconds, excludeLive: row.exclude_live, blockedKeywords: row.blocked_keywords };
     },
 
     async getEnabledSources() {
-      const rows = await request<SourceRow[]>("GET", "sources?enabled=eq.true&select=*&order=created_at");
+      const rows = await request<SourceRow[]>("GET", `sources?${mine}&enabled=eq.true&select=*&order=created_at`);
       return rows.map(sourceFromRow);
     },
 
     async getTopics(): Promise<Topic[]> {
-      const rows = await request<TopicRow[]>("GET", "topics?select=*&order=sort");
+      const rows = await request<TopicRow[]>("GET", `topics?${mine}&select=*&order=sort`);
       return rows.map(topicFromRow);
     },
 
@@ -169,7 +227,7 @@ export function createRestStore(options: { url: string; serviceKey: string; fetc
     async getManagedPlaylists(): Promise<ManagedPlaylist[]> {
       const rows = await request<{ key: string; youtube_playlist_id: string; title: string }[]>(
         "GET",
-        "managed_playlists?select=key,youtube_playlist_id,title",
+        `managed_playlists?${mine}&select=key,youtube_playlist_id,title`,
       );
       return rows.map((row) => ({ key: row.key, youtubePlaylistId: row.youtube_playlist_id, title: row.title }));
     },
@@ -177,8 +235,8 @@ export function createRestStore(options: { url: string; serviceKey: string; fetc
     async saveManagedPlaylist(playlist) {
       await request(
         "POST",
-        "managed_playlists?on_conflict=key",
-        { key: playlist.key, youtube_playlist_id: playlist.youtubePlaylistId, title: playlist.title },
+        "managed_playlists?on_conflict=viewer_id,key",
+        { viewer_id, key: playlist.key, youtube_playlist_id: playlist.youtubePlaylistId, title: playlist.title },
         "resolution=merge-duplicates,return=minimal",
       );
     },
@@ -186,29 +244,25 @@ export function createRestStore(options: { url: string; serviceKey: string; fetc
     async getDailyPicks(fromDate, toDate) {
       const rows = await request<{ video_id: string }[]>(
         "GET",
-        `daily_picks?picked_on=gte.${fromDate}&picked_on=lte.${toDate}&select=video_id`,
+        `daily_picks?${mine}&picked_on=gte.${fromDate}&picked_on=lte.${toDate}&select=video_id`,
       );
       return rows.map((row) => row.video_id);
     },
 
     async replaceDailyPicks(date, videoIds) {
-      await request("DELETE", `daily_picks?picked_on=eq.${date}`);
+      await request("DELETE", `daily_picks?${mine}&picked_on=eq.${date}`);
       if (videoIds.length > 0) {
-        await request("POST", "daily_picks", videoIds.map((video_id) => ({ picked_on: date, video_id })), "return=minimal");
+        await request("POST", "daily_picks", videoIds.map((video_id) => ({ viewer_id, picked_on: date, video_id })), "return=minimal");
       }
-    },
-
-    async isAdmin(email) {
-      const rows = await request<{ email: string }[]>("GET", `admins?email=eq.${encodeURIComponent(email.toLowerCase())}&select=email`);
-      return rows.length > 0;
     },
 
     async upsertSources(sources, upsertOptions) {
       if (sources.length === 0) return [];
       const rows = await request<SourceRow[]>(
         "POST",
-        "sources?on_conflict=youtube_id",
+        "sources?on_conflict=viewer_id,youtube_id",
         sources.map((source) => ({
+          viewer_id,
           kind: source.kind,
           youtube_id: source.youtubeId,
           title: source.title,
@@ -224,7 +278,7 @@ export function createRestStore(options: { url: string; serviceKey: string; fetc
     },
 
     async getAllSources() {
-      const rows = await request<SourceRow[]>("GET", "sources?select=*&order=created_at");
+      const rows = await request<SourceRow[]>("GET", `sources?${mine}&select=*&order=created_at`);
       return rows.map(sourceFromRow);
     },
 
@@ -237,21 +291,21 @@ export function createRestStore(options: { url: string; serviceKey: string; fetc
           ...(title === undefined ? {} : { title }),
           ...(thumbnailUrl === undefined ? {} : { thumbnail_url: thumbnailUrl }),
         };
-        await request("PATCH", `sources?id=eq.${encodeURIComponent(id)}`, body, "return=minimal");
+        await request("PATCH", `sources?${mine}&id=eq.${encodeURIComponent(id)}`, body, "return=minimal");
       }
     },
 
     async failStaleRuns(olderThan) {
       await request(
         "PATCH",
-        `sync_runs?status=eq.running&started_at=lt.${encodeURIComponent(olderThan.toISOString())}`,
+        `sync_runs?${mine}&status=eq.running&started_at=lt.${encodeURIComponent(olderThan.toISOString())}`,
         { status: "failed", finished_at: new Date().toISOString(), error: "執行逾時被中止（超過 150 秒）；下次執行會接著完成。" },
         "return=minimal",
       );
     },
 
     async startRun(trigger) {
-      const [row] = await request<{ id: number }[]>("POST", "sync_runs?select=id", { trigger }, "return=representation");
+      const [row] = await request<{ id: number }[]>("POST", "sync_runs?select=id", { viewer_id, trigger }, "return=representation");
       return row.id;
     },
 
@@ -260,7 +314,7 @@ export function createRestStore(options: { url: string; serviceKey: string; fetc
       const status = result.error ? "failed" : summary && summary.errors.length > 0 ? "partial" : "success";
       await request(
         "PATCH",
-        `sync_runs?id=eq.${id}`,
+        `sync_runs?${mine}&id=eq.${id}`,
         {
           status,
           finished_at: new Date().toISOString(),

@@ -1,0 +1,103 @@
+-- Access rules and label functions with two viewers. Every line of the result must be ok.
+\set ON_ERROR_STOP 1
+begin;
+create temp table results (step text, ok boolean);
+grant all on results to authenticated, service_role;
+create function pg_temp.sign_in(p_email text) returns void language sql as $$
+  select set_config('request.jwt.claims', json_build_object('email', p_email, 'role', 'authenticated')::text, true);
+$$;
+-- Runs a statement that must fail with this message or error code.
+create function pg_temp.refused(p_step text, p_sql text, p_error text) returns void language plpgsql as $$
+begin
+  execute p_sql;
+  insert into results values (p_step, false);
+exception when others then
+  insert into results values (p_step || case when sqlerrm like '%' || p_error || '%' or sqlstate = p_error then '' else ' got: ' || sqlerrm end,
+    sqlerrm like '%' || p_error || '%' or sqlstate = p_error);
+end;
+$$;
+
+select id as parents from public.viewers \gset
+insert into results select 'admins became owners', exists (select 1 from public.viewer_managers where email = 'boss@example.com' and role = 'owner');
+insert into results select 'old rows belong to the first viewer', (select count(*) from public.sources where viewer_id = :'parents') = 3;
+
+set local role authenticated;
+select pg_temp.sign_in('BOSS@example.com');
+update public.topics set description = 'd' where slug = 'travel';
+select public.create_viewer(' Me ', :'parents') as me \gset
+insert into results select 'owner sees both viewers', (select count(*) from public.viewers) = 2;
+insert into results select 'labels copied, channels not', (select description from public.topics where viewer_id = :'me' and slug = 'travel') = 'd'
+  and not exists (select 1 from public.sources where viewer_id = :'me');
+insert into public.viewer_managers (viewer_id, email) values (:'parents', 'sis@example.com');
+select pg_temp.refused('emails are stored lower case', format('insert into public.viewer_managers (viewer_id, email) values (%L, %L)', :'parents', 'Sis2@example.com'), '23514');
+
+-- The same channel, label and view for both viewers.
+select public.set_channel_label(:'me', 'UC1', 'one', 'music', null);
+select public.set_channel_label(:'me', 'UC3', 'three', null, 'ai');
+insert into public.watch_history (viewer_id, watched_at, video_id, title) select :'me', watched_at, video_id, title from public.watch_history;
+insert into results select 'same channel, different labels',
+  (select string_agg(topic_slug, ',' order by topic_slug) from public.sources where youtube_id = 'UC1') = 'music,travel';
+select pg_temp.refused('no labels of another viewer', format('insert into public.sources (viewer_id, kind, youtube_id, title, topic_slug, enabled) values (%L, ''channel'', ''UC9'', ''x'', ''nope'', false)', :'me'), '23503');
+select pg_temp.refused('rows cannot move', format('update public.sources set viewer_id = %L where youtube_id = ''UC2''', :'me'), 'cannot move');
+select pg_temp.refused('last owner stays', format('delete from public.viewer_managers where viewer_id = %L and role = ''owner''', :'parents'), 'last_owner');
+select pg_temp.refused('last owner keeps the role', format('update public.viewer_managers set role = ''manager'' where viewer_id = %L and role = ''owner''', :'parents'), 'last_owner');
+select pg_temp.refused('tokens are not readable', format('select public.get_youtube_token(%L)', :'me'), '42501');
+
+-- A manager of the parents only.
+select pg_temp.sign_in('sis@example.com');
+insert into results select 'manager sees one viewer', (select array_agg(id) from public.viewers) = array[:'parents'::uuid];
+insert into results select 'manager sees only that data', (select count(*) from public.watch_history) = 1
+  and not exists (select 1 from public.sources where viewer_id <> :'parents') and (select count(*) from public.videos) = 1
+  and not exists (select 1 from public.topics where viewer_id <> :'parents') and not exists (select 1 from public.ai_channels where viewer_id <> :'parents')
+  and not exists (select 1 from public.excluded_labels where viewer_id <> :'parents') and (select count(*) from public.filter_settings) = 1
+  and (select count(*) from public.daily_pick_details) = 1 and not exists (select 1 from public.label_history where viewer_id <> :'parents')
+  and not exists (select 1 from public.label_definition_history where viewer_id <> :'parents');
+update public.sources set title = 'edited' where youtube_id = 'UC2';
+insert into results select 'manager edits', (select title from public.sources where youtube_id = 'UC2') = 'edited';
+select pg_temp.refused('manager cannot write elsewhere', format('select public.set_channel_label(%L, ''UC8'', ''x'', ''music'', null)', :'me'), '42501');
+select pg_temp.refused('manager cannot add history elsewhere', format('insert into public.watch_history (viewer_id, watched_at, video_id, title) values (%L, now(), ''z'', ''z'')', :'me'), '42501');
+select pg_temp.refused('manager cannot invite', format('insert into public.viewer_managers (viewer_id, email) values (%L, ''x@example.com'')', :'parents'), '42501');
+select pg_temp.refused('manager cannot join another viewer', format('insert into public.viewer_managers (viewer_id, email, role) values (%L, ''sis@example.com'', ''owner'')', :'me'), '42501');
+select pg_temp.refused('manager cannot create viewers', 'select public.create_viewer(''x'')', '42501');
+select pg_temp.refused('manager cannot delete the viewer', format('select public.delete_viewer(%L)', :'parents'), '42501');
+update public.viewer_managers set role = 'owner' where email = 'sis@example.com';
+update public.viewers set name = 'hacked';
+insert into results select 'manager cannot promote or rename', (select role from public.viewer_managers where email = 'sis@example.com') = 'manager'
+  and not exists (select 1 from public.viewers where name = 'hacked');
+delete from public.viewer_managers where email = 'sis@example.com';
+insert into results select 'manager can leave', not exists (select 1 from public.viewers);
+
+select pg_temp.sign_in('stranger@example.com');
+insert into results select 'strangers see nothing', not exists (select 1 from public.viewers) and not exists (select 1 from public.viewer_managers)
+  and not exists (select 1 from public.sources) and not exists (select 1 from public.watch_history) and not exists (select 1 from public.videos);
+
+-- Service role: suggestions and tokens stay with their viewer.
+set local role service_role;
+select set_config('request.jwt.claims', '', true);
+insert into results select 'suggestion saved for one viewer', (select array_agg(x) from public.suggest_channel_labels(:'me',
+  '[{"channel_id":"UC2","title":"two","label":"news","confidence":"low","reason":"r","expected_label":null,"expected_state":"none"}]', 'm', 'b') x) = array['UC2'];
+insert into results select 'the other viewer is unchanged', (select topic_slug from public.sources where viewer_id = :'parents' and youtube_id = 'UC2') = 'health';
+select public.set_youtube_token(:'me', 'token-1', 'My channel');
+select public.set_youtube_token(:'me', 'token-2', 'My channel');
+insert into results select 'token replaced', public.get_youtube_token(:'me') = 'token-2' and public.get_youtube_token(:'parents') is null;
+reset role;
+set constraints all immediate;
+set constraints all deferred;
+insert into results select 'history per viewer', (select count(distinct viewer_id) from public.label_history where channel_id = 'UC1') = 2;
+
+set local role authenticated;
+select pg_temp.sign_in('boss@example.com');
+select public.create_viewer('Defaults') as defaults \gset
+insert into results select 'built-in labels', (select count(*) from public.topics where viewer_id = :'defaults') = 10
+  and (select count(*) from public.filter_settings where viewer_id = :'defaults') = 1;
+select public.delete_viewer(:'me');
+reset role;
+set constraints all immediate;
+insert into results select 'viewer deleted with token', not exists (select 1 from public.sources where viewer_id = :'me')
+  and not exists (select 1 from public.label_history where viewer_id = :'me') and not exists (select 1 from vault.secrets where name = 'youtube:' || :'me')
+  and (select count(*) from public.sources where viewer_id = :'parents') = 3;
+
+\pset format unaligned
+\pset tuples_only on
+select case when ok then 'ok   ' else 'FAIL ' end || step from results order by ok nulls first;
+rollback;

@@ -4,7 +4,9 @@ import { LogOut } from "lucide-react";
 import { IconButton } from "@/components/IconButton";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { RunNowButton } from "@/components/RunNowButton";
+import { ViewerSwitcher } from "@/components/ViewerSwitcher";
 import { signOut } from "@/hooks/useSession";
+import { useViewerContext } from "@/hooks/useViewers";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
@@ -13,10 +15,12 @@ const NAV_ITEMS = [
   { to: "/filters", key: "nav.filters" },
   { to: "/history", key: "nav.history" },
   { to: "/runs", key: "nav.runs" },
+  { to: "/viewers", key: "nav.viewers" },
 ] as const;
 
 export function AppLayout() {
   const { t } = useTranslation();
+  const { current } = useViewerContext();
   return (
     <div className="min-h-screen bg-muted/40">
       <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
@@ -40,6 +44,7 @@ export function AppLayout() {
             ))}
           </nav>
           <div className="flex items-center gap-1">
+            <ViewerSwitcher />
             <RunNowButton />
             <LanguageSwitcher />
             <IconButton icon={LogOut} label={t("actions.signOut")} onClick={() => void signOut()} />
@@ -47,7 +52,8 @@ export function AppLayout() {
         </div>
       </header>
       <main className="container py-6">
-        <Outlet />
+        {/* A new key drops drafts and filters that belong to the previous viewer. */}
+        <Outlet key={current.id} />
       </main>
     </div>
   );

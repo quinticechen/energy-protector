@@ -1,5 +1,5 @@
 // Helpers shared by the Edge Functions (Deno runtime).
-import { createRestStore, type RestStore } from "./restStore.ts";
+import { createRestStore, createViewerDirectory, type RestStore, type ViewerDirectory } from "./restStore.ts";
 import { createYouTubeClient, refreshAccessToken, type YouTubeApi } from "./youtubeClient.ts";
 
 export interface EdgeEnv {
@@ -8,7 +8,6 @@ export interface EdgeEnv {
   anonKey: string;
   googleClientId: string;
   googleClientSecret: string;
-  youtubeRefreshToken: string;
   cronSecret: string;
   resendApiKey: string | null;
   alertEmail: string | null;
@@ -31,7 +30,6 @@ export function loadEnv(): EdgeEnv {
     anonKey: required("SUPABASE_ANON_KEY"),
     googleClientId: required("GOOGLE_CLIENT_ID"),
     googleClientSecret: required("GOOGLE_CLIENT_SECRET"),
-    youtubeRefreshToken: required("YOUTUBE_REFRESH_TOKEN"),
     cronSecret: required("CRON_SECRET"),
     resendApiKey: Deno.env.get("RESEND_API_KEY") ?? null,
     alertEmail: Deno.env.get("ALERT_EMAIL") ?? null,
@@ -57,15 +55,28 @@ export function serveWithEnv(handler: (req: Request, env: EdgeEnv) => Promise<Re
   });
 }
 
-export function storeFor(env: EdgeEnv): RestStore {
-  return createRestStore({ url: env.supabaseUrl, serviceKey: env.serviceKey });
+export function directoryFor(env: EdgeEnv): ViewerDirectory {
+  return createViewerDirectory({ url: env.supabaseUrl, serviceKey: env.serviceKey });
 }
 
-export async function youtubeFor(env: EdgeEnv): Promise<YouTubeApi> {
+export function storeFor(env: EdgeEnv, viewerId: string): RestStore {
+  return createRestStore({ url: env.supabaseUrl, serviceKey: env.serviceKey, viewerId });
+}
+
+/** The viewer has no linked YouTube account. */
+export class NotLinkedError extends Error {
+  constructor() {
+    super("not_linked");
+  }
+}
+
+export async function youtubeFor(env: EdgeEnv, directory: ViewerDirectory, viewerId: string): Promise<YouTubeApi> {
+  const refreshToken = await directory.getYouTubeToken(viewerId);
+  if (!refreshToken) throw new NotLinkedError();
   const accessToken = await refreshAccessToken({
     clientId: env.googleClientId,
     clientSecret: env.googleClientSecret,
-    refreshToken: env.youtubeRefreshToken,
+    refreshToken,
   });
   return createYouTubeClient({ accessToken });
 }
@@ -85,17 +96,24 @@ export function json(env: Pick<EdgeEnv, "allowedOrigin">, status: number, body: 
   });
 }
 
-/** Returns the signed-in user's email if they are in the admins table. */
-export async function adminEmail(req: Request, env: EdgeEnv, store: RestStore): Promise<string | null> {
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** The viewer a request is about, or null if it names none. */
+export function viewerIdOf(body: unknown): string | null {
+  const id = (body as { viewerId?: unknown } | null)?.viewerId;
+  return typeof id === "string" && UUID.test(id) ? id : null;
+}
+
+/** Whether the signed-in user manages this viewer. */
+export async function isManagerRequest(req: Request, env: EdgeEnv, directory: ViewerDirectory, viewerId: string): Promise<boolean> {
   const authorization = req.headers.get("authorization");
-  if (!authorization?.startsWith("Bearer ")) return null;
+  if (!authorization?.startsWith("Bearer ")) return false;
   const response = await fetch(`${env.supabaseUrl}/auth/v1/user`, {
     headers: { apikey: env.anonKey, authorization },
   });
-  if (!response.ok) return null;
+  if (!response.ok) return false;
   const user = (await response.json()) as { email?: string };
-  if (!user.email) return null;
-  return (await store.isAdmin(user.email)) ? user.email : null;
+  return Boolean(user.email) && directory.isManager(viewerId, user.email as string);
 }
 
 /** Sends a failure email through Resend. Never throws: alerts must not mask the real error. */

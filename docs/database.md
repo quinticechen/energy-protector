@@ -9,15 +9,17 @@ This repository is public: never add row contents, viewing figures, emails or ke
 
 | Table | One row is | Written by |
 | --- | --- | --- |
-| `admins` | An email allowed into the admin UI | `ep add-admin` |
+| `viewers` | Someone whose YouTube is curated (a tenant) | 觀看者 (`create_viewer()`), `ep link` |
+| `viewer_managers` | A Google account that manages a viewer, and its role | 觀看者 |
+| `admins` | An email allowed to create viewers | `ep add-admin` |
 | `topics` | A channel topic and its filter overrides | Migrations; 標籤; 篩選規則 → 主題規則 |
-| `filter_settings` | The global filter rules (always one row) | 篩選規則 |
+| `filter_settings` | A viewer's global filter rules (one row each) | 篩選規則 |
 | `sources` | A whitelisted channel or drama series | Subscription sync, 來源, 標籤, `add-source`, `ep suggest-labels` |
 | `videos` | A video fetched from a source | `daily-sync` |
 | `managed_playlists` | A YouTube playlist the job created | `daily-sync` |
 | `daily_picks` | A video put in 今日精選 on a date | `daily-sync` |
 | `sync_runs` | One run of the job | `daily-sync` |
-| `watch_history` | A video the parents opened | 觀看分析 (Takeout import) |
+| `watch_history` | A video the viewer opened | 觀看分析 (Takeout import) |
 | `excluded_labels` | A kind of content that must not be recommended | Migrations; 標籤 |
 | `label_history` | A change of one channel's label or whitelist switch | Triggers |
 | `label_definition_history` | A change of a label's name or description | Triggers |
@@ -32,14 +34,38 @@ topics ──< sources ──< videos          daily-sync ──► managed_play
               └┄┄ watch_history ┄┄┘ ┄┄ channel_id ┄┄ ai_channels
 ```
 
+## Viewers and managers
+
+```
+managers (emails) >──< viewers ──< every other table, through viewer_id
+```
+
+- Many-to-many: one person can manage several viewers (their parents, themselves), and a viewer
+  can have several managers.
+- **Every table below except `videos` and `admins` has `viewer_id`**, and it is part of the primary
+  or unique key. `videos` belongs to a viewer through its source. Foreign keys to labels include the
+  viewer, so a channel cannot use another viewer's label. A row cannot move to another viewer.
+
+### `viewers`
+- `id`, `name`, `created_at`, `youtube_channel_title`, `youtube_linked_at` (null = not linked, so the
+  daily job skips the viewer; watch history can still be analysed).
+- Created with `create_viewer()`, which copies another viewer's labels or adds the built-in ones.
+  `delete_viewer()` (owners only) also deletes everything stored about the viewer.
+
+### `viewer_managers`
+- `viewer_id` + `email` (lower case), `role`: `manager` sees and edits the viewer's data; `owner` can also
+  rename or delete the viewer and choose managers. A trigger keeps at least one owner.
+- Managers are emails, not user IDs, so someone can be added before their first sign-in. No email is sent.
+
 ## Settings
 
 ### `admins`
-- `email` (key). Row level security calls `is_admin()`, which checks the signed-in email here.
+- `email` (key). `is_admin()` checks the signed-in email here. It only allows creating viewers; seeing
+  a viewer's data depends on `viewer_managers`.
 - No access from the UI: only the service role can read or change it.
 
 ### `topics`
-- `slug` (key), `name` (Chinese, also the YouTube playlist name), `sort` (display and write order).
+- `slug` (key per viewer), `name` (Chinese, also the YouTube playlist name), `sort` (display and write order).
 - Overrides: `min_duration_seconds` (null = global), `allow_live_recordings`,
   `allowed_keywords`, `extra_blocked_keywords`. See "Topic rules" in [mvp-design.md](mvp-design.md).
 - `description`: which channels belong here; whoever suggests labels reads it.
@@ -49,12 +75,11 @@ topics ──< sources ──< videos          daily-sync ──► managed_play
 
 ### `filter_settings`
 - `min_duration_seconds`, `exclude_live`, `blocked_keywords`, `updated_at` (set by a trigger).
-- `id` is always 1.
 
 ## Whitelist and videos
 
 ### `sources`
-- `kind`: `channel` or `playlist` (a drama series). `youtube_id` is unique.
+- `kind`: `channel` or `playlist` (a drama series). `youtube_id` is unique per viewer.
 - `topic_slug`: required for an enabled channel, always null for a series.
 - `enabled`: only enabled sources are fetched and count as whitelist in 觀看分析.
 - `needs_review`: the topic was suggested and no admin has confirmed it. The daily job ignores it.
@@ -135,10 +160,12 @@ topics ──< sources ──< videos          daily-sync ──► managed_play
 
 ## Access
 
-Row level security is on for every table. Signed-out visitors can read nothing. Edge Functions
-and the CLI use the service role, which bypasses these rules.
+Row level security is on for every table. Signed-out visitors can read nothing, and a signed-in
+person only reaches the rows of viewers they manage (`my_viewer_ids()`). Edge Functions and the CLI use
+the service role, which bypasses these rules, so `createRestStore()` adds the viewer to every request.
+`tests/sql/viewers.sql` checks the rules.
 
-| Table | Signed-in admin can |
+| Table | A manager can |
 | --- | --- |
 | `topics` | read, insert, update, delete (unused only) |
 | `filter_settings` | read, update |
@@ -148,6 +175,8 @@ and the CLI use the service role, which bypasses these rules.
 | `ai_channels`, `excluded_labels` | read, insert, update, delete (labels: unused only) |
 | `label_history`, `label_definition_history`, `label_suggestions` | read |
 | `label_change_reasons` | read, insert |
+| `viewers` | read; owners rename, and delete through `delete_viewer()` |
+| `viewer_managers` | read, leave; owners add, change role, remove |
 | `admins` | nothing |
 
 `set_channel_label()` saves an admin's label for one channel in `sources` and `ai_channels`
@@ -155,15 +184,18 @@ together. It runs with the caller's rights, so the rules above apply.
 
 ## Outside the public schema
 
-- `auth.users`: Google sign-ins. Signing in is not enough; the email must be in `admins`.
+- `auth.users`: Google sign-ins. Signing in is not enough; the email must be in `viewer_managers` or `admins`.
 - `cron.job`: `energy-protector-daily-sync`, 21:00 UTC (05:00 in Taiwan).
 - `vault.secrets`: the `daily-sync` URL and cron secret used by that job.
-- The YouTube refresh token and other keys are Edge Function secrets, not in the database.
+- `vault.secrets` also holds one YouTube refresh token per viewer (`youtube:<viewer id>`), encrypted. Only the
+  service role can read it, through `get_youtube_token()`. Other keys are Edge Function secrets.
 
 ## Known gaps
 
 - `videos` rows that leave the 50-video window are never refreshed or deleted. YouTube's API
   policy asks for stored data to be refreshed or deleted within 30 days: fix before opening
   the app to other families.
-- Every table assumes one family. A multi-family version needs a family ID on all of them
-  except `topics`' defaults, and matching access rules.
+- All viewers share the 10,000 units a day of one Google Cloud project; a run gets an equal share of the
+  budget. More than a few viewers need a higher quota from Google.
+- Linking a YouTube account needs the CLI. Other families need a web flow.
+- Dates use Taiwan time for every viewer.

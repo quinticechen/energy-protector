@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2, LogOut } from "lucide-react";
+import { CreateViewerCard } from "@/components/CreateViewerCard";
 import { IconButton } from "@/components/IconButton";
+import { ViewerProvider } from "@/components/ViewerProvider";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { signOut, useIsAdmin, useSession } from "@/hooks/useSession";
+import { useViewers } from "@/hooks/useViewers";
 import { LoginPage } from "@/pages/LoginPage";
 
 function CenteredSpinner() {
@@ -16,16 +19,25 @@ function CenteredSpinner() {
   );
 }
 
-/** Shows the app only to signed-in admins. */
+/** Shows the app only to people who manage a viewer, or who may create one. */
 export function AuthGate({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const { session, loading } = useSession();
   const isAdmin = useIsAdmin(session?.user.id);
+  const viewers = useViewers(session?.user.id);
 
   if (loading) return <CenteredSpinner />;
   if (!session) return <LoginPage />;
-  if (isAdmin.isPending) return <CenteredSpinner />;
-  if (!isAdmin.data) {
+  if (isAdmin.isPending || viewers.isPending) return <CenteredSpinner />;
+  if (viewers.isError) return <p className="p-6 text-sm text-destructive">{t("common.loadError", { message: viewers.error.message })}</p>;
+  if (viewers.data.length === 0 && isAdmin.data) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
+        <CreateViewerCard viewers={[]} />
+      </div>
+    );
+  }
+  if (viewers.data.length === 0) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
         <Card className="w-full max-w-md">
@@ -40,5 +52,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  return <>{children}</>;
+  return (
+    <ViewerProvider viewers={viewers.data} email={(session.user.email ?? "").toLowerCase()} canCreate={isAdmin.data ?? false}>
+      {children}
+    </ViewerProvider>
+  );
 }

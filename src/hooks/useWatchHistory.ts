@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AI_LABEL, type AiMark } from "@shared/labels.ts";
 import { parseTakeout, type DailyPick, type TakeoutError, type WatchEntry } from "@shared/watchHistory.ts";
 import { fetchAll } from "@/lib/fetchAll";
+import { useViewerId } from "@/hooks/useViewers";
 import { supabase } from "@/lib/supabase";
 
 const HISTORY_KEY = ["watch-history"] as const;
@@ -23,11 +24,12 @@ export class TakeoutImportError extends Error {
 }
 
 export function useWatchHistory() {
+  const viewerId = useViewerId();
   return useQuery({
-    queryKey: HISTORY_KEY,
+    queryKey: [...HISTORY_KEY, viewerId],
     queryFn: async (): Promise<StoredHistory> => {
       const views = await fetchAll((from, to) =>
-        supabase.from("watch_history").select("*").order("watched_at", { ascending: false }).order("video_id").range(from, to),
+        supabase.from("watch_history").select("*").eq("viewer_id", viewerId).order("watched_at", { ascending: false }).order("video_id").range(from, to),
       );
       return {
         entries: views.map((row) => ({
@@ -50,6 +52,7 @@ export interface ImportResult {
 }
 
 export function useImportHistory() {
+  const viewerId = useViewerId();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (file: File): Promise<ImportResult> => {
@@ -59,6 +62,7 @@ export function useImportHistory() {
       // Existing views are skipped, so an import that fails halfway can simply be repeated.
       for (let start = 0; start < parsed.entries.length; start += INSERT_SIZE) {
         const rows = parsed.entries.slice(start, start + INSERT_SIZE).map((entry) => ({
+          viewer_id: viewerId,
           watched_at: entry.watchedAt,
           video_id: entry.videoId,
           title: entry.title,
@@ -67,7 +71,7 @@ export function useImportHistory() {
         }));
         const { data, error } = await supabase
           .from("watch_history")
-          .upsert(rows, { onConflict: "watched_at,video_id", ignoreDuplicates: true })
+          .upsert(rows, { onConflict: "viewer_id,watched_at,video_id", ignoreDuplicates: true })
           .select("video_id");
         if (error) throw error;
         added += data.length;
@@ -80,17 +84,19 @@ export function useImportHistory() {
 
 /** Which channels are AI content, including suggestions and "not AI" decisions. */
 export function useAiMarks() {
+  const viewerId = useViewerId();
   return useQuery({
-    queryKey: AI_KEY,
+    queryKey: [...AI_KEY, viewerId],
     refetchOnWindowFocus: true,
     queryFn: async (): Promise<AiMark[]> => {
-      const rows = await fetchAll((from, to) => supabase.from("ai_channels").select("*").order("channel_id").range(from, to));
+      const rows = await fetchAll((from, to) => supabase.from("ai_channels").select("*").eq("viewer_id", viewerId).order("channel_id").range(from, to));
       return rows.map((row) => ({ channelId: row.channel_id, isAi: row.is_ai, label: row.label_slug, needsReview: row.needs_review }));
     },
   });
 }
 
 export function useMarkAiChannel() {
+  const viewerId = useViewerId();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ channelId, ai }: { channelId: string; ai: boolean }) => {
@@ -98,7 +104,10 @@ export function useMarkAiChannel() {
       // It also drops a narrower label, which could not be deleted while a row points to it.
       const { error } = await supabase
         .from("ai_channels")
-        .upsert({ channel_id: channelId, is_ai: ai, needs_review: false, ...(ai ? {} : { label_slug: AI_LABEL }) });
+        .upsert(
+          { viewer_id: viewerId, channel_id: channelId, is_ai: ai, needs_review: false, ...(ai ? {} : { label_slug: AI_LABEL }) },
+          { onConflict: "viewer_id,channel_id" },
+        );
       if (error) throw error;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: AI_KEY }),
@@ -107,10 +116,11 @@ export function useMarkAiChannel() {
 
 /** Deletes every imported view; AI marks are kept for the next import. */
 export function useClearHistory() {
+  const viewerId = useViewerId();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("watch_history").delete().not("video_id", "is", null);
+      const { error } = await supabase.from("watch_history").delete().eq("viewer_id", viewerId);
       if (error) throw error;
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: HISTORY_KEY }),
@@ -119,13 +129,15 @@ export function useClearHistory() {
 
 /** Video IDs of enabled drama series: their channels are usually not whitelisted themselves. */
 export function useSeriesVideoIds() {
+  const viewerId = useViewerId();
   return useQuery({
-    queryKey: ["series-video-ids"],
+    queryKey: ["series-video-ids", viewerId],
     queryFn: async (): Promise<string[]> => {
       const rows = await fetchAll((from, to) =>
         supabase
           .from("videos")
-          .select("youtube_id, sources!inner(kind, enabled)")
+          .select("youtube_id, sources!inner(kind, enabled, viewer_id)")
+          .eq("sources.viewer_id", viewerId)
           .eq("sources.kind", "playlist")
           .eq("sources.enabled", true)
           .order("source_id")
@@ -139,11 +151,12 @@ export function useSeriesVideoIds() {
 
 /** Every 今日精選 pick with its topic. */
 export function useDailyPicks() {
+  const viewerId = useViewerId();
   return useQuery({
-    queryKey: ["daily-picks"],
+    queryKey: ["daily-picks", viewerId],
     queryFn: async (): Promise<DailyPick[]> => {
       const rows = await fetchAll((from, to) =>
-        supabase.from("daily_pick_details").select("*").order("picked_on").order("video_id").range(from, to),
+        supabase.from("daily_pick_details").select("*").eq("viewer_id", viewerId).order("picked_on").order("video_id").range(from, to),
       );
       // Generated types make every view column nullable; the first two never are.
       return rows.flatMap((row) =>

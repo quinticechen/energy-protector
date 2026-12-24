@@ -3,20 +3,24 @@ import { useTranslation } from "react-i18next";
 import { Loader2, RefreshCw } from "lucide-react";
 import { IconButton } from "@/components/IconButton";
 import { useSyncSubscriptions } from "@/hooks/useSources";
+import { useViewerContext } from "@/hooks/useViewers";
 import { cn } from "@/lib/utils";
 
-/** Syncs the parents' YouTube subscriptions when the page opens, and on demand. */
+/** Syncs the viewer's YouTube subscriptions when the page opens, and on demand. */
 export function SubscriptionSyncStatus() {
   const { t } = useTranslation();
   const sync = useSyncSubscriptions();
+  const { linked } = useViewerContext().current;
   const started = useRef(false);
 
   useEffect(() => {
     // Once per page visit (StrictMode mounts effects twice in development).
-    if (started.current) return;
+    if (started.current || !linked) return;
     started.current = true;
     sync.mutate();
-  }, [sync]);
+  }, [sync, linked]);
+
+  if (!linked) return <p className="text-sm text-muted-foreground">{t("viewers.linkFirst")}</p>;
 
   let message: string;
   let tone = "text-muted-foreground";
