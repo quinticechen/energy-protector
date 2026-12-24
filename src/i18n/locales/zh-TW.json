@@ -312,7 +312,11 @@
       "medium": "把握中",
       "low": "把握低"
     },
-    "confidenceFilter": "依把握程度篩選"
+    "confidenceFilter": "依把握程度篩選",
+    "neverWatched": "沒看過",
+    "newestVideos": "這個頻道最新的影片",
+    "previewLoading": "正在載入預覽…",
+    "noPreview": "這個頻道暫時沒有預覽"
   },
   "viewers": {
     "current": "目前的觀看者",

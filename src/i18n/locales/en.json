@@ -312,7 +312,11 @@
       "medium": "Medium confidence",
       "low": "Low confidence"
     },
-    "confidenceFilter": "Filter by confidence"
+    "confidenceFilter": "Filter by confidence",
+    "neverWatched": "Not watched",
+    "newestVideos": "Newest videos of this channel",
+    "previewLoading": "Loading preview…",
+    "noPreview": "No preview for this channel right now"
   },
   "viewers": {
     "current": "Current viewer",

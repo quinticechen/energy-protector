@@ -18,6 +18,7 @@ import {
   type LabelScope,
   type ModelRequest,
 } from "../_shared/aiLabels.ts";
+import { loadChannelPreviews } from "../_shared/channelPreviews.ts";
 import { databaseRequest, loadLabelData, saveSuggestions, type LabelDatabase } from "../_shared/labelData.ts";
 import type { LabelledChannel, LabelSuggestion } from "../_shared/labels.ts";
 import type { YouTubeApi } from "../_shared/youtubeClient.ts";
@@ -26,12 +27,11 @@ const DEFAULT_MODEL = "claude-opus-5-6";
 const PARALLEL_BATCHES = 4;
 /** Per viewer and calendar month; a channel counts once per step. */
 const DEFAULT_MONTHLY_CHANNELS = 3000;
-const RECENT_TITLES = 4;
 
 class QuotaError extends Error {}
 
 /** Subscriptions that were never watched have no titles yet, so YouTube is asked. Best effort. */
-async function lookUp(yt: YouTubeApi | null, channels: LabelledChannel[], withTitles: boolean): Promise<Map<string, ChannelInfo>> {
+async function lookUp(db: LabelDatabase, yt: YouTubeApi | null, channels: LabelledChannel[], withTitles: boolean): Promise<Map<string, ChannelInfo>> {
   const info = new Map<string, ChannelInfo>();
   const unknown = channels.filter((channel) => channel.samples.length === 0);
   if (!yt || unknown.length === 0) return info;
@@ -41,13 +41,12 @@ async function lookUp(yt: YouTubeApi | null, channels: LabelledChannel[], withTi
     console.error(`Channel descriptions: ${String(error)}`);
   }
   if (!withTitles) return info;
-  await Promise.all(
-    unknown.map(async ({ channelId }) => {
-      // Channels without uploads answer with an error.
-      const recentTitles = await yt.listRecentTitles(channelId, RECENT_TITLES).catch(() => []);
-      info.set(channelId, { ...info.get(channelId), recentTitles });
-    }),
-  );
+  try {
+    const previews = await loadChannelPreviews(db, async () => yt, unknown.map((channel) => channel.channelId));
+    for (const [id, videos] of previews) info.set(id, { ...info.get(id), recentTitles: videos.map((video) => video.title) });
+  } catch (error) {
+    console.error(`Newest videos: ${String(error)}`);
+  }
   return info;
 }
 
@@ -125,7 +124,7 @@ serveWithEnv(async (req, env) => {
       const inScope = data.channels.filter((channel) => (scope === "sources" ? channel.sourceId !== null : channel.count > 0));
       const channels = inScope.slice(0, MAX_PROPOSAL_CHANNELS);
       if (channels.length === 0) return json(env, 200, { add: [], remove: [] });
-      const { answer } = await ask(proposalRequest(data, channels, await lookUp(yt, channels, false), language), channels.length);
+      const { answer } = await ask(proposalRequest(data, channels, await lookUp(db, yt, channels, false), language), channels.length);
       return json(env, 200, readProposal(answer, data));
     }
 
@@ -133,7 +132,7 @@ serveWithEnv(async (req, env) => {
     const waiting = channelsToLabel(data.channels, scope, skip);
     const channels = waiting.slice(0, BATCH_SIZE * PARALLEL_BATCHES);
     if (channels.length === 0) return json(env, 200, { tried: [], saved: 0, remaining: 0 });
-    const info = await lookUp(yt, channels, true);
+    const info = await lookUp(db, yt, channels, true);
     const batches = chunk(channels, BATCH_SIZE);
     const results = await Promise.allSettled(
       batches.map(async (batch): Promise<{ model: string; suggestions: LabelSuggestion[] }> => {

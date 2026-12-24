@@ -5,7 +5,7 @@ import type { VideoSample } from "@shared/labels.ts";
 import { IconButton } from "@/components/IconButton";
 import { cn } from "@/lib/utils";
 
-/** Thumbnails of watched videos; clicking one plays it in place. */
+/** Thumbnails of watched or newest videos; clicking one plays it in place. */
 export function VideoSamples({ samples }: { samples: VideoSample[] }) {
   const { t } = useTranslation();
   const [playing, setPlaying] = useState<string | null>(null);
@@ -13,7 +13,7 @@ export function VideoSamples({ samples }: { samples: VideoSample[] }) {
 
   return (
     <div className="mt-2 space-y-2">
-      <div className="grid max-w-2xl grid-cols-2 sm:grid-cols-4 gap-2">
+      <div className="grid max-w-2xl grid-cols-2 gap-2 sm:grid-cols-4">
         {samples.map(({ videoId, title }) => (
           <button
             key={videoId}
