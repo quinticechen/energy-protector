@@ -59,7 +59,14 @@ async function load(db: Database): Promise<{ channels: LabelledChannel[]; topics
 
 /** Writes the labels, the admin's past decisions (as examples) and the unlabelled channels to a file. */
 export async function exportUnlabelled(db: Database, file: string): Promise<void> {
-  const { channels, topics, excludedLabels } = await load(db);
+  const [{ channels, topics, excludedLabels }, corrections] = await Promise.all([
+    load(db),
+    readAll<{ channel_id: string; suggested_label: string | null; final_label: string | null }>(
+      db,
+      "label_reviews?select=channel_id,suggested_label,final_label&accepted=is.false&order=reviewed_at.desc,channel_id",
+    ),
+  ]);
+  const byId = new Map(channels.map((channel) => [channel.channelId, channel]));
   const unlabelled = channels.filter((channel) => channel.state === "unlabelled");
   const examples = channels.filter((channel) => channel.state === "confirmed");
   const brief = ({ channelId, name, count, samples }: LabelledChannel) => ({ channelId, name, count, sampleTitles: samples.map((sample) => sample.title) });
@@ -69,12 +76,17 @@ export async function exportUnlabelled(db: Database, file: string): Promise<void
       ...excludedLabels.map(({ slug, name, description }) => ({ label: slug, name, description, excluded: true })),
     ],
     examples: examples.map((channel) => ({ label: channel.label, name: channel.name, sampleTitles: brief(channel).sampleTitles })),
+    // Suggestions the admin changed, newest first: do not repeat these mistakes.
+    corrections: corrections.flatMap(({ channel_id, suggested_label, final_label }) => {
+      const channel = byId.get(channel_id);
+      return channel ? [{ suggested: suggested_label, chosen: final_label, name: channel.name, sampleTitles: brief(channel).sampleTitles }] : [];
+    }),
     // Only "ai" so far: suggest a narrower excluded label if one fits.
     refinable: channels.filter(isRefinable).map(brief),
     unlabelled: unlabelled.map(brief),
   };
   writeFileSync(file, JSON.stringify(output, null, 1));
-  console.log(`Wrote ${unlabelled.length} unlabelled channels and ${examples.length} examples to ${file}.`);
+  console.log(`Wrote ${unlabelled.length} unlabelled channels, ${examples.length} examples and ${corrections.length} corrections to ${file}.`);
 }
 
 /** Stores suggestions from a JSON file: [{ "channelId": "UC…", "label": "<topic or excluded label slug>" }]. */
