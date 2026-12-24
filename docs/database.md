@@ -19,6 +19,8 @@ This repository is public: never add row contents, viewing figures, emails or ke
 | `sync_runs` | One run of the job | `daily-sync` |
 | `watch_history` | A video the parents opened | 觀看分析 (Takeout import) |
 | `excluded_labels` | A kind of content that must not be recommended | Migrations; 標籤 |
+| `label_history` | A change of one channel's label or whitelist switch | Triggers |
+| `label_definition_history` | A change of a label's name or description | Triggers |
 | `ai_channels` | A decision or suggestion: is this channel excluded, and as what? | 觀看分析, 標籤, `ep suggest-labels` |
 
 ```
@@ -106,6 +108,18 @@ topics ──< sources ──< videos          daily-sync ──► managed_play
 - A suggestion (`needs_review`) counts as excluded in the figures until an admin rejects it.
 - An enabled whitelist channel counts as whitelist even if it is marked.
 
+### `label_history`
+- `channel_id`, `changed_at`, `changed_by` (`admin`, `service` or `baseline`), `label`, `state`
+  (`none`, `suggested`, `confirmed`), `whitelisted`. Append-only: nobody can edit it in the UI.
+- Triggers on `sources` and `ai_channels` write it at the end of each transaction, so one
+  decision is one row. Adding a channel in 觀看分析 goes through `add-source`, hence `service`.
+- Recording began on 2026-12-24 (`baseline` rows). Negative ids are earlier suggestions, added later.
+- The view `label_reviews` pairs each suggestion with the decision that settled it (`accepted`).
+
+### `label_definition_history`
+- `slug`, `excluded`, `name`, `description`, `deleted`, `changed_at`. Judge a decision by the
+  wording in force at that time.
+
 ## Access
 
 Row level security is on for every table. Signed-out visitors can read nothing. Edge Functions
@@ -119,6 +133,7 @@ and the CLI use the service role, which bypasses these rules.
 | `videos`, `managed_playlists`, `daily_picks`, `sync_runs` | read |
 | `watch_history` | read, insert, delete |
 | `ai_channels`, `excluded_labels` | read, insert, update, delete (labels: unused only) |
+| `label_history`, `label_definition_history` | read |
 | `admins` | nothing |
 
 `set_channel_label()` saves an admin's label for one channel in `sources` and `ai_channels`
