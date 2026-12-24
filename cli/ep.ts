@@ -1,5 +1,5 @@
 // Energy Protector admin CLI (one-time setup tasks).
-// Usage: node --experimental-strip-types cli/ep.ts <link|import-subs|add-admin <email>|sync>
+// Usage: node --experimental-strip-types cli/ep.ts <link|import-subs|add-admin <email>|sync|unlabelled <file>|suggest-labels <file>>
 import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { createRestStore } from "../supabase/functions/_shared/restStore.ts";
@@ -7,6 +7,7 @@ import { runSubscriptionSync } from "../supabase/functions/_shared/subscriptionS
 import { runSync } from "../supabase/functions/_shared/syncJob.ts";
 import { createYouTubeClient, refreshAccessToken } from "../supabase/functions/_shared/youtubeClient.ts";
 import { loadEnvFiles, saveEnvValue } from "./envFile.ts";
+import { exportUnlabelled, suggestLabels } from "./labels.ts";
 
 const LOOPBACK_PORT = 53682;
 const YOUTUBE_SCOPE = "https://www.googleapis.com/auth/youtube";
@@ -172,6 +173,14 @@ async function sync(): Promise<void> {
   console.log(JSON.stringify(summary, null, 2));
 }
 
+async function withFile(file: string | undefined, action: typeof exportUnlabelled): Promise<void> {
+  if (!file) {
+    console.error("Give a file path, outside this public repository: it holds viewing data.");
+    process.exit(1);
+  }
+  await action({ url: env("SUPABASE_URL"), serviceKey: env("SUPABASE_SERVICE_ROLE_KEY") }, file);
+}
+
 const [command, ...args] = process.argv.slice(2);
 const commands: Record<string, () => Promise<void>> = {
   link,
@@ -180,11 +189,13 @@ const commands: Record<string, () => Promise<void>> = {
   whoami,
   playlists,
   sync,
+  unlabelled: () => withFile(args[0], exportUnlabelled),
+  "suggest-labels": () => withFile(args[0], suggestLabels),
 };
 
 const run = command ? commands[command] : undefined;
 if (!run) {
-  console.log("Commands: link | import-subs | whoami | playlists | add-admin <email> | sync");
+  console.log("Commands: link | import-subs | whoami | playlists | add-admin <email> | sync | unlabelled <file> | suggest-labels <file>");
   process.exit(command ? 1 : 0);
 }
 run().catch((error: unknown) => {

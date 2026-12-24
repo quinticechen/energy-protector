@@ -3,7 +3,7 @@ import type { SyncStore, SyncSummary } from "./syncJob.ts";
 import type { FilterSettings, LiveStatus, ManagedPlaylist, Source, SourceKind, SourceOrigin, Topic, VideoRecord } from "./types.ts";
 import type { FetchFn } from "./youtubeClient.ts";
 
-interface SourceRow {
+export interface SourceRow {
   id: string;
   kind: SourceKind;
   youtube_id: string;
@@ -13,6 +13,7 @@ interface SourceRow {
   enabled: boolean;
   origin: SourceOrigin;
   subscribed: boolean;
+  needs_review?: boolean;
 }
 
 interface VideoRow {
@@ -31,6 +32,7 @@ export interface TopicRow {
   slug: string;
   name: string;
   sort: number;
+  description: string;
   min_duration_seconds: number | null;
   allow_live_recordings: boolean;
   allowed_keywords: string[];
@@ -42,6 +44,7 @@ export function topicFromRow(row: TopicRow): Topic {
     slug: row.slug,
     name: row.name,
     sort: row.sort,
+    description: row.description,
     rules: {
       minDurationSeconds: row.min_duration_seconds,
       allowLiveRecordings: row.allow_live_recordings,
@@ -62,6 +65,7 @@ export function sourceFromRow(row: SourceRow): Source {
     enabled: row.enabled,
     origin: row.origin,
     subscribed: row.subscribed,
+    needsReview: row.needs_review ?? false,
   };
 }
 

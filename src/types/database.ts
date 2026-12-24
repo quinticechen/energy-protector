@@ -18,14 +18,20 @@ export type Database = {
         Row: {
           channel_id: string
           created_at: string
+          is_ai: boolean
+          needs_review: boolean
         }
         Insert: {
           channel_id: string
           created_at?: string
+          is_ai?: boolean
+          needs_review?: boolean
         }
         Update: {
           channel_id?: string
           created_at?: string
+          is_ai?: boolean
+          needs_review?: boolean
         }
         Relationships: []
       }
@@ -107,6 +113,7 @@ export type Database = {
           enabled: boolean
           id: string
           kind: string
+          needs_review: boolean
           origin: string
           subscribed: boolean
           thumbnail_url: string | null
@@ -119,6 +126,7 @@ export type Database = {
           enabled?: boolean
           id?: string
           kind: string
+          needs_review?: boolean
           origin?: string
           subscribed?: boolean
           thumbnail_url?: string | null
@@ -131,6 +139,7 @@ export type Database = {
           enabled?: boolean
           id?: string
           kind?: string
+          needs_review?: boolean
           origin?: string
           subscribed?: boolean
           thumbnail_url?: string | null
@@ -185,6 +194,7 @@ export type Database = {
         Row: {
           allow_live_recordings: boolean
           allowed_keywords: string[]
+          description: string
           extra_blocked_keywords: string[]
           min_duration_seconds: number | null
           name: string
@@ -194,6 +204,7 @@ export type Database = {
         Insert: {
           allow_live_recordings?: boolean
           allowed_keywords?: string[]
+          description?: string
           extra_blocked_keywords?: string[]
           min_duration_seconds?: number | null
           name: string
@@ -203,6 +214,7 @@ export type Database = {
         Update: {
           allow_live_recordings?: boolean
           allowed_keywords?: string[]
+          description?: string
           extra_blocked_keywords?: string[]
           min_duration_seconds?: number | null
           name?: string
@@ -298,6 +310,10 @@ export type Database = {
     }
     Functions: {
       is_admin: { Args: never; Returns: boolean }
+      set_channel_label: {
+        Args: { p_channel_id: string; p_is_ai: boolean; p_title: string; p_topic_slug: string | null }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

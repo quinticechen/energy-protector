@@ -7,7 +7,8 @@
     "sources": "Sources",
     "filters": "Filters",
     "runs": "Run history",
-    "history": "Watch history"
+    "history": "Watch history",
+    "labels": "Labels"
   },
   "actions": {
     "signIn": "Sign in with Google",
@@ -229,5 +230,46 @@
       "noTopic": "Source deleted",
       "note": "Views include videos that were not picked. The history cannot tell whether they opened a video from the playlist or the home page. Topics follow each channel's current setting."
     }
+  },
+  "labels": {
+    "topicsTitle": "Manage labels",
+    "topicsDescription": "A label is a topic. Once it has an enabled channel, it becomes a playlist on your parents' YouTube. The clearer the description, the better the suggested labels.",
+    "name": "Label",
+    "meaning": "Which channels belong here",
+    "meaningPlaceholder": "e.g. hiking, camping and small towns in Taiwan",
+    "meaningSaved": "Saved the description of \"{{name}}\"",
+    "channelCount": "Enabled / channels",
+    "enabledOfTotal": "{{enabled}} / {{count}}",
+    "newName": "New label name",
+    "addTopic": "Add label",
+    "topicAdded": "Added the label \"{{name}}\"",
+    "duplicate": "This label already exists.",
+    "deleteTopic": "Delete the label \"{{name}}\"",
+    "topicInUse": "Channels still use this label, so it cannot be deleted",
+    "saveError": "Could not save: {{message}}",
+    "reviewTitle": "Review labels",
+    "reviewDescription": "The channels your parents watched and their labels. Confirming a label does not change any playlist; switching on \"Whitelist\" does.",
+    "states": {
+      "pending": "To review",
+      "unlabelled": "Unlabelled",
+      "confirmed": "Confirmed"
+    },
+    "hints": {
+      "pending": "Labels suggested by Claude. Tick the right ones and change the wrong ones. Pick one label to confirm everything on screen at once.",
+      "unlabelled": "Nobody has looked at these channels yet. Choose a label, or ask Claude for suggestions.",
+      "confirmed": "Channels you decided on. Later suggestions leave them alone."
+    },
+    "filter": "Show only this label",
+    "allLabels": "All labels",
+    "label": "Label",
+    "choose": "Choose a label",
+    "none": "No label",
+    "confirm": "Confirm this label",
+    "confirmAll": "Confirm the {{count}} on screen",
+    "confirmed": "Confirmed {{count}} channels",
+    "whitelist": "Whitelist",
+    "whitelistHint": "When on, the next update puts this channel's videos in the playlists",
+    "notWhitelisted": "{{name}} · not whitelisted",
+    "meaningEmpty": "No description yet"
   }
 }

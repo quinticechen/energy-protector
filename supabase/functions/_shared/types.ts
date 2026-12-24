@@ -30,6 +30,8 @@ export interface Topic {
   slug: string;
   name: string;
   sort: number;
+  /** What belongs in this topic, for whoever labels channels. */
+  description: string;
   rules: TopicFilterRules;
 }
 
@@ -44,6 +46,8 @@ export interface Source {
   origin: SourceOrigin;
   /** Whether the parents' account currently subscribes to this channel. */
   subscribed: boolean;
+  /** The topic was suggested and no admin has confirmed it yet (only the labels page uses it). */
+  needsReview?: boolean;
 }
 
 export interface VideoRecord {

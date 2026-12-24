@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { AiMark } from "@shared/labels.ts";
 import { parseTakeout, type DailyPick, type TakeoutError, type WatchEntry } from "@shared/watchHistory.ts";
 import { supabase } from "@/lib/supabase";
 
 const HISTORY_KEY = ["watch-history"] as const;
+const AI_KEY = ["ai-channels"] as const;
 /** PostgREST returns at most 1,000 rows per request. */
 const PAGE_SIZE = 1000;
 const INSERT_SIZE = 500;
@@ -10,7 +12,6 @@ const INSERT_SIZE = 500;
 export interface StoredHistory {
   /** Newest first. */
   entries: WatchEntry[];
-  aiChannels: string[];
   importedAt: string | null;
 }
 
@@ -37,12 +38,9 @@ export function useWatchHistory() {
   return useQuery({
     queryKey: HISTORY_KEY,
     queryFn: async (): Promise<StoredHistory> => {
-      const [views, marks] = await Promise.all([
-        fetchAll((from, to) =>
-          supabase.from("watch_history").select("*").order("watched_at", { ascending: false }).order("video_id").range(from, to),
-        ),
-        fetchAll((from, to) => supabase.from("ai_channels").select("channel_id").order("channel_id").range(from, to)),
-      ]);
+      const views = await fetchAll((from, to) =>
+        supabase.from("watch_history").select("*").order("watched_at", { ascending: false }).order("video_id").range(from, to),
+      );
       return {
         entries: views.map((row) => ({
           videoId: row.video_id,
@@ -51,7 +49,6 @@ export function useWatchHistory() {
           channelName: row.channel_name,
           watchedAt: row.watched_at,
         })),
-        aiChannels: marks.map((row) => row.channel_id),
         importedAt: views.reduce<string | null>((latest, row) => (latest === null || row.imported_at > latest ? row.imported_at : latest), null),
       };
     },
@@ -93,23 +90,27 @@ export function useImportHistory() {
   });
 }
 
+/** Which channels are AI content, including suggestions and "not AI" decisions. */
+export function useAiMarks() {
+  return useQuery({
+    queryKey: AI_KEY,
+    refetchOnWindowFocus: true,
+    queryFn: async (): Promise<AiMark[]> => {
+      const rows = await fetchAll((from, to) => supabase.from("ai_channels").select("*").order("channel_id").range(from, to));
+      return rows.map((row) => ({ channelId: row.channel_id, isAi: row.is_ai, needsReview: row.needs_review }));
+    },
+  });
+}
+
 export function useMarkAiChannel() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ channelId, ai }: { channelId: string; ai: boolean }) => {
-      const { error } = ai
-        ? await supabase.from("ai_channels").upsert({ channel_id: channelId }, { ignoreDuplicates: true })
-        : await supabase.from("ai_channels").delete().eq("channel_id", channelId);
+      // Unmarking keeps the row as "not AI", so the channel is not suggested as AI again.
+      const { error } = await supabase.from("ai_channels").upsert({ channel_id: channelId, is_ai: ai, needs_review: false });
       if (error) throw error;
-      return { channelId, ai };
     },
-    // Only the marks changed: avoid downloading the whole history again.
-    onSuccess: ({ channelId, ai }) =>
-      queryClient.setQueryData<StoredHistory>(HISTORY_KEY, (current) => {
-        if (!current) return current;
-        const rest = current.aiChannels.filter((id) => id !== channelId);
-        return { ...current, aiChannels: ai ? [...rest, channelId] : rest };
-      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: AI_KEY }),
   });
 }
 

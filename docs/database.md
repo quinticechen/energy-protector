@@ -10,15 +10,15 @@ This repository is public: never add row contents, viewing figures, emails or ke
 | Table | One row is | Written by |
 | --- | --- | --- |
 | `admins` | An email allowed into the admin UI | `ep add-admin` |
-| `topics` | A channel topic and its filter overrides | Migrations; 篩選規則 → 主題規則 |
+| `topics` | A channel topic and its filter overrides | Migrations; 標籤; 篩選規則 → 主題規則 |
 | `filter_settings` | The global filter rules (always one row) | 篩選規則 |
-| `sources` | A whitelisted channel or drama series | Subscription sync, 來源, `add-source` |
+| `sources` | A whitelisted channel or drama series | Subscription sync, 來源, 標籤, `add-source`, `ep suggest-labels` |
 | `videos` | A video fetched from a source | `daily-sync` |
 | `managed_playlists` | A YouTube playlist the job created | `daily-sync` |
 | `daily_picks` | A video put in 今日精選 on a date | `daily-sync` |
 | `sync_runs` | One run of the job | `daily-sync` |
 | `watch_history` | A video the parents opened | 觀看分析 (Takeout import) |
-| `ai_channels` | A channel marked as AI content | 觀看分析 |
+| `ai_channels` | A decision or suggestion: is this channel AI content? | 觀看分析, 標籤, `ep suggest-labels` |
 
 ```
 topics ──< sources ──< videos          daily-sync ──► managed_playlists, daily_picks, sync_runs
@@ -37,7 +37,9 @@ topics ──< sources ──< videos          daily-sync ──► managed_play
 - `slug` (key), `name` (Chinese, also the YouTube playlist name), `sort` (display and write order).
 - Overrides: `min_duration_seconds` (null = global), `allow_live_recordings`,
   `allowed_keywords`, `extra_blocked_keywords`. See "Topic rules" in [mvp-design.md](mvp-design.md).
-- Ten topics: 料理, 健康, 旅遊, 歷史, 知識科普, 新聞時事, 命理, 商業財經, 娛樂, 音樂.
+- `description`: which channels belong here; whoever suggests labels reads it.
+- Admins add topics in 標籤 (slug `t-…`) and can delete one that no channel uses.
+- Ten built-in topics: 料理, 健康, 旅遊, 歷史, 知識科普, 新聞時事, 命理, 商業財經, 娛樂, 音樂.
 
 ### `filter_settings`
 - `min_duration_seconds`, `exclude_live`, `blocked_keywords`, `updated_at` (set by a trigger).
@@ -49,6 +51,7 @@ topics ──< sources ──< videos          daily-sync ──► managed_play
 - `kind`: `channel` or `playlist` (a drama series). `youtube_id` is unique.
 - `topic_slug`: required for an enabled channel, always null for a series.
 - `enabled`: only enabled sources are fetched and count as whitelist in 觀看分析.
+- `needs_review`: the topic was suggested and no admin has confirmed it. The daily job ignores it.
 - `origin`: `subscription` (imported) or `manual`. `subscribed`: whether the parents' account
   subscribes now. Unsubscribing disables a `subscription` source, never a `manual` one.
 - Deleting a source also deletes its `videos`.
@@ -90,7 +93,9 @@ topics ──< sources ──< videos          daily-sync ──► managed_play
 - Kept until an admin clears it in 觀看分析.
 
 ### `ai_channels`
-- `channel_id` (key), `created_at`. A manual mark; it only affects the figures in 觀看分析.
+- `channel_id` (key), `is_ai`, `needs_review`, `created_at`. It only affects the figures in 觀看分析.
+- `is_ai` false records "looked at, not AI", so the channel is not suggested again.
+- A suggestion (`needs_review`) counts as AI in the figures until an admin rejects it.
 - An enabled whitelist channel counts as whitelist even if it is marked.
 
 ## Access
@@ -100,11 +105,16 @@ and the CLI use the service role, which bypasses these rules.
 
 | Table | Signed-in admin can |
 | --- | --- |
-| `topics`, `filter_settings` | read, update |
-| `sources` | read, update, delete (inserts go through `add-source`) |
+| `topics` | read, insert, update, delete (unused only) |
+| `filter_settings` | read, update |
+| `sources` | read, update, delete, insert disabled (enabled ones go through `add-source`) |
 | `videos`, `managed_playlists`, `daily_picks`, `sync_runs` | read |
-| `watch_history`, `ai_channels` | read, insert, delete |
+| `watch_history` | read, insert, delete |
+| `ai_channels` | read, insert, update, delete |
 | `admins` | nothing |
+
+`set_channel_label()` saves an admin's label for one channel in `sources` and `ai_channels`
+together. It runs with the caller's rights, so the rules above apply.
 
 ## Outside the public schema
 

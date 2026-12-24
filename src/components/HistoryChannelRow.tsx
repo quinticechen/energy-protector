@@ -7,7 +7,7 @@ import { IconButton } from "@/components/IconButton";
 import { TopicSelect } from "@/components/TopicSelect";
 import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { AddSourceError, useAddSource, useUpdateSource } from "@/hooks/useSources";
+import { AddSourceError, useAddSource, useTopics, useUpdateSource } from "@/hooks/useSources";
 import { useMarkAiChannel } from "@/hooks/useWatchHistory";
 import { formatDate, youtubeUrl } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,7 @@ import { CATEGORY_COLORS } from "@/lib/watchHistory";
 
 export function HistoryChannelRow({ channel, source }: { channel: ChannelStats; source: Source | undefined }) {
   const { t, i18n } = useTranslation();
+  const topics = useTopics();
   const addSource = useAddSource();
   const updateSource = useUpdateSource();
   const markAi = useMarkAiChannel();
@@ -22,6 +23,8 @@ export function HistoryChannelRow({ channel, source }: { channel: ChannelStats; 
   const url = youtubeUrl("channel", channel.channelId);
 
   const isWhitelisted = channel.category === "whitelist";
+  // A label that is not whitelisted yet has to be visible here too.
+  const waitingTopic = channel.category === "other" ? topics.data?.find((topic) => topic.slug === source?.topicSlug) : undefined;
   const saving = addSource.isPending || updateSource.isPending;
   // While saving, show the chosen topic; if saving fails, the select falls back to the stored one.
   const topicSlug = addSource.isPending ? addSource.variables.topicSlug : isWhitelisted ? (source?.topicSlug ?? null) : null;
@@ -56,6 +59,11 @@ export function HistoryChannelRow({ channel, source }: { channel: ChannelStats; 
             <span className={cn("h-2 w-2 rounded-sm", CATEGORY_COLORS[channel.category])} aria-hidden />
             {t(`history.categories.${channel.category}`)}
           </Badge>
+          {waitingTopic && (
+            <Badge variant="secondary" className="font-normal">
+              {t("labels.notWhitelisted", { name: waitingTopic.name })}
+            </Badge>
+          )}
         </div>
         {channel.sampleTitles.map((title) => (
           <p key={title} className="line-clamp-1 text-xs text-muted-foreground" title={title}>

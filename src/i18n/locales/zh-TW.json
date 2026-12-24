@@ -7,7 +7,8 @@
     "sources": "來源",
     "filters": "篩選規則",
     "runs": "執行紀錄",
-    "history": "觀看分析"
+    "history": "觀看分析",
+    "labels": "標籤"
   },
   "actions": {
     "signIn": "使用 Google 登入",
@@ -229,5 +230,46 @@
       "noTopic": "來源已刪除",
       "note": "觀看數包含沒被選進精選的影片。紀錄看不出他們是從播放清單還是首頁點開的；主題依頻道目前的設定計算。"
     }
+  },
+  "labels": {
+    "topicsTitle": "管理標籤",
+    "topicsDescription": "標籤就是主題。只要有一個啟用的頻道，它就會變成爸媽 YouTube 上的一個播放清單。說明寫得越清楚，自動建議的標籤越準。",
+    "name": "標籤",
+    "meaning": "什麼頻道算這一類",
+    "meaningPlaceholder": "例如：台灣登山、露營、小鎮散步",
+    "meaningSaved": "已儲存「{{name}}」的說明",
+    "channelCount": "啟用／頻道",
+    "enabledOfTotal": "{{enabled}}／{{count}}",
+    "newName": "新標籤名稱",
+    "addTopic": "新增標籤",
+    "topicAdded": "已新增標籤「{{name}}」",
+    "duplicate": "已經有這個標籤了。",
+    "deleteTopic": "刪除標籤「{{name}}」",
+    "topicInUse": "還有頻道使用這個標籤，不能刪除",
+    "saveError": "儲存失敗：{{message}}",
+    "reviewTitle": "檢視標籤",
+    "reviewDescription": "爸媽看過的頻道和它們的標籤。確認標籤不會改變播放清單；打開「白名單」才會。",
+    "states": {
+      "pending": "待確認",
+      "unlabelled": "尚未標籤",
+      "confirmed": "已確認"
+    },
+    "hints": {
+      "pending": "Claude 建議的標籤。對的按打勾，不對的直接改選。先選一個標籤，就能一次確認畫面上的全部。",
+      "unlabelled": "還沒有人看過的頻道。可以自己選，或請 Claude 建議。",
+      "confirmed": "你決定過的頻道，之後的自動建議不會更動。"
+    },
+    "filter": "只看這個標籤",
+    "allLabels": "全部標籤",
+    "label": "標籤",
+    "choose": "選擇標籤",
+    "none": "不要標籤",
+    "confirm": "確認這個標籤",
+    "confirmAll": "確認畫面上這 {{count}} 個",
+    "confirmed": "已確認 {{count}} 個頻道",
+    "whitelist": "白名單",
+    "whitelistHint": "打開後，下次更新就會把這個頻道的影片放進播放清單",
+    "notWhitelisted": "{{name}}・未加入白名單",
+    "meaningEmpty": "還沒有說明"
   }
 }

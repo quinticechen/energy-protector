@@ -8,7 +8,7 @@ import { HistoryPicks } from "@/components/HistoryPicks";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSources, useTopics } from "@/hooks/useSources";
-import { useDailyPicks, useSeriesVideoIds, useWatchHistory } from "@/hooks/useWatchHistory";
+import { useAiMarks, useDailyPicks, useSeriesVideoIds, useWatchHistory } from "@/hooks/useWatchHistory";
 import { FAMILY_TIME_ZONE, formatCalendarDate } from "@/lib/watchHistory";
 
 const RANGES = { "7": 7, "30": 30, "90": 90, all: null } as const;
@@ -18,6 +18,7 @@ const RANGE_KEYS: RangeKey[] = ["7", "30", "90", "all"];
 export function HistoryPage() {
   const { t, i18n } = useTranslation();
   const history = useWatchHistory();
+  const marks = useAiMarks();
   const sources = useSources();
   const seriesVideos = useSeriesVideoIds();
   const picks = useDailyPicks();
@@ -25,17 +26,17 @@ export function HistoryPage() {
   const [range, setRange] = useState<RangeKey>("30");
 
   const summary = useMemo(() => {
-    if (!history.data || !sources.data || !seriesVideos.data) return null;
+    if (!history.data || !marks.data || !sources.data || !seriesVideos.data) return null;
     return summarizeHistory(
       history.data.entries,
       {
         whitelistChannels: new Set(sources.data.filter((s) => s.kind === "channel" && s.enabled).map((s) => s.youtubeId)),
         whitelistVideos: new Set(seriesVideos.data),
-        aiChannels: new Set(history.data.aiChannels),
+        aiChannels: new Set(marks.data.filter((mark) => mark.isAi).map((mark) => mark.channelId)),
       },
       { days: RANGES[range], timeZone: FAMILY_TIME_ZONE },
     );
-  }, [history.data, sources.data, seriesVideos.data, range]);
+  }, [history.data, marks.data, sources.data, seriesVideos.data, range]);
 
   const pickSummary = useMemo(() => {
     if (!summary?.from || !summary.to || !history.data || !sources.data || !picks.data) return null;
@@ -45,7 +46,7 @@ export function HistoryPage() {
     return summarizePicks(picks.data, history.data.entries, topicByChannel, { from: summary.from, to: summary.to, timeZone: FAMILY_TIME_ZONE });
   }, [summary, history.data, sources.data, picks.data]);
 
-  const error = history.error ?? sources.error ?? seriesVideos.error ?? picks.error ?? topics.error;
+  const error = history.error ?? marks.error ?? sources.error ?? seriesVideos.error ?? picks.error ?? topics.error;
   if (error) return <p className="text-destructive">{t("common.loadError", { message: error.message })}</p>;
   if (!history.data || !summary) return <Skeleton className="h-96 w-full" />;
 

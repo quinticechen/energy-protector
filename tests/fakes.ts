@@ -138,8 +138,8 @@ export class FakeStore implements SyncStore, SubscriptionStore {
   filters: FilterSettings = { ...DEFAULT_FILTERS, blockedKeywords: [...DEFAULT_FILTERS.blockedKeywords] };
   sources: Source[] = [];
   topics: Topic[] = [
-    { slug: "health", name: "健康", sort: 1, rules: { ...NO_TOPIC_RULES } },
-    { slug: "travel", name: "旅遊", sort: 2, rules: { ...NO_TOPIC_RULES } },
+    { slug: "health", name: "健康", sort: 1, description: "", rules: { ...NO_TOPIC_RULES } },
+    { slug: "travel", name: "旅遊", sort: 2, description: "", rules: { ...NO_TOPIC_RULES } },
   ];
   videos = new Map<string, VideoRecord>();
   managed: ManagedPlaylist[] = [];
