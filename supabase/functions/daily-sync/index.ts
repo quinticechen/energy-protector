@@ -25,7 +25,7 @@ const TIME_BUDGET_MS = 110_000;
 // One database write each; the rest follow on later runs.
 const MAX_THUMBNAILS = 50;
 const STALE_RUN_MS = 10 * 60_000;
-const RELINK_HINT = "在電腦上執行 `npm run ep -- link --viewer <觀看者名稱>` 重新連結。";
+const RELINK_HINT = "請到網站的「觀看者」頁，按「重新連結 YouTube」。";
 
 function describe(error: unknown): string {
   return error instanceof Error ? error.message : String(error);

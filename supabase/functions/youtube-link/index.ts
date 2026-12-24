@@ -1,0 +1,44 @@
+// Links a viewer's YouTube account. Owners of the viewer only.
+// { step: "start", redirectUri, state, codeChallenge } returns Google's sign-in address;
+// { step: "finish", redirectUri, code, codeVerifier } stores the authorization.
+// The browser that started keeps the PKCE verifier, so a code from anywhere else is useless here.
+import { corsHeaders, directoryFor, json, managerRoleOf, serveWithEnv, viewerIdOf } from "../_shared/edge.ts";
+import { buildAuthUrl, exchangeCode, LinkError } from "../_shared/youtubeLink.ts";
+
+const STORE_ERRORS = ["channel_in_use", "different_channel"];
+
+serveWithEnv(async (req, env) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders(env) });
+  if (req.method !== "POST") return json(env, 405, { error: "method_not_allowed" });
+
+  const body = ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+  const viewerId = viewerIdOf(body);
+  if (!viewerId) return json(env, 400, { error: "viewer_required" });
+  const directory = directoryFor(env);
+  if ((await managerRoleOf(req, env, directory, viewerId)) !== "owner") return json(env, 401, { error: "unauthorized" });
+  if (!env.googleWebClient) return json(env, 503, { error: "not_configured" });
+
+  const text = (name: string): string => (typeof body[name] === "string" ? (body[name] as string) : "");
+  const redirectUri = text("redirectUri");
+
+  if (body.step === "start") {
+    const [state, codeChallenge] = [text("state"), text("codeChallenge")];
+    if (!redirectUri || !state || !codeChallenge) return json(env, 400, { error: "bad_request" });
+    return json(env, 200, { url: buildAuthUrl({ clientId: env.googleWebClient.clientId, redirectUri, state, codeChallenge }) });
+  }
+
+  const [code, codeVerifier] = [text("code"), text("codeVerifier")];
+  if (body.step !== "finish" || !redirectUri || !code || !codeVerifier) return json(env, 400, { error: "bad_request" });
+  try {
+    const channel = await exchangeCode({ ...env.googleWebClient, code, codeVerifier, redirectUri });
+    await directory.linkYouTube(viewerId, "web", channel);
+    return json(env, 200, { channelTitle: channel.channelTitle });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (error instanceof LinkError) return json(env, 422, { error: error.code, message });
+    const known = STORE_ERRORS.find((item) => message.includes(item));
+    if (known) return json(env, 409, { error: known });
+    console.error(`Link failed: ${message}`);
+    return json(env, 500, { error: "server_error", message });
+  }
+});

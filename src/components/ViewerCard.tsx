@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { MAX_VIEWER_NAME } from "@/components/CreateViewerCard";
 import { IconButton } from "@/components/IconButton";
 import { InlineField } from "@/components/InlineField";
+import { YouTubeLinkStatus } from "@/components/YouTubeLinkStatus";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,7 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -90,10 +91,6 @@ export function ViewerCard({ viewer }: { viewer: Viewer }) {
           ) : (
             <CardTitle>{viewer.name}</CardTitle>
           )}
-          <CardDescription>
-            {viewer.linked ? t("viewers.linked", { channel: viewer.channelTitle }) : t("viewers.notLinked")}
-          </CardDescription>
-          {!viewer.linked && <code className="block break-all rounded bg-muted px-2 py-1 text-xs">{`npm run ep -- link --viewer ${viewer.id}`}</code>}
         </div>
         {isOwner && (
           <AlertDialog>
@@ -119,7 +116,9 @@ export function ViewerCard({ viewer }: { viewer: Viewer }) {
         )}
       </CardHeader>
       <CardContent className="space-y-3">
-        <h3 className="text-sm font-medium">{t("viewers.managers")}</h3>
+        <h3 className="text-sm font-medium">YouTube</h3>
+        <YouTubeLinkStatus viewer={viewer} canEdit={isOwner} />
+        <h3 className="pt-2 text-sm font-medium">{t("viewers.managers")}</h3>
         <ul className="divide-y rounded-md border">
           {viewer.managers.map((manager) => {
             const isLastOwner = manager.role === "owner" && owners === 1;

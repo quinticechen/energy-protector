@@ -19,15 +19,13 @@ export interface Viewer {
   managers: Manager[];
 }
 
-const VIEWERS_KEY = ["viewers"] as const;
+export const VIEWERS_KEY = ["viewers"] as const;
 
 /** The viewers the signed-in user manages (row level security hides the rest). */
 export function useViewers(userId: string | undefined) {
   return useQuery({
     queryKey: [...VIEWERS_KEY, userId],
     enabled: Boolean(userId),
-    // Linking a YouTube account happens outside the UI.
-    refetchOnWindowFocus: true,
     queryFn: async (): Promise<Viewer[]> => {
       const { data, error } = await supabase.from("viewers").select("*, viewer_managers(email, role)").order("created_at");
       if (error) throw error;

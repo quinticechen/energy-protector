@@ -1,13 +1,16 @@
 // Helpers shared by the Edge Functions (Deno runtime).
-import { createRestStore, createViewerDirectory, type RestStore, type ViewerDirectory } from "./restStore.ts";
+import { createRestStore, createViewerDirectory, type ManagerRole, type RestStore, type ViewerDirectory } from "./restStore.ts";
 import { createYouTubeClient, refreshAccessToken, type YouTubeApi } from "./youtubeClient.ts";
+import type { OAuthClient } from "./youtubeLink.ts";
 
 export interface EdgeEnv {
   supabaseUrl: string;
   serviceKey: string;
   anonKey: string;
-  googleClientId: string;
-  googleClientSecret: string;
+  /** Used by the CLI. */
+  googleDesktopClient: OAuthClient;
+  /** Used by the website; null until its secrets are set. */
+  googleWebClient: OAuthClient | null;
   cronSecret: string;
   resendApiKey: string | null;
   alertEmail: string | null;
@@ -24,12 +27,14 @@ function required(name: string): string {
 }
 
 export function loadEnv(): EdgeEnv {
+  const webClientId = Deno.env.get("GOOGLE_WEB_CLIENT_ID");
+  const webClientSecret = Deno.env.get("GOOGLE_WEB_CLIENT_SECRET");
   return {
     supabaseUrl: required("SUPABASE_URL"),
     serviceKey: required("SUPABASE_SERVICE_ROLE_KEY"),
     anonKey: required("SUPABASE_ANON_KEY"),
-    googleClientId: required("GOOGLE_CLIENT_ID"),
-    googleClientSecret: required("GOOGLE_CLIENT_SECRET"),
+    googleDesktopClient: { clientId: required("GOOGLE_CLIENT_ID"), clientSecret: required("GOOGLE_CLIENT_SECRET") },
+    googleWebClient: webClientId && webClientSecret ? { clientId: webClientId, clientSecret: webClientSecret } : null,
     cronSecret: required("CRON_SECRET"),
     resendApiKey: Deno.env.get("RESEND_API_KEY") ?? null,
     alertEmail: Deno.env.get("ALERT_EMAIL") ?? null,
@@ -71,13 +76,11 @@ export class NotLinkedError extends Error {
 }
 
 export async function youtubeFor(env: EdgeEnv, directory: ViewerDirectory, viewerId: string): Promise<YouTubeApi> {
-  const refreshToken = await directory.getYouTubeToken(viewerId);
-  if (!refreshToken) throw new NotLinkedError();
-  const accessToken = await refreshAccessToken({
-    clientId: env.googleClientId,
-    clientSecret: env.googleClientSecret,
-    refreshToken,
-  });
+  const link = await directory.getYouTubeLink(viewerId);
+  if (!link) throw new NotLinkedError();
+  const client = link.client === "web" ? env.googleWebClient : env.googleDesktopClient;
+  if (!client) throw new Error("Missing secret GOOGLE_WEB_CLIENT_ID or GOOGLE_WEB_CLIENT_SECRET");
+  const accessToken = await refreshAccessToken({ ...client, refreshToken: link.refreshToken });
   return createYouTubeClient({ accessToken });
 }
 
@@ -104,16 +107,20 @@ export function viewerIdOf(body: unknown): string | null {
   return typeof id === "string" && UUID.test(id) ? id : null;
 }
 
-/** Whether the signed-in user manages this viewer. */
-export async function isManagerRequest(req: Request, env: EdgeEnv, directory: ViewerDirectory, viewerId: string): Promise<boolean> {
+/** The signed-in user's role for this viewer, or null. */
+export async function managerRoleOf(req: Request, env: EdgeEnv, directory: ViewerDirectory, viewerId: string): Promise<ManagerRole | null> {
   const authorization = req.headers.get("authorization");
-  if (!authorization?.startsWith("Bearer ")) return false;
+  if (!authorization?.startsWith("Bearer ")) return null;
   const response = await fetch(`${env.supabaseUrl}/auth/v1/user`, {
     headers: { apikey: env.anonKey, authorization },
   });
-  if (!response.ok) return false;
+  if (!response.ok) return null;
   const user = (await response.json()) as { email?: string };
-  return Boolean(user.email) && directory.isManager(viewerId, user.email as string);
+  return user.email ? directory.managerRole(viewerId, user.email) : null;
+}
+
+export async function isManagerRequest(req: Request, env: EdgeEnv, directory: ViewerDirectory, viewerId: string): Promise<boolean> {
+  return (await managerRoleOf(req, env, directory, viewerId)) !== null;
 }
 
 /** Sends a failure email through Resend. Never throws: alerts must not mask the real error. */

@@ -94,11 +94,11 @@ test("every store request is limited to the viewer", async () => {
 });
 
 test("viewer directory: managers are matched by viewer and lower-case email", async () => {
-  const { calls, fetchFn } = fakeFetch([[{ role: "owner" }], [], [{ id: "v1", name: "我", youtube_linked_at: null }], null]);
+  const { calls, fetchFn } = fakeFetch([[{ role: "owner" }], [], [{ id: "v1", name: "我", youtube_linked_at: null }], "token", [{ youtube_client: "web" }]]);
   const directory = createViewerDirectory({ url: "https://x.supabase.co", serviceKey: "k", fetchFn });
-  assert.equal(await directory.isManager("v1", "A+b@Example.com"), true);
-  assert.equal(await directory.isManager("v2", "a@example.com"), false);
+  assert.equal(await directory.managerRole("v1", "A+b@Example.com"), "owner");
+  assert.equal(await directory.managerRole("v2", "a@example.com"), null);
   assert.deepEqual(await directory.listViewers(), [{ id: "v1", name: "我", linked: false }]);
-  assert.equal(await directory.getYouTubeToken("v1"), null);
+  assert.deepEqual(await directory.getYouTubeLink("v1"), { refreshToken: "token", client: "web" });
   assert.equal(calls[0].url, "https://x.supabase.co/rest/v1/viewer_managers?viewer_id=eq.v1&email=eq.a%2Bb%40example.com&select=role");
 });

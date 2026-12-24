@@ -318,14 +318,12 @@
     "name": "Name",
     "namePlaceholder": "E.g. Me, Parents",
     "createTitle": "Add a viewer",
-    "createDescription": "A viewer is someone you pick videos for. Each one has their own channels, labels, filters, watch history and YouTube playlists.",
+    "createDescription": "After you enter a name, you sign in to Google with this viewer's account; the playlists go to that YouTube account. Only want to analyse watch history? Cancel at Google. Each viewer's data is separate.",
     "create": "Add viewer",
     "created": "Added \"{{name}}\"",
     "labelsFrom": "Where the labels come from",
     "copyLabels": "Copy the labels of \"{{name}}\"",
     "builtInLabels": "Use the built-in labels",
-    "linked": "Linked YouTube channel: {{channel}}",
-    "notLinked": "No YouTube account linked yet. You can already import watch history to analyse it. To create playlists, run this command in the project folder and sign in with this viewer's account.",
     "linkFirst": "No YouTube account is linked to this viewer; see the Viewers page",
     "delete": "Delete \"{{name}}\"",
     "deleteTitle": "Delete viewer \"{{name}}\"?",
@@ -347,5 +345,29 @@
     "leave": "Leave",
     "lastOwner": "At least one owner is needed",
     "error": "Could not save: {{message}}"
+  },
+  "youtube": {
+    "linked": "Playlists go to the YouTube channel \"{{channel}}\"",
+    "notLinked": "No YouTube account linked, so there is nowhere to create playlists. Press the button and sign in with this viewer's Google account.",
+    "askOwner": "No YouTube account linked. Ask an owner to link it.",
+    "link": "Link YouTube",
+    "relink": "Link YouTube again",
+    "linking": "Linking YouTube…",
+    "linkedNow": "Linked \"{{channel}}\"; playlists go to this channel",
+    "unlink": "Unlink",
+    "unlinked": "Unlinked",
+    "unlinkTitle": "Unlink YouTube from \"{{name}}\"?",
+    "unlinkBody": "Playlists will no longer be updated. The ones on YouTube and the data here stay. If you link another channel later, it gets new playlists and its own subscriptions are used.",
+    "errors": {
+      "cancelled": "You cancelled, so no YouTube account was linked.",
+      "expired": "This sign-in is no longer valid. Press Link YouTube again.",
+      "not_configured": "Linking YouTube is not set up on this site yet.",
+      "unauthorized": "Only owners can link YouTube.",
+      "scope_missing": "The YouTube permission was not ticked. Link again and tick it.",
+      "no_channel": "This Google account has no YouTube channel. Create one on YouTube first, or use another account.",
+      "channel_in_use": "This channel is already linked to another viewer. Use another account.",
+      "different_channel": "This is not the channel linked before, so nothing changed. To switch, unlink first.",
+      "generic": "Could not link: {{message}}"
+    }
   }
 }
