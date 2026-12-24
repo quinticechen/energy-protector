@@ -2,10 +2,11 @@ import { useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useTranslation } from "react-i18next";
-import { channelsToLabel, type LabelProposal, type LabelScope } from "@shared/aiLabels.ts";
-import { labelChannels, type LabelledChannel } from "@shared/labels.ts";
+import { channelsToLabel, channelsToPropose, type LabelProposal, type LabelScope } from "@shared/aiLabels.ts";
+import { labelChannels } from "@shared/labels.ts";
 import type { Source } from "@shared/types.ts";
 import type { WatchEntry } from "@shared/watchHistory.ts";
+import { AI_USAGE_KEY } from "@/hooks/useAiUsage";
 import { useViewerId } from "@/hooks/useViewers";
 import { useAiMarks } from "@/hooks/useWatchHistory";
 import { supabase } from "@/lib/supabase";
@@ -38,21 +39,31 @@ async function callAi<T>(body: Record<string, unknown>): Promise<T> {
   return data;
 }
 
-/** The channels the AI button of a page would label; null while loading. */
-export function useChannelsToLabel(scope: LabelScope, sources: Source[] | undefined, entries: WatchEntry[] | undefined): LabelledChannel[] | null {
+export interface AiLabelCosts {
+  /** Channels a label proposal looks at. */
+  propose: number;
+  /** Channels without a label. */
+  label: number;
+}
+
+/** How many channels the AI button of a page would look at in each step; null while loading. */
+export function useAiLabelCosts(scope: LabelScope, sources: Source[] | undefined, entries: WatchEntry[] | undefined): AiLabelCosts | null {
   const marks = useAiMarks();
-  return useMemo(
-    () => (sources && entries && marks.data ? channelsToLabel(labelChannels(entries, sources, marks.data), scope) : null),
-    [scope, sources, entries, marks.data],
-  );
+  return useMemo(() => {
+    if (!sources || !entries || !marks.data) return null;
+    const channels = labelChannels(entries, sources, marks.data);
+    return { propose: channelsToPropose(channels, scope).length, label: channelsToLabel(channels, scope).length };
+  }, [scope, sources, entries, marks.data]);
 }
 
 /** Asks which labels fit this viewer. Changes nothing. */
 export function useProposeLabels(scope: LabelScope) {
+  const queryClient = useQueryClient();
   const viewerId = useViewerId();
   const { i18n } = useTranslation();
   return useMutation({
     mutationFn: () => callAi<LabelProposal>({ viewerId, scope, step: "propose", language: i18n.language }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [AI_USAGE_KEY] }),
   });
 }
 
@@ -116,7 +127,7 @@ export function useRunAiLabels(scope: LabelScope) {
       } while (total.remaining > 0 && !stopped.current);
       return total;
     },
-    onSettled: () => Promise.all(["sources", "ai-channels", "label-suggestions"].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))),
+    onSettled: () => Promise.all(["sources", "ai-channels", "label-suggestions", AI_USAGE_KEY].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))),
   });
   return { run, progress, stop: () => (stopped.current = true) };
 }

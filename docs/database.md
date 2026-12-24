@@ -62,8 +62,9 @@ managers (emails) >──< viewers ──< every other table, through viewer_id
 
 ### `ai_usage`
 - One row per request of the in-app AI labelling: who, which step (`propose` labels or `label` channels), model,
-  tokens and `channels`. The sum of `channels` per viewer and month is limited (`AI_MONTHLY_CHANNELS`, 3,000).
-  `reserve_ai_usage()` books it before the model is called. Managers can read it.
+  tokens and `channels`. The sum of `channels` per viewer and month (Taiwan time) is limited by `viewers.ai_monthly_limit`
+  (default 3,000; raise it per viewer for a paid plan). `reserve_ai_usage()` books it before the model is called;
+  `get_ai_allowance()` returns the limit, what is used and when it resets. Managers can read it.
 
 ### `channel_previews`
 - The 4 newest videos of channels nobody has watched, shown when reviewing labels. Public YouTube data shared by

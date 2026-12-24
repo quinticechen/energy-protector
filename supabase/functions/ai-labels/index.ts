@@ -7,10 +7,10 @@ import { corsHeaders, directoryFor, json, managerEmailOf, NotLinkedError, serveW
 import {
   BATCH_SIZE,
   channelsToLabel,
+  channelsToPropose,
   chunk,
   labelRequest,
   languageName,
-  MAX_PROPOSAL_CHANNELS,
   proposalRequest,
   readLabels,
   readProposal,
@@ -25,8 +25,6 @@ import type { YouTubeApi } from "../_shared/youtubeClient.ts";
 
 const DEFAULT_MODEL = "claude-opus-5-6";
 const PARALLEL_BATCHES = 4;
-/** Per viewer and calendar month; a channel counts once per step. */
-const DEFAULT_MONTHLY_CHANNELS = 3000;
 
 class QuotaError extends Error {}
 
@@ -68,7 +66,6 @@ serveWithEnv(async (req, env) => {
   const scope: LabelScope = body.scope;
   const language = languageName(body.language);
   const model = Deno.env.get("AI_LABEL_MODEL") ?? DEFAULT_MODEL;
-  const monthlyLimit = Number(Deno.env.get("AI_MONTHLY_CHANNELS") ?? DEFAULT_MONTHLY_CHANNELS);
   const db: LabelDatabase = { url: env.supabaseUrl, serviceKey: env.serviceKey, viewerId };
   // Stays well below the 150 s after which the function is killed.
   const anthropic = new Anthropic({ apiKey, timeout: 60_000, maxRetries: 1 });
@@ -81,7 +78,6 @@ serveWithEnv(async (req, env) => {
       p_step: step,
       p_model: model,
       p_channels: channels,
-      p_monthly_limit: monthlyLimit,
     });
     if (usageId === null) throw new QuotaError("quota_exceeded");
     const book = (changes: Record<string, unknown>) => databaseRequest(db, "PATCH", `ai_usage?id=eq.${usageId}`, changes, "return=minimal");
@@ -121,8 +117,7 @@ serveWithEnv(async (req, env) => {
     });
 
     if (step === "propose") {
-      const inScope = data.channels.filter((channel) => (scope === "sources" ? channel.sourceId !== null : channel.count > 0));
-      const channels = inScope.slice(0, MAX_PROPOSAL_CHANNELS);
+      const channels = channelsToPropose(data.channels, scope);
       if (channels.length === 0) return json(env, 200, { add: [], remove: [] });
       const { answer } = await ask(proposalRequest(data, channels, await lookUp(db, yt, channels, false), language), channels.length);
       return json(env, 200, readProposal(answer, data));

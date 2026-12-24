@@ -13,26 +13,31 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { AiLabelError, useApplyProposal, useProposeLabels, useRunAiLabels } from "@/hooks/useAiLabels";
+import { useAiAllowance } from "@/hooks/useAiUsage";
+import { type AiLabelCosts, AiLabelError, useApplyProposal, useProposeLabels, useRunAiLabels } from "@/hooks/useAiLabels";
 
 interface AiLabelDialogProps {
   scope: LabelScope;
-  count: number;
+  costs: AiLabelCosts;
   onClose: () => void;
 }
 
 /** First the labels that fit this viewer, which the user picks; then a suggestion for every channel. */
-export function AiLabelDialog({ scope, count, onClose }: AiLabelDialogProps) {
+export function AiLabelDialog({ scope, costs, onClose }: AiLabelDialogProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const propose = useProposeLabels(scope);
   const apply = useApplyProposal();
+  const allowance = useAiAllowance();
   const { run, progress, stop } = useRunAiLabels(scope);
   // Names the user switched off; everything proposed starts switched on.
   const [declined, setDeclined] = useState<ReadonlySet<string>>(new Set());
-  const [total] = useState(count);
+  // Labelling brings the counts down; the texts keep the ones from the start.
+  const [start] = useState(costs);
 
   const proposal = propose.data;
+  // While unknown, the server decides.
+  const remaining = allowance.data?.remaining ?? Infinity;
   const labelling = run.isPending || run.isSuccess || run.isError;
   const error = run.error ?? apply.error ?? propose.error;
   const busy = propose.isPending || apply.isPending || run.isPending;
@@ -107,10 +112,13 @@ export function AiLabelDialog({ scope, count, onClose }: AiLabelDialogProps) {
         <AlertDialogHeader>
           <AlertDialogTitle>{t("aiLabels.title")}</AlertDialogTitle>
           <AlertDialogDescription>
-            {t(labelling ? "aiLabels.labelDescription" : proposal ? (hasChanges ? "aiLabels.reviewDescription" : "aiLabels.noChanges") : "aiLabels.intro", { count: total })}
+            {t(labelling ? "aiLabels.labelDescription" : proposal ? (hasChanges ? "aiLabels.reviewDescription" : "aiLabels.noChanges") : "aiLabels.intro", { count: start.label })}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
+        {!labelling && !proposal && !propose.isPending && allowance.data && (
+          <p className="text-sm">{t("aiLabels.allowance", { ...start, remaining: allowance.data.remaining })}</p>
+        )}
         {propose.isPending && working(t("aiLabels.proposing"))}
         {!labelling && hasChanges && (
           // Only the list scrolls, so the buttons stay in reach.
@@ -134,10 +142,10 @@ export function AiLabelDialog({ scope, count, onClose }: AiLabelDialogProps) {
           </Button>
           {!labelling && !proposal && (
             <>
-              <Button variant="outline" disabled={busy} onClick={() => run.mutate()}>
+              <Button variant="outline" disabled={busy || remaining === 0} onClick={() => run.mutate()}>
                 {t("aiLabels.useExisting")}
               </Button>
-              <Button disabled={busy} onClick={() => propose.mutate()}>
+              <Button disabled={busy || remaining < start.propose} onClick={() => propose.mutate()}>
                 {t("aiLabels.propose")}
               </Button>
             </>
