@@ -28,9 +28,9 @@ Check: Table Editor shows your email in `admins`. The label tables stay empty un
 3. Credentials → OAuth client ID → **Desktop app**. Put its ID and secret in `.env.local`
    as `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
 4. Finish steps 4 and 5, sign in to the UI and create a viewer (e.g. your parents) under 觀看者.
-5. Link their account: `npm run ep -- link --viewer <name>`, open the printed link, sign in as the
-   account their TV uses (choose the right channel if it asks), continue past the warning.
-   The token is stored encrypted in the database. Repeat for every viewer.
+5. Creating a viewer leads to Google: sign in as the account their TV uses (choose the right channel if
+   it asks) and continue past the warning. The token is stored encrypted in the database. Needs step 5.3;
+   without it, use `npm run ep -- link --viewer <name>`.
 6. Import their subscriptions: `npm run ep -- import-subs --viewer <name>`.
 
 Check: `link` prints the parents' channel name; `sources` now has rows with `enabled = false`.
@@ -63,9 +63,13 @@ Check: `select * from cron.job;` lists `energy-protector-daily-sync`.
 1. Google Cloud → Credentials → OAuth client ID → **Web application**. Authorized redirect
    URI: `https://<project-ref>.supabase.co/auth/v1/callback`.
 2. Supabase → Authentication → Providers → Google: paste the web client ID and secret.
-3. Supabase → Authentication → URL Configuration: Site URL `https://<your-domain>`; add
+3. Linking YouTube from the site uses the same web client. Add these authorized redirect URIs to it:
+   `https://<your-domain>/youtube/callback` and `http://localhost:8080/youtube/callback`. Then set the Edge
+   Function secrets `GOOGLE_WEB_CLIENT_ID` and `GOOGLE_WEB_CLIENT_SECRET`, and run
+   `supabase functions deploy youtube-link`.
+4. Supabase → Authentication → URL Configuration: Site URL `https://<your-domain>`; add
    `http://localhost:8080` to redirect URLs for local development.
-4. Vercel: import the repo, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (only these two;
+5. Vercel: import the repo, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (only these two;
    never the service key or a YouTube token) for Production and Preview, then
    Settings → Domains → add your domain and create the DNS record Vercel shows.
 

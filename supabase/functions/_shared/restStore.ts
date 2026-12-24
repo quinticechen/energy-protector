@@ -2,6 +2,7 @@ import type { SourcePatch, SubscriptionStore } from "./subscriptionSync.ts";
 import type { SyncStore, SyncSummary } from "./syncJob.ts";
 import type { FilterSettings, LiveStatus, ManagedPlaylist, Source, SourceKind, SourceOrigin, Topic, VideoRecord } from "./types.ts";
 import type { FetchFn } from "./youtubeClient.ts";
+import type { LinkedChannel } from "./youtubeLink.ts";
 
 export interface SourceRow {
   id: string;
@@ -112,12 +113,17 @@ export interface Viewer {
   linked: boolean;
 }
 
+export type ManagerRole = "owner" | "manager";
+/** Which Google OAuth client issued a refresh token: the CLI's or the website's. */
+export type YouTubeClientKind = "desktop" | "web";
+
 /** What spans viewers: who they are, who manages them and their YouTube tokens. */
 export interface ViewerDirectory {
   listViewers(): Promise<Viewer[]>;
-  isManager(viewerId: string, email: string): Promise<boolean>;
-  getYouTubeToken(viewerId: string): Promise<string | null>;
-  setYouTubeToken(viewerId: string, token: string, channelTitle: string): Promise<void>;
+  /** Null if this person does not manage the viewer. */
+  managerRole(viewerId: string, email: string): Promise<ManagerRole | null>;
+  getYouTubeLink(viewerId: string): Promise<{ refreshToken: string; client: YouTubeClientKind } | null>;
+  linkYouTube(viewerId: string, client: YouTubeClientKind, channel: LinkedChannel): Promise<void>;
 }
 
 interface RestOptions {
@@ -161,20 +167,30 @@ export function createViewerDirectory(options: RestOptions): ViewerDirectory {
       return rows.map((row) => ({ id: row.id, name: row.name, linked: row.youtube_linked_at !== null }));
     },
 
-    async isManager(viewerId, email) {
-      const rows = await request<unknown[]>(
+    async managerRole(viewerId, email) {
+      const rows = await request<{ role: ManagerRole }[]>(
         "GET",
         `viewer_managers?viewer_id=eq.${encodeURIComponent(viewerId)}&email=eq.${encodeURIComponent(email.toLowerCase())}&select=role`,
       );
-      return rows.length > 0;
+      return rows[0]?.role ?? null;
     },
 
-    async getYouTubeToken(viewerId) {
-      return request<string | null>("POST", "rpc/get_youtube_token", { p_viewer_id: viewerId });
+    async getYouTubeLink(viewerId) {
+      const [refreshToken, rows] = await Promise.all([
+        request<string | null>("POST", "rpc/get_youtube_token", { p_viewer_id: viewerId }),
+        request<{ youtube_client: YouTubeClientKind }[]>("GET", `viewers?id=eq.${encodeURIComponent(viewerId)}&select=youtube_client`),
+      ]);
+      return refreshToken && rows[0] ? { refreshToken, client: rows[0].youtube_client } : null;
     },
 
-    async setYouTubeToken(viewerId, token, channelTitle) {
-      await request("POST", "rpc/set_youtube_token", { p_viewer_id: viewerId, p_token: token, p_channel_title: channelTitle });
+    async linkYouTube(viewerId, client, channel) {
+      await request("POST", "rpc/link_youtube", {
+        p_viewer_id: viewerId,
+        p_token: channel.refreshToken,
+        p_client: client,
+        p_channel_id: channel.channelId,
+        p_channel_title: channel.channelTitle,
+      });
     },
   };
 }

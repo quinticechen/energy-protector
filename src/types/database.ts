@@ -453,21 +453,27 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          youtube_channel_id: string | null
           youtube_channel_title: string | null
+          youtube_client: string
           youtube_linked_at: string | null
         }
         Insert: {
           created_at?: string
           id?: string
           name: string
+          youtube_channel_id?: string | null
           youtube_channel_title?: string | null
+          youtube_client?: string
           youtube_linked_at?: string | null
         }
         Update: {
           created_at?: string
           id?: string
           name?: string
+          youtube_channel_id?: string | null
           youtube_channel_title?: string | null
+          youtube_client?: string
           youtube_linked_at?: string | null
         }
         Relationships: []
@@ -505,6 +511,7 @@ export type Database = {
         Args: { p_channel_id: string; p_excluded_slug: string | null; p_title: string; p_topic_slug: string | null; p_viewer_id: string }
         Returns: undefined
       }
+      unlink_youtube: { Args: { p_viewer_id: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

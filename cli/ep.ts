@@ -1,12 +1,12 @@
 // Energy Protector admin CLI (one-time setup tasks).
 // Usage: npm run ep -- <command> [arguments] [--viewer <name or id>]. Run it without a command for the list.
-import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { fillMissingThumbnails } from "../supabase/functions/_shared/channelThumbnails.ts";
 import { createRestStore, createViewerDirectory, type Viewer } from "../supabase/functions/_shared/restStore.ts";
 import { runSubscriptionSync } from "../supabase/functions/_shared/subscriptionSync.ts";
 import { runSync } from "../supabase/functions/_shared/syncJob.ts";
 import { createYouTubeClient, refreshAccessToken } from "../supabase/functions/_shared/youtubeClient.ts";
+import { buildAuthUrl, codeChallengeOf, exchangeCode, randomToken } from "../supabase/functions/_shared/youtubeLink.ts";
 import { loadEnvFiles } from "./envFile.ts";
 import { exportUnlabelled, suggestLabels } from "./labels.ts";
 
@@ -16,7 +16,6 @@ const viewerArg = viewerFlag === -1 ? undefined : rest[viewerFlag + 1];
 const args = viewerFlag === -1 ? rest : rest.filter((_, index) => index !== viewerFlag && index !== viewerFlag + 1);
 
 const LOOPBACK_PORT = 53682;
-const YOUTUBE_SCOPE = "https://www.googleapis.com/auth/youtube";
 
 loadEnvFiles();
 
@@ -47,35 +46,25 @@ async function store() {
 
 async function accessToken(): Promise<string> {
   const viewer = await currentViewer();
-  const refreshToken = await directory().getYouTubeToken(viewer.id);
-  if (!refreshToken) throw new Error(`${viewer.name} has no linked YouTube account. Run: npm run ep -- link --viewer "${viewer.name}"`);
-  return refreshAccessToken({ clientId: env("GOOGLE_CLIENT_ID"), clientSecret: env("GOOGLE_CLIENT_SECRET"), refreshToken });
+  const link = await directory().getYouTubeLink(viewer.id);
+  if (!link) throw new Error(`${viewer.name} has no linked YouTube account. Link it on the website under 觀看者.`);
+  const prefix = link.client === "web" ? "GOOGLE_WEB_CLIENT" : "GOOGLE_CLIENT";
+  return refreshAccessToken({ clientId: env(`${prefix}_ID`), clientSecret: env(`${prefix}_SECRET`), refreshToken: link.refreshToken });
 }
 
 async function youtube() {
   return createYouTubeClient({ accessToken: await accessToken() });
 }
 
-/** OAuth loopback flow with PKCE. Sign in as the viewer's YouTube account. */
+/** Fallback for the website's link button: OAuth loopback flow with PKCE. Sign in as the viewer's YouTube account. */
 async function link(): Promise<void> {
   const viewer = await currentViewer();
   const clientId = env("GOOGLE_CLIENT_ID");
   const clientSecret = env("GOOGLE_CLIENT_SECRET");
   const redirectUri = `http://127.0.0.1:${LOOPBACK_PORT}/callback`;
-  const verifier = randomBytes(32).toString("base64url");
-  const state = randomBytes(16).toString("hex");
-  const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-  authUrl.search = new URLSearchParams({
-    client_id: clientId,
-    redirect_uri: redirectUri,
-    response_type: "code",
-    scope: YOUTUBE_SCOPE,
-    access_type: "offline",
-    prompt: "consent select_account",
-    state,
-    code_challenge: createHash("sha256").update(verifier).digest("base64url"),
-    code_challenge_method: "S256",
-  }).toString();
+  const verifier = randomToken();
+  const state = randomToken();
+  const authUrl = buildAuthUrl({ clientId, redirectUri, state, codeChallenge: await codeChallengeOf(verifier) });
 
   const code = await new Promise<string>((resolve, reject) => {
     const server = createServer((req, res) => {
@@ -95,34 +84,14 @@ async function link(): Promise<void> {
     });
     server.listen(LOOPBACK_PORT, "127.0.0.1", () => {
       console.log(`Open this link and sign in with the YouTube account of ${viewer.name} (pick the right channel/brand account):\n`);
-      console.log(authUrl.toString(), "\n");
+      console.log(authUrl, "\n");
     });
   });
 
-  const response = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      code,
-      code_verifier: verifier,
-      redirect_uri: redirectUri,
-      grant_type: "authorization_code",
-    }).toString(),
-  });
-  const tokens = (await response.json()) as { refresh_token?: string; access_token?: string; error?: string };
-  if (!tokens.refresh_token || !tokens.access_token) throw new Error(`Token exchange failed: ${tokens.error ?? "no refresh token"}`);
-
-  const me = await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", {
-    headers: { authorization: `Bearer ${tokens.access_token}` },
-  }).then((res) => res.json() as Promise<{ items?: { snippet: { title: string } }[] }>);
-
-  const channelTitle = me.items?.[0]?.snippet.title;
-  if (!channelTitle) throw new Error("This account has no YouTube channel, so it cannot hold playlists. Nothing was saved.");
+  const channel = await exchangeCode({ clientId, clientSecret, code, codeVerifier: verifier, redirectUri });
   // The token goes to Vault, never to the screen, so it stays out of logs and chats.
-  await directory().setYouTubeToken(viewer.id, tokens.refresh_token, channelTitle);
-  console.log(`Linked ${viewer.name} to the YouTube channel ${channelTitle}.`);
+  await directory().linkYouTube(viewer.id, "desktop", channel);
+  console.log(`Linked ${viewer.name} to the YouTube channel ${channel.channelTitle}.`);
 }
 
 /** Syncs the viewer's subscriptions: new ones arrive disabled; the admin enables them in the UI (來源). */

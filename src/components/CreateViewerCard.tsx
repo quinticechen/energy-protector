@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCreateViewer, type Viewer } from "@/hooks/useViewers";
+import { useStartYouTubeLink, YouTubeLinkError } from "@/hooks/useYouTubeLink";
 
 /** Radix Select cannot use an empty value. */
 const BUILT_IN = "built-in";
@@ -15,6 +16,7 @@ export const MAX_VIEWER_NAME = 40;
 export function CreateViewerCard({ viewers, onCreated }: { viewers: Viewer[]; onCreated?: (id: string) => void }) {
   const { t } = useTranslation();
   const create = useCreateViewer();
+  const link = useStartYouTubeLink();
   const [name, setName] = useState("");
   const [labels, setLabels] = useState(viewers[0]?.id ?? BUILT_IN);
   const trimmed = name.trim();
@@ -29,6 +31,10 @@ export function CreateViewerCard({ viewers, onCreated }: { viewers: Viewer[]; on
           setName("");
           toast.success(t("viewers.created", { name: trimmed }));
           onCreated?.(id);
+          // Straight on to Google; cancelling there keeps the viewer, without a channel.
+          link.mutate(id, {
+            onError: (error) => toast.error(t(`youtube.errors.${error instanceof YouTubeLinkError ? error.code : "generic"}`, { message: error.message })),
+          });
         },
         onError: (error) => toast.error(t("viewers.error", { message: error.message })),
       },
@@ -57,7 +63,7 @@ export function CreateViewerCard({ viewers, onCreated }: { viewers: Viewer[]; on
               <SelectItem value={BUILT_IN}>{t("viewers.builtInLabels")}</SelectItem>
             </SelectContent>
           </Select>
-          <IconButton type="submit" icon={Plus} label={t("viewers.create")} variant="default" disabled={!trimmed} loading={create.isPending} />
+          <IconButton type="submit" icon={Plus} label={t("viewers.create")} variant="default" disabled={!trimmed} loading={create.isPending || link.isPending} />
         </form>
       </CardContent>
     </Card>

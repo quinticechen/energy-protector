@@ -77,8 +77,12 @@ select set_config('request.jwt.claims', '', true);
 insert into results select 'suggestion saved for one viewer', (select array_agg(x) from public.suggest_channel_labels(:'me',
   '[{"channel_id":"UC2","title":"two","label":"news","confidence":"low","reason":"r","expected_label":null,"expected_state":"none"}]', 'm', 'b') x) = array['UC2'];
 insert into results select 'the other viewer is unchanged', (select topic_slug from public.sources where viewer_id = :'parents' and youtube_id = 'UC2') = 'health';
-select public.set_youtube_token(:'me', 'token-1', 'My channel');
-select public.set_youtube_token(:'me', 'token-2', 'My channel');
+select public.link_youtube(:'me', 'token-1', 'web', 'UCme', 'My channel');
+select public.link_youtube(:'me', 'token-2', 'web', 'UCme', 'My channel');
+create function pg_temp.link_error(p_viewer uuid, p_channel text) returns text language plpgsql as $$
+begin perform public.link_youtube(p_viewer, 'x', 'web', p_channel, 'x'); return null; exception when others then return sqlerrm; end $$;
+insert into results select 'channel of another viewer refused', pg_temp.link_error(:'parents', 'UCme') = 'channel_in_use';
+insert into results select 'wrong account refused', pg_temp.link_error(:'me', 'UCother') = 'different_channel' and public.get_youtube_token(:'me') = 'token-2';
 insert into results select 'token replaced', public.get_youtube_token(:'me') = 'token-2' and public.get_youtube_token(:'parents') is null;
 reset role;
 set constraints all immediate;
@@ -86,7 +90,23 @@ set constraints all deferred;
 insert into results select 'history per viewer', (select count(distinct viewer_id) from public.label_history where channel_id = 'UC1') = 2;
 
 set local role authenticated;
+select pg_temp.sign_in('nobody@example.com');
+create function pg_temp.unlink_error(p_viewer uuid) returns text language plpgsql as $$
+begin perform public.unlink_youtube(p_viewer); return null; exception when others then return sqlerrm; end $$;
+insert into results select 'stranger cannot unlink', pg_temp.unlink_error(:'me') = 'not_allowed';
 select pg_temp.sign_in('boss@example.com');
+select public.unlink_youtube(:'me');
+reset role;
+insert into results select 'unlink forgets the token', public.get_youtube_token(:'me') is null and (select youtube_linked_at is null from public.viewers where id = :'me');
+insert into public.managed_playlists (viewer_id, key, youtube_playlist_id, title) values (:'me', 'daily', 'PLold', 'x');
+select public.link_youtube(:'me', 'token-3', 'web', 'UCme', 'My channel');
+insert into results select 'same channel keeps its playlists', exists (select 1 from public.managed_playlists where viewer_id = :'me' and youtube_playlist_id = 'PLold');
+set local role authenticated;
+select public.unlink_youtube(:'me');
+reset role;
+select public.link_youtube(:'me', 'token-4', 'web', 'UCother', 'Other');
+insert into results select 'new channel starts new playlists', not exists (select 1 from public.managed_playlists where viewer_id = :'me');
+set local role authenticated;
 select public.create_viewer('Defaults') as defaults \gset
 insert into results select 'built-in labels', (select count(*) from public.topics where viewer_id = :'defaults') = 10
   and (select count(*) from public.filter_settings where viewer_id = :'defaults') = 1;

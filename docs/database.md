@@ -9,7 +9,7 @@ This repository is public: never add row contents, viewing figures, emails or ke
 
 | Table | One row is | Written by |
 | --- | --- | --- |
-| `viewers` | Someone whose YouTube is curated (a tenant) | 觀看者 (`create_viewer()`), `ep link` |
+| `viewers` | Someone whose YouTube is curated (a tenant) | 觀看者 (`create_viewer()`, `link_youtube()`, `unlink_youtube()`) |
 | `viewer_managers` | A Google account that manages a viewer, and its role | 觀看者 |
 | `admins` | An email allowed to create viewers | `ep add-admin` |
 | `topics` | A channel topic and its filter overrides | Migrations; 標籤; 篩選規則 → 主題規則 |
@@ -47,8 +47,11 @@ managers (emails) >──< viewers ──< every other table, through viewer_id
   viewer, so a channel cannot use another viewer's label. A row cannot move to another viewer.
 
 ### `viewers`
-- `id`, `name`, `created_at`, `youtube_channel_title`, `youtube_linked_at` (null = not linked, so the
-  daily job skips the viewer; watch history can still be analysed).
+- `id`, `name`, `created_at`, `youtube_linked_at` (null = not linked, so the daily job skips the viewer;
+  watch history can still be analysed).
+- `youtube_channel_id`, `youtube_channel_title`: where the playlists go. One channel can be linked to
+  only one viewer. Kept after unlinking; linking a different channel then starts new playlists.
+- `youtube_client`: the Google OAuth client that issued the token, `web` (website) or `desktop` (CLI).
 - Created with `create_viewer()`, which copies another viewer's labels or adds the built-in ones.
   `delete_viewer()` (owners only) also deletes everything stored about the viewer.
 
@@ -197,5 +200,5 @@ together. It runs with the caller's rights, so the rules above apply.
   the app to other families.
 - All viewers share the 10,000 units a day of one Google Cloud project; a run gets an equal share of the
   budget. More than a few viewers need a higher quota from Google.
-- Linking a YouTube account needs the CLI. Other families need a web flow.
+- The Google app is unverified: linking shows a warning, and Google caps it at 100 accounts.
 - Dates use Taiwan time for every viewer.

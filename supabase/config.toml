@@ -7,3 +7,6 @@ verify_jwt = false
 
 [functions.add-source]
 verify_jwt = true
+
+[functions.youtube-link]
+verify_jwt = true

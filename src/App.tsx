@@ -10,6 +10,7 @@ import { LabelsPage } from "@/pages/LabelsPage";
 import { RunsPage } from "@/pages/RunsPage";
 import { SourcesPage } from "@/pages/SourcesPage";
 import { ViewersPage } from "@/pages/ViewersPage";
+import { YouTubeCallbackPage } from "@/pages/YouTubeCallbackPage";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } },
@@ -29,6 +30,7 @@ export function App() {
                 <Route path="labels" element={<LabelsPage />} />
                 <Route path="runs" element={<RunsPage />} />
                 <Route path="viewers" element={<ViewersPage />} />
+                <Route path="youtube/callback" element={<YouTubeCallbackPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>
             </Routes>
