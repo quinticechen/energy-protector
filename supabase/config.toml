@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.ai-labels]
 verify_jwt = true
+
+[functions.channel-previews]
+verify_jwt = true

@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSepa
 import { Switch } from "@/components/ui/switch";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { useChannelPreview } from "@/hooks/useChannelPreview";
 import { useConfirmLabels, useSetLabel, type StoredSuggestion } from "@/hooks/useLabels";
 import { useUpdateSource } from "@/hooks/useSources";
 import { youtubeUrl } from "@/lib/format";
@@ -36,6 +37,10 @@ export function LabelRow({ channel, topics, excluded, suggestion }: LabelRowProp
   const value = channel.label ?? (channel.state === "confirmed" ? NO_LABEL : "");
   const hasTopic = topics.some((topic) => topic.slug === channel.label);
   const { sourceId } = channel;
+  // Nothing watched to show, so the channel's newest videos stand in.
+  const unwatched = channel.samples.length === 0;
+  const preview = useChannelPreview(channel.channelId, unwatched && sourceId !== null);
+  const samples = unwatched ? (preview.data ?? []) : channel.samples;
 
   const choose = (slug: string) => {
     const kind = excluded.some((label) => label.slug === slug) ? "excluded_labels" : "topics";
@@ -61,11 +66,22 @@ export function LabelRow({ channel, topics, excluded, suggestion }: LabelRowProp
             {suggestion.reason}
           </p>
         )}
-        <VideoSamples samples={channel.samples} />
+        {unwatched && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            {t(preview.isPending ? "labels.previewLoading" : samples.length > 0 ? "labels.newestVideos" : "labels.noPreview")}
+          </p>
+        )}
+        <VideoSamples samples={samples} />
       </TableCell>
       <TableCell className="tabular-nums max-md:grow md:text-right">
-        <span className="text-muted-foreground md:hidden">{t("history.views")} </span>
-        {channel.count}
+        {channel.count > 0 ? (
+          <>
+            <span className="text-muted-foreground md:hidden">{t("history.views")} </span>
+            {channel.count}
+          </>
+        ) : (
+          <span className="whitespace-nowrap text-muted-foreground">{t("labels.neverWatched")}</span>
+        )}
       </TableCell>
       <TableCell className="max-md:order-last max-md:basis-full">
         <div className="flex items-center gap-1">

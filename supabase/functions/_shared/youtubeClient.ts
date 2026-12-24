@@ -60,8 +60,8 @@ export interface YouTubeApi {
   getChannel(lookup: { id: string } | { handle: string }): Promise<ChannelDetails | null>;
   /** Channels that no longer exist are left out. */
   listChannels(ids: string[]): Promise<ChannelDetails[]>;
-  /** Titles of the newest uploads. */
-  listRecentTitles(channelId: string, count: number): Promise<string[]>;
+  /** The newest uploads. */
+  listRecentVideos(channelId: string, count: number): Promise<{ videoId: string; title: string }[]>;
   getPlaylist(id: string): Promise<PlaylistDetails | null>;
   getVideoChannelId(videoId: string): Promise<string | null>;
   listSubscriptions(): Promise<ChannelDetails[]>;
@@ -241,14 +241,14 @@ export function createYouTubeClient(options: { accessToken: string; fetchFn?: Fe
       return channels;
     },
 
-    async listRecentTitles(channelId, count) {
-      const page = await call<{ items?: { snippet: { title: string } }[] }>(
+    async listRecentVideos(channelId, count) {
+      const page = await call<{ items?: { snippet: { title: string; resourceId: { videoId: string } } }[] }>(
         "GET",
         "playlistItems",
         { part: "snippet", playlistId: uploadsPlaylistId(channelId), maxResults: String(count) },
         QUOTA_COST.read,
       );
-      return (page.items ?? []).map((item) => item.snippet.title);
+      return (page.items ?? []).map(({ snippet }) => ({ videoId: snippet.resourceId.videoId, title: snippet.title }));
     },
 
     async getPlaylist(id) {

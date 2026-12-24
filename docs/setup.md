@@ -51,6 +51,7 @@ supabase secrets set \
   ALLOWED_ORIGIN=https://<your-domain>
 supabase functions deploy daily-sync --no-verify-jwt
 supabase functions deploy add-source
+supabase functions deploy channel-previews
 ```
 
 Then open `supabase/setup/schedule-daily-sync.sql`, fill the function URL and the same
