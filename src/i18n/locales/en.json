@@ -240,7 +240,6 @@
   "labels": {
     "name": "Label",
     "meaning": "Which channels belong here",
-    "meaningSaved": "Saved the description of \"{{name}}\"",
     "enabledOfTotal": "{{enabled}} / {{count}}",
     "newName": "New label name",
     "addTopic": "Add label",
@@ -282,7 +281,7 @@
     "manage": {
       "topics": {
         "title": "Labels that can be recommended",
-        "description": "A label is a topic. Once it has an enabled channel, it becomes a playlist on your parents' YouTube. The clearer the description, the better the suggested labels.",
+        "description": "A label is a topic. Once it has an enabled channel, it becomes a playlist on your parents' YouTube. The clearer the description, the better the suggested labels. After a rename, the playlist gets the new name on the next update.",
         "count": "Enabled / channels",
         "placeholder": "e.g. hiking, camping and small towns in Taiwan"
       },
@@ -292,6 +291,8 @@
         "count": "Channels",
         "placeholder": "e.g. AI-generated short dramas"
       }
-    }
+    },
+    "updated": "Updated the label \"{{name}}\"",
+    "nameRequired": "A label needs a name."
   }
 }

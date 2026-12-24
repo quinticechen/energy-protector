@@ -206,6 +206,14 @@ export async function runSync({ yt, store, now, timeZone, quotaBudget, timeBudge
         playlist = { key: plan.key, youtubePlaylistId, title: plan.title };
         await store.saveManagedPlaylist(playlist);
         result.created = true;
+      } else if (playlist.title !== plan.title && canWrite()) {
+        // The admin renamed the topic. A failure only delays the new name to the next run.
+        try {
+          await yt.renamePlaylist(playlist.youtubePlaylistId, plan.title, PLAYLIST_DESCRIPTION);
+          await store.saveManagedPlaylist({ ...playlist, title: plan.title });
+        } catch (error) {
+          errors.push(`播放清單「${playlist.title}」改名為「${plan.title}」失敗：${describe(error)}`);
+        }
       }
 
       const diff = diffPlaylist(current, plan.target);

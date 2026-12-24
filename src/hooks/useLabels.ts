@@ -82,11 +82,12 @@ export function useAddLabel(kind: LabelKind) {
   });
 }
 
-export function useDescribeLabel(kind: LabelKind) {
+/** Renaming a topic also renames its YouTube playlist on the next daily run. */
+export function useUpdateLabel(kind: LabelKind) {
   const refresh = useRefresh([kind]);
   return useMutation({
-    mutationFn: async ({ slug, description }: { slug: string; description: string }) => {
-      const { error } = await supabase.from(kind).update({ description }).eq("slug", slug);
+    mutationFn: async ({ slug, ...changes }: { slug: string; name?: string; description?: string }) => {
+      const { error } = await supabase.from(kind).update(changes).eq("slug", slug);
       if (error) throw error;
     },
     onSuccess: refresh,

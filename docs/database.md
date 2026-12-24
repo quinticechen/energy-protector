@@ -39,6 +39,7 @@ topics ──< sources ──< videos          daily-sync ──► managed_play
 - Overrides: `min_duration_seconds` (null = global), `allow_live_recordings`,
   `allowed_keywords`, `extra_blocked_keywords`. See "Topic rules" in [mvp-design.md](mvp-design.md).
 - `description`: which channels belong here; whoever suggests labels reads it.
+- Renaming a topic (標籤) renames its YouTube playlist on the next `daily-sync` run.
 - Admins add topics in 標籤 (slug `t-…`) and can delete one that no channel uses.
 - Ten built-in topics: 料理, 健康, 旅遊, 歷史, 知識科普, 新聞時事, 命理, 商業財經, 娛樂, 音樂.
 

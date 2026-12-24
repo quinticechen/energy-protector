@@ -240,7 +240,6 @@
   "labels": {
     "name": "標籤",
     "meaning": "什麼頻道算這一類",
-    "meaningSaved": "已儲存「{{name}}」的說明",
     "enabledOfTotal": "{{enabled}}／{{count}}",
     "newName": "新標籤名稱",
     "addTopic": "新增標籤",
@@ -282,7 +281,7 @@
     "manage": {
       "topics": {
         "title": "可以推薦的標籤",
-        "description": "標籤就是主題。只要有一個啟用的頻道，它就會變成爸媽 YouTube 上的一個播放清單。說明寫得越清楚，自動建議的標籤越準。",
+        "description": "標籤就是主題。只要有一個啟用的頻道，它就會變成爸媽 YouTube 上的一個播放清單。說明寫得越清楚，自動建議的標籤越準。改名後，播放清單會在下次更新時跟著改名。",
         "count": "啟用／頻道",
         "placeholder": "例如：台灣登山、露營、小鎮散步"
       },
@@ -292,6 +291,8 @@
         "count": "頻道數",
         "placeholder": "例如：AI 生成的短劇、漫劇"
       }
-    }
+    },
+    "updated": "已更新標籤「{{name}}」",
+    "nameRequired": "標籤需要名稱。"
   }
 }

@@ -171,3 +171,39 @@ test("resolveSource turns links into channel or playlist sources", async () => {
   assert.deepEqual(await resolveSource(yt, "https://example.com"), { ok: false, error: "invalid_url" });
   assert.deepEqual(await resolveSource(yt, "@nobody"), { ok: false, error: "not_found" });
 });
+
+test("renaming a topic renames its playlist once and keeps the content", async () => {
+  const { yt, store } = setup();
+  await runSync(options(yt, store));
+  const { youtubePlaylistId } = store.managed.find((playlist) => playlist.key === "topic:travel")!;
+  store.topics = store.topics.map((topic) => (topic.slug === "travel" ? { ...topic, name: "出遊" } : topic));
+
+  yt.writes.length = 0;
+  const summary = await runSync(options(yt, store));
+  assert.deepEqual(summary.errors, []);
+  assert.deepEqual(yt.writes, ["rename 出遊"]);
+  assert.equal(yt.playlists.get(youtubePlaylistId)!.title, "出遊");
+  assert.deepEqual(playlistByTitle(yt, store, "出遊"), ["t1"]);
+
+  yt.writes.length = 0;
+  await runSync(options(yt, store));
+  assert.deepEqual(yt.writes, []);
+});
+
+test("a failed rename is reported, retried next run and does not stop the update", async () => {
+  const { yt, store } = setup();
+  await runSync(options(yt, store));
+  store.topics = store.topics.map((topic) => (topic.slug === "travel" ? { ...topic, name: "出遊" } : topic));
+  yt.addVideo({ id: "t3", channelId: TRAVEL, publishedAt: "2026-11-03T00:00:00Z" });
+  yt.setPlaylist(`UU${TRAVEL.slice(2)}`, ["t3", "t1"]);
+
+  yt.rejectRenames = true;
+  const summary = await runSync(options(yt, store));
+  assert.equal(summary.errors.length, 1);
+  assert.match(summary.errors[0], /改名為「出遊」失敗/);
+  assert.deepEqual(playlistByTitle(yt, store, "旅遊"), ["t3", "t1"]);
+
+  yt.rejectRenames = false;
+  await runSync(options(yt, store));
+  assert.deepEqual(playlistByTitle(yt, store, "出遊"), ["t3", "t1"]);
+});
