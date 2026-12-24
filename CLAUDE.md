@@ -16,7 +16,7 @@ admin edits the whitelist and filters in a web UI.
   and the browser (filter preview). Keep it dependency-free.
 - `supabase/functions/daily-sync`, `add-source` — Edge Functions (Deno).
 - `supabase/migrations/` — schema and RLS. Admin access = row in `admins`.
-- `cli/ep.ts` — one-time tasks: `link`, `import-subs`, `add-admin`, `sync`.
+- `cli/ep.ts` — one-time tasks: `link`, `import-subs`, `add-admin`, `sync`, `thumbnails`.
 - `cli/labels.ts` — `ep unlabelled`, `ep suggest-labels` (see below).
 - `tests/` — `node:test` suites; `fakes.ts` holds in-memory YouTube and store fakes.
 
@@ -39,7 +39,8 @@ admin edits the whitelist and filters in a web UI.
    and run `npm run ep suggest-labels <file>`. `label` is a slug, `confidence` is `high`, `medium`
    or `low`, and `reason` is one short Traditional Chinese sentence the user reads in the UI.
    To question a confirmed label (only when the user asks), add `"replaces": "<current slug>"`.
-4. The user reviews them in the UI under 標籤. Never confirm or enable a channel for them.
+4. Run `npm run ep thumbnails`, so the new channels have a picture under 來源.
+5. The user reviews them in the UI under 標籤. Never confirm or enable a channel for them.
    Every change lands in `label_history`; `label_reviews` shows which suggestions were right.
 
 ## Verification (run after every change)
