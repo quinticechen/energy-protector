@@ -419,6 +419,22 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_usage: {
+        Row: {
+          channels: number
+          created_at: string
+          email: string
+          id: number
+          input_tokens: number
+          model: string
+          output_tokens: number
+          step: string
+          viewer_id: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       viewer_managers: {
         Row: {
           created_at: string

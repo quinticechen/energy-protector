@@ -60,9 +60,9 @@ test("labels: counts views, samples distinct titles and sorts by views", () => {
   assert.deepEqual(channels[0].samples.map((sample) => sample.title), ["1", "2", "3", "4"]);
 });
 
-test("labels: pending suggestions stay listed without history; other sources do not", () => {
+test("labels: channels that were never watched are listed too; playlists are not", () => {
   const channels = labelChannels([], [source("a", { needsReview: true }), source("b"), source("p", { kind: "playlist", needsReview: true })], []);
-  assert.deepEqual(channels.map((channel) => channel.channelId), ["a"]);
+  assert.deepEqual(channels.map(({ channelId, count, state }) => [channelId, count, state]), [["a", 0, "pending"], ["b", 0, "confirmed"]]);
 });
 
 const KNOWN = new Set(["travel", "craft", AI_LABEL]);
@@ -99,7 +99,7 @@ test("suggestions: a confirmed label is only questioned by naming it, a whitelis
 test("suggestions: malformed ones are left out with a reason", () => {
   const channels = labelChannels([view("a")], [], []);
   const problem = (...items: LabelSuggestion[]) => planSuggestions(items, channels, KNOWN).rejected[0];
-  assert.match(problem(suggest("x", "travel")), /not in the watch history/);
+  assert.match(problem(suggest("x", "travel")), /neither watched nor subscribed/);
   assert.match(problem(suggest("a", "nope")), /unknown label/);
   assert.match(problem(suggest("a", "travel"), suggest("a", AI_LABEL)), /twice/);
   assert.match(problem(suggest("a", "travel", { reason: "" })), /reason/);

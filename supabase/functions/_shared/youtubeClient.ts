@@ -39,6 +39,8 @@ export interface VideoDetails {
 export interface ChannelDetails {
   id: string;
   title: string;
+  /** Only from listChannels. */
+  description?: string;
   thumbnailUrl: string | null;
 }
 
@@ -58,6 +60,8 @@ export interface YouTubeApi {
   getChannel(lookup: { id: string } | { handle: string }): Promise<ChannelDetails | null>;
   /** Channels that no longer exist are left out. */
   listChannels(ids: string[]): Promise<ChannelDetails[]>;
+  /** Titles of the newest uploads. */
+  listRecentTitles(channelId: string, count: number): Promise<string[]>;
   getPlaylist(id: string): Promise<PlaylistDetails | null>;
   getVideoChannelId(videoId: string): Promise<string | null>;
   listSubscriptions(): Promise<ChannelDetails[]>;
@@ -224,17 +228,27 @@ export function createYouTubeClient(options: { accessToken: string; fetchFn?: Fe
     async listChannels(ids) {
       const channels: ChannelDetails[] = [];
       for (let i = 0; i < ids.length; i += 50) {
-        const page = await call<{ items?: { id: string; snippet: { title: string; thumbnails?: Thumbnails } }[] }>(
+        const page = await call<{ items?: { id: string; snippet: { title: string; description?: string; thumbnails?: Thumbnails } }[] }>(
           "GET",
           "channels",
           { part: "snippet", id: ids.slice(i, i + 50).join(","), maxResults: "50" },
           QUOTA_COST.read,
         );
         for (const item of page.items ?? []) {
-          channels.push({ id: item.id, title: item.snippet.title, thumbnailUrl: pickThumbnail(item.snippet.thumbnails) });
+          channels.push({ id: item.id, title: item.snippet.title, description: item.snippet.description, thumbnailUrl: pickThumbnail(item.snippet.thumbnails) });
         }
       }
       return channels;
+    },
+
+    async listRecentTitles(channelId, count) {
+      const page = await call<{ items?: { snippet: { title: string } }[] }>(
+        "GET",
+        "playlistItems",
+        { part: "snippet", playlistId: uploadsPlaylistId(channelId), maxResults: String(count) },
+        QUOTA_COST.read,
+      );
+      return (page.items ?? []).map((item) => item.snippet.title);
     },
 
     async getPlaylist(id) {

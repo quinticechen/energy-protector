@@ -73,7 +73,13 @@ Check: `select * from cron.job;` lists `energy-protector-daily-sync`.
    never the service key or a YouTube token) for Production and Preview, then
    Settings → Domains → add your domain and create the DNS record Vercel shows.
 
-## 6. On the parents' TV (once)
+## 6. AI labelling
+
+1. Create an API key in the [Claude Console](https://platform.claude.com/settings/keys) and set a monthly spend limit there.
+2. Add it as the Edge Function secret `ANTHROPIC_API_KEY`, then `supabase functions deploy ai-labels`.
+3. Optional secrets: `AI_LABEL_MODEL` (default `claude-opus-5-6`) and `AI_MONTHLY_CHANNELS` per viewer (default 3000).
+
+## 7. On the parents' TV (once)
 
 1. YouTube → Settings → pause **watch history** (tell them first).
 2. On AI-drama channels still on the home screen: ⋮ → **不要推薦這個頻道**.

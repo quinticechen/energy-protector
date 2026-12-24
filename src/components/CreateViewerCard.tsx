@@ -22,7 +22,7 @@ export function CreateViewerCard({ viewers, onCreated }: { viewers: Viewer[]; on
   const [invited, setInvited] = useState<{ id: string; name: string; url: string } | null>(null);
   const busy = create.isPending || link.isPending || invite.isPending;
   const [name, setName] = useState("");
-  const [labels, setLabels] = useState(viewers[0]?.id ?? BUILT_IN);
+  const [labels, setLabels] = useState(BUILT_IN);
   const trimmed = name.trim();
 
   /** Adds the viewer, then links YouTube here or makes a link to send to them. */

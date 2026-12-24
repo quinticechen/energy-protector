@@ -11,3 +11,6 @@ verify_jwt = true
 # Also used by invited viewers, who are not signed in; the function checks owners and invitations itself.
 [functions.youtube-link]
 verify_jwt = false
+
+[functions.ai-labels]
+verify_jwt = true

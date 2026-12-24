@@ -252,7 +252,7 @@
     "topicInUse": "Channels still use this label, so it cannot be deleted",
     "saveError": "Could not save: {{message}}",
     "reviewTitle": "Review labels",
-    "reviewDescription": "The channels this viewer watched and their labels. Confirming a label does not change any playlist; switching on \"Whitelist\" does.",
+    "reviewDescription": "The channels this viewer watched or subscribed to and their labels. Confirming a label does not change any playlist; switching on \"Whitelist\" does.",
     "states": {
       "pending": "To review",
       "unlabelled": "Unlabelled",
@@ -260,7 +260,7 @@
     },
     "hints": {
       "pending": "Labels suggested by Claude. Tick the right ones and change the wrong ones. Pick one label to confirm everything on screen at once.",
-      "unlabelled": "Nobody has looked at these channels yet. Choose a label, or ask Claude for suggestions.",
+      "unlabelled": "Nobody has looked at these yet. Choose a label yourself, or let AI label them from the Sources or History page.",
       "confirmed": "Channels you decided on. Later suggestions leave them alone."
     },
     "filter": "Show only this label",
@@ -400,5 +400,40 @@
     "unavailable": "This link cannot be used",
     "doneTitle": "All done, thank you!",
     "doneBody": "Playlists will appear on the YouTube channel \"{{channel}}\". You can close this page."
+  },
+  "aiLabels": {
+    "title": "Label with AI",
+    "start": "Let AI label",
+    "waiting": {
+      "sources": "{{count}} subscribed channels have no label yet. AI can sort them first.",
+      "history": "{{count}} watched channels have no label yet. AI can sort them first."
+    },
+    "intro": "{{count}} channels need a label. People watch different things, so let AI first propose labels that fit this viewer's channels; you choose, then it starts. Channel names, descriptions and video titles are sent to Anthropic's Claude.",
+    "propose": "Propose fitting labels",
+    "useExisting": "Use existing labels",
+    "proposing": "Finding labels that fit these channels; this takes about a minute…",
+    "reviewDescription": "Everything switched on is applied. You can edit names and descriptions later under Manage labels.",
+    "noChanges": "The existing labels already fit; nothing to add or remove.",
+    "add": "Add",
+    "addExcluded": "Add · not recommended",
+    "remove": "Remove",
+    "removeReason": "Does not fit this viewer, and no channel uses it.",
+    "examples": "E.g. {{names}}",
+    "apply": "Apply and start",
+    "starting": "Labelling…",
+    "labelDescription": "These are only suggestions; playlists do not change. Please keep this window open.",
+    "progress": "Labelling: {{tried}} / {{count}}",
+    "stop": "Stop",
+    "done": "Done: {{saved}} channels have a suggested label; {{unsure}} were unclear and are left to you.",
+    "kept": "The {{count}} finished suggestions are kept.",
+    "retry": "Continue",
+    "review": "Review labels",
+    "errors": {
+      "not_configured": "AI is not set up on this site yet.",
+      "quota_exceeded": "This viewer's AI allowance for this month is used up. It resets next month.",
+      "busy": "AI is busy. Try again in a few minutes.",
+      "unauthorized": "You do not manage this viewer. Please sign in again.",
+      "generic": "Something went wrong: {{message}}"
+    }
   }
 }

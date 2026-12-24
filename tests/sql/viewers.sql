@@ -133,6 +133,11 @@ insert into results select 'built-in labels', (select count(*) from public.topic
   and (select count(*) from public.filter_settings where viewer_id = :'defaults') = 1;
 select public.delete_viewer(:'me');
 reset role;
+insert into results select 'AI allowance is booked', public.reserve_ai_usage(:'parents', 'boss@example.com', 'label', 'm', 25, 40) is not null;
+insert into results select 'AI allowance is limited', public.reserve_ai_usage(:'parents', 'boss@example.com', 'label', 'm', 25, 40) is null
+  and public.reserve_ai_usage(:'defaults', 'boss@example.com', 'label', 'm', 25, 40) is not null;
+insert into results select 'managers cannot book usage', not has_function_privilege('authenticated', 'public.reserve_ai_usage(uuid,text,text,text,integer,integer)', 'execute')
+  and not has_table_privilege('authenticated', 'public.ai_usage', 'insert');
 set constraints all immediate;
 insert into results select 'viewer deleted with token', not exists (select 1 from public.sources where viewer_id = :'me')
   and not exists (select 1 from public.label_history where viewer_id = :'me') and not exists (select 1 from vault.secrets where name = 'youtube:' || :'me')

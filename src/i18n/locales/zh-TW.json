@@ -252,7 +252,7 @@
     "topicInUse": "還有頻道使用這個標籤，不能刪除",
     "saveError": "儲存失敗：{{message}}",
     "reviewTitle": "檢視標籤",
-    "reviewDescription": "這位觀看者看過的頻道和它們的標籤。確認標籤不會改變播放清單；打開「白名單」才會。",
+    "reviewDescription": "這位觀看者看過或訂閱的頻道和它們的標籤。確認標籤不會改變播放清單；打開「白名單」才會。",
     "states": {
       "pending": "待確認",
       "unlabelled": "尚未標籤",
@@ -260,7 +260,7 @@
     },
     "hints": {
       "pending": "Claude 建議的標籤。對的按打勾，不對的直接改選。先選一個標籤，就能一次確認畫面上的全部。",
-      "unlabelled": "還沒有人看過的頻道。可以自己選，或請 Claude 建議。",
+      "unlabelled": "還沒有人看過的頻道。可以自己選，或到「來源」和「觀看分析」頁讓 AI 上標籤。",
       "confirmed": "你決定過的頻道，之後的自動建議不會更動。"
     },
     "filter": "只看這個標籤",
@@ -400,5 +400,40 @@
     "unavailable": "無法使用這個連結",
     "doneTitle": "完成了，謝謝！",
     "doneBody": "播放清單會出現在 YouTube 頻道「{{channel}}」。你可以關掉這個網頁了。"
+  },
+  "aiLabels": {
+    "title": "AI 上標籤",
+    "start": "讓 AI 上標籤",
+    "waiting": {
+      "sources": "有 {{count}} 個訂閱頻道還沒有標籤，可以讓 AI 先幫你分類。",
+      "history": "看過的頻道裡，有 {{count}} 個還沒有標籤，可以讓 AI 先幫你分類。"
+    },
+    "intro": "有 {{count}} 個頻道要上標籤。每個人看的內容不同，建議先讓 AI 依照這位觀看者的頻道提議適合的標籤，你選好後再開始。頻道名稱、簡介和影片標題會傳給 Anthropic 的 Claude 分析。",
+    "propose": "先提議適合的標籤",
+    "useExisting": "直接用現有標籤",
+    "proposing": "正在看這些頻道適合哪些標籤，大約需要一分鐘…",
+    "reviewDescription": "打開的項目會套用。名稱和說明之後都能在「管理標籤」修改。",
+    "noChanges": "現有的標籤已經很適合，不用增加或刪除。",
+    "add": "新增",
+    "addExcluded": "新增・不推薦",
+    "remove": "刪除",
+    "removeReason": "和這位觀看者的內容不合，也沒有頻道使用。",
+    "examples": "例如：{{names}}",
+    "apply": "套用並開始上標籤",
+    "starting": "正在上標籤…",
+    "labelDescription": "結果只是建議，不會更動播放清單。請先不要關閉這個視窗。",
+    "progress": "正在上標籤：{{tried}}／{{count}}",
+    "stop": "停止",
+    "done": "完成：{{saved}} 個頻道有了建議標籤，{{unsure}} 個沒把握，留給你決定。",
+    "kept": "已經完成的 {{count}} 個建議有保留。",
+    "retry": "繼續",
+    "review": "去檢視標籤",
+    "errors": {
+      "not_configured": "網站還沒設定好 AI 功能。",
+      "quota_exceeded": "這位觀看者這個月的 AI 額度用完了，下個月會重新計算。",
+      "busy": "AI 現在太忙，請過幾分鐘再試。",
+      "unauthorized": "你沒有管理這位觀看者的權限，請重新登入。",
+      "generic": "發生錯誤：{{message}}"
+    }
   }
 }
