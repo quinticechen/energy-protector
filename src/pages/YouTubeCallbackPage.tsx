@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useViewerContext } from "@/hooks/useViewers";
-import { useFinishYouTubeLink, YouTubeLinkError } from "@/hooks/useYouTubeLink";
+import { useFinishYouTubeLink, youTubeLinkErrorCode } from "@/hooks/useYouTubeLink";
 
 /** Google returns here after the viewer's YouTube sign-in. */
 export function YouTubeCallbackPage() {
@@ -20,13 +20,12 @@ export function YouTubeCallbackPage() {
     if (started.current) return;
     started.current = true;
     finish(params)
-      .then(({ viewerId, channelTitle }) => {
+      .then(({ target, channelTitle }) => {
         toast.success(t("youtube.linkedNow", { channel: channelTitle }));
-        select(viewerId);
+        if ("viewerId" in target) select(target.viewerId);
       })
       .catch((error: Error) => {
-        const code = error instanceof YouTubeLinkError ? error.code : "generic";
-        toast.error(t(`youtube.errors.${code}`, { message: error.message }), { duration: 10_000 });
+        toast.error(t(`youtube.errors.${youTubeLinkErrorCode(error)}`, { message: error.message }), { duration: 10_000 });
       })
       // Replaces the address, so the code does not stay in the browser history.
       .finally(() => navigate("/viewers", { replace: true }));

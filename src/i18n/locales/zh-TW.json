@@ -22,7 +22,8 @@
     "cancel": "取消",
     "removeKeyword": "移除「{{keyword}}」",
     "openOnYouTube": "在 YouTube 開啟",
-    "language": "切換語言"
+    "language": "切換語言",
+    "close": "關閉"
   },
   "auth": {
     "title": "管理者登入",
@@ -318,8 +319,7 @@
     "name": "名稱",
     "namePlaceholder": "例如：我、爸媽",
     "createTitle": "新增觀看者",
-    "createDescription": "輸入名稱後會帶你到 Google，用這位觀看者的帳號登入，播放清單就會建在那個 YouTube 帳號。只想分析觀看紀錄的話，可以在 Google 頁面按取消。每位觀看者的資料都是分開的。",
-    "create": "新增觀看者",
+    "createDescription": "輸入名稱後選擇：如果對方在你旁邊，或要新增自己，按「在這裡登入」；如果對方不在旁邊，按「產生授權連結」傳給他。播放清單會建在授權的那個 YouTube 帳號。",
     "created": "已新增「{{name}}」",
     "labelsFrom": "標籤從哪裡來",
     "copyLabels": "複製「{{name}}」的標籤",
@@ -344,11 +344,13 @@
     "removeManager": "移除 {{email}}",
     "leave": "退出",
     "lastOwner": "至少要保留一位擁有者",
-    "error": "儲存失敗：{{message}}"
+    "error": "儲存失敗：{{message}}",
+    "createAndLink": "新增，並在這裡登入 Google",
+    "createAndInvite": "新增，並產生授權連結傳給對方"
   },
   "youtube": {
     "linked": "播放清單會建在 YouTube 頻道「{{channel}}」",
-    "notLinked": "還沒連結 YouTube，不知道播放清單要建在哪個帳號。按右邊的按鈕，用這位觀看者的 Google 帳號登入並同意。",
+    "notLinked": "還沒連結 YouTube，不知道播放清單要建在哪個帳號。可以在這裡登入這位觀看者的 Google 帳號，或傳授權連結給對方。",
     "askOwner": "還沒連結 YouTube，請擁有者來連結。",
     "link": "連結 YouTube",
     "relink": "重新連結 YouTube",
@@ -360,14 +362,43 @@
     "unlinkBody": "解除後就不會再更新播放清單，YouTube 上現有的清單和這裡的資料都會保留。之後如果改連另一個頻道，會在新頻道建立新的清單，並改用新頻道的訂閱。",
     "errors": {
       "cancelled": "你取消了授權，還沒連結 YouTube。",
-      "expired": "這次登入已失效，請再按一次「連結 YouTube」。",
+      "expired": "這次登入已失效，請重新連結一次。",
       "not_configured": "網站還沒設定好 YouTube 連結功能。",
       "unauthorized": "只有擁有者可以連結 YouTube。",
       "scope_missing": "沒有勾選 YouTube 權限，無法建立播放清單。請再連結一次並勾選。",
       "no_channel": "這個 Google 帳號沒有 YouTube 頻道，無法建立播放清單。請先在 YouTube 建立頻道，或換一個帳號。",
       "channel_in_use": "這個頻道已經連結到另一位觀看者了，請換一個帳號。",
-      "different_channel": "這和原本連結的頻道不同，所以沒有更改。如果真的要換，請先解除連結。",
-      "generic": "連結失敗：{{message}}"
+      "different_channel": "這和原本連結的頻道不同，所以沒有更改。請改用原本的帳號；如果真的要換，請擁有者先解除連結。",
+      "generic": "連結失敗：{{message}}",
+      "invite_invalid": "這個連結已經過期、用過，或已被新的連結取代。請對方再傳一次給你。"
+    },
+    "invite": {
+      "create": "產生授權連結，傳給對方",
+      "title": "把連結傳給「{{name}}」",
+      "body": "請對方用自己的手機或電腦打開，登入自己的 Google 帳號並同意，不用註冊。連結 7 天內有效，只能用一次；重新產生後，舊的連結就失效。請只傳給本人。",
+      "message": "請打開這個連結，用你看 YouTube 的 Google 帳號登入，讓我幫你整理播放清單：",
+      "link": "授權連結",
+      "copy": "複製連結",
+      "copied": "已複製，可以貼到 LINE 或簡訊",
+      "copyFailed": "無法自動複製，請手動選取連結",
+      "share": "用其他 App 分享"
     }
+  },
+  "connect": {
+    "title": "讓家人或朋友幫你挑影片",
+    "intro": "{{email}} 想幫你（{{name}}）整理 YouTube 播放清單，需要你同意。如果你不認識這個人，請直接關掉這個網頁。",
+    "willTitle": "同意之後，Handpicked 會：",
+    "willSubscriptions": "讀取你訂閱了哪些頻道",
+    "willPlaylists": "在你的 YouTube 建立播放清單，並每天更新",
+    "wont": "不會知道你的密碼，這次授權也不會讓對方看到你的觀看紀錄。",
+    "googleNote": "Google 會顯示「管理你的 YouTube 帳戶」，因為建立播放清單需要這個權限；Handpicked 只用來做上面這兩件事。如果看到「未經驗證」的提醒，請按「進階」再繼續。",
+    "inAppBrowser": "Google 不允許在這個 App 裡登入。請複製連結，改用 Safari 或 Chrome 打開。",
+    "action": "用你看 YouTube 的 Google 帳號登入",
+    "agree": "同意並登入 Google",
+    "revoke": "之後想取消，隨時可以到",
+    "revokeLink": "Google 帳號的第三方存取頁面",
+    "unavailable": "無法使用這個連結",
+    "doneTitle": "完成了，謝謝！",
+    "doneBody": "播放清單會出現在 YouTube 頻道「{{channel}}」。你可以關掉這個網頁了。"
   }
 }

@@ -1,4 +1,6 @@
-// Links a viewer's YouTube account. Owners of the viewer only.
+// Links a viewer's YouTube account. Allowed for owners of the viewer ({ viewerId }, signed in) and for
+// whoever holds the invitation link an owner sent ({ invite }, not signed in).
+// { step: "invite" } says who is asking (invitations only);
 // { step: "start", redirectUri, state, codeChallenge } returns Google's sign-in address;
 // { step: "finish", redirectUri, code, codeVerifier } stores the authorization.
 // The browser that started keeps the PKCE verifier, so a code from anywhere else is useless here.
@@ -12,15 +14,23 @@ serveWithEnv(async (req, env) => {
   if (req.method !== "POST") return json(env, 405, { error: "method_not_allowed" });
 
   const body = ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
-  const viewerId = viewerIdOf(body);
-  if (!viewerId) return json(env, 400, { error: "viewer_required" });
+  const text = (name: string): string => (typeof body[name] === "string" ? (body[name] as string) : "");
   const directory = directoryFor(env);
-  if ((await managerRoleOf(req, env, directory, viewerId)) !== "owner") return json(env, 401, { error: "unauthorized" });
+
+  let viewerId: string | null;
+  if (text("invite")) {
+    const invite = await directory.getYouTubeInvite(text("invite"));
+    if (!invite) return json(env, 410, { error: "invite_invalid" });
+    if (body.step === "invite") return json(env, 200, { viewerName: invite.viewerName, invitedBy: invite.invitedBy });
+    viewerId = invite.viewerId;
+  } else {
+    viewerId = viewerIdOf(body);
+    if (!viewerId) return json(env, 400, { error: "viewer_required" });
+    if ((await managerRoleOf(req, env, directory, viewerId)) !== "owner") return json(env, 401, { error: "unauthorized" });
+  }
   if (!env.googleWebClient) return json(env, 503, { error: "not_configured" });
 
-  const text = (name: string): string => (typeof body[name] === "string" ? (body[name] as string) : "");
   const redirectUri = text("redirectUri");
-
   if (body.step === "start") {
     const [state, codeChallenge] = [text("state"), text("codeChallenge")];
     if (!redirectUri || !state || !codeChallenge) return json(env, 400, { error: "bad_request" });

@@ -22,7 +22,8 @@
     "cancel": "Cancel",
     "removeKeyword": "Remove \"{{keyword}}\"",
     "openOnYouTube": "Open on YouTube",
-    "language": "Change language"
+    "language": "Change language",
+    "close": "Close"
   },
   "auth": {
     "title": "Admin sign-in",
@@ -318,8 +319,7 @@
     "name": "Name",
     "namePlaceholder": "E.g. Me, Parents",
     "createTitle": "Add a viewer",
-    "createDescription": "After you enter a name, you sign in to Google with this viewer's account; the playlists go to that YouTube account. Only want to analyse watch history? Cancel at Google. Each viewer's data is separate.",
-    "create": "Add viewer",
+    "createDescription": "Enter a name, then choose: sign in here if they are next to you or it is yourself, or create a link to send to them. Playlists go to the YouTube account that is authorized.",
     "created": "Added \"{{name}}\"",
     "labelsFrom": "Where the labels come from",
     "copyLabels": "Copy the labels of \"{{name}}\"",
@@ -344,11 +344,13 @@
     "removeManager": "Remove {{email}}",
     "leave": "Leave",
     "lastOwner": "At least one owner is needed",
-    "error": "Could not save: {{message}}"
+    "error": "Could not save: {{message}}",
+    "createAndLink": "Add and sign in to Google here",
+    "createAndInvite": "Add and create a link to send"
   },
   "youtube": {
     "linked": "Playlists go to the YouTube channel \"{{channel}}\"",
-    "notLinked": "No YouTube account linked, so there is nowhere to create playlists. Press the button and sign in with this viewer's Google account.",
+    "notLinked": "No YouTube account linked, so there is nowhere to create playlists. Sign in with this viewer's Google account here, or send them a link.",
     "askOwner": "No YouTube account linked. Ask an owner to link it.",
     "link": "Link YouTube",
     "relink": "Link YouTube again",
@@ -360,14 +362,43 @@
     "unlinkBody": "Playlists will no longer be updated. The ones on YouTube and the data here stay. If you link another channel later, it gets new playlists and its own subscriptions are used.",
     "errors": {
       "cancelled": "You cancelled, so no YouTube account was linked.",
-      "expired": "This sign-in is no longer valid. Press Link YouTube again.",
+      "expired": "This sign-in is no longer valid. Please link again.",
       "not_configured": "Linking YouTube is not set up on this site yet.",
       "unauthorized": "Only owners can link YouTube.",
       "scope_missing": "The YouTube permission was not ticked. Link again and tick it.",
       "no_channel": "This Google account has no YouTube channel. Create one on YouTube first, or use another account.",
       "channel_in_use": "This channel is already linked to another viewer. Use another account.",
-      "different_channel": "This is not the channel linked before, so nothing changed. To switch, unlink first.",
-      "generic": "Could not link: {{message}}"
+      "different_channel": "This is not the channel linked before, so nothing changed. Use the original account; to switch, an owner has to unlink first.",
+      "generic": "Could not link: {{message}}",
+      "invite_invalid": "This link has expired, was used, or was replaced. Ask the sender for a new one."
+    },
+    "invite": {
+      "create": "Create a link to send to them",
+      "title": "Send this link to \"{{name}}\"",
+      "body": "They open it on their own phone or computer, sign in to their Google account and agree; no registration. It works once within 7 days, and a new link replaces it. Send it only to them.",
+      "message": "Please open this link and sign in with the Google account you use for YouTube, so I can organise your playlists:",
+      "link": "Authorization link",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "copyFailed": "Could not copy; select the link yourself",
+      "share": "Share with another app"
     }
+  },
+  "connect": {
+    "title": "Let someone pick videos for you",
+    "intro": "{{email}} would like to organise YouTube playlists for you ({{name}}) and needs your permission. If you do not know this person, close this page.",
+    "willTitle": "If you agree, Handpicked will:",
+    "willSubscriptions": "read which channels you subscribe to",
+    "willPlaylists": "create playlists on your YouTube and update them daily",
+    "wont": "It never learns your password, and this permission does not show anyone your watch history.",
+    "googleNote": "Google will say \"Manage your YouTube account\", because creating playlists needs it; Handpicked only does the two things above. If you see an \"unverified\" warning, choose Advanced to continue.",
+    "inAppBrowser": "Google does not allow signing in inside this app. Copy the link and open it in Safari or Chrome.",
+    "action": "Sign in with the Google account you use for YouTube",
+    "agree": "Agree and sign in to Google",
+    "revoke": "You can withdraw at any time on",
+    "revokeLink": "Google's third-party access page",
+    "unavailable": "This link cannot be used",
+    "doneTitle": "All done, thank you!",
+    "doneBody": "Playlists will appear on the YouTube channel \"{{channel}}\". You can close this page."
   }
 }

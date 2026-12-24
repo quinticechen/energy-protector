@@ -93,6 +93,14 @@ test("every store request is limited to the viewer", async () => {
   }
 });
 
+test("an invitation resolves to its viewer, or to null", async () => {
+  const { calls, fetchFn } = fakeFetch([[{ viewer_id: "v1", viewer_name: "我", invited_by: "a@example.com" }], []]);
+  const directory = createViewerDirectory({ url: "https://x.supabase.co", serviceKey: "k", fetchFn });
+  assert.deepEqual(await directory.getYouTubeInvite("t"), { viewerId: "v1", viewerName: "我", invitedBy: "a@example.com" });
+  assert.equal(await directory.getYouTubeInvite("old"), null);
+  assert.deepEqual(calls[0].body, { p_token: "t" });
+});
+
 test("viewer directory: managers are matched by viewer and lower-case email", async () => {
   const { calls, fetchFn } = fakeFetch([[{ role: "owner" }], [], [{ id: "v1", name: "我", youtube_linked_at: null }], "token", [{ youtube_client: "web" }]]);
   const directory = createViewerDirectory({ url: "https://x.supabase.co", serviceKey: "k", fetchFn });

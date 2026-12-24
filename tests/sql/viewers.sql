@@ -106,6 +106,27 @@ select public.unlink_youtube(:'me');
 reset role;
 select public.link_youtube(:'me', 'token-4', 'web', 'UCother', 'Other');
 insert into results select 'new channel starts new playlists', not exists (select 1 from public.managed_playlists where viewer_id = :'me');
+
+-- Invitation links.
+create function pg_temp.invite_error(p_viewer uuid) returns text language plpgsql as $$
+begin perform public.create_youtube_invite(p_viewer); return null; exception when others then return sqlerrm; end $$;
+set local role authenticated;
+select pg_temp.sign_in('nobody@example.com');
+insert into results select 'stranger cannot invite', pg_temp.invite_error(:'me') = 'not_allowed';
+select pg_temp.sign_in('boss@example.com');
+select public.create_youtube_invite(:'me') as old_invite \gset
+select public.create_youtube_invite(:'me') as invite \gset
+insert into results select 'invites are not readable', not has_table_privilege('authenticated', 'public.youtube_invites', 'select')
+  and not has_function_privilege('authenticated', 'public.get_youtube_invite(text)', 'execute')
+  and not has_function_privilege('anon', 'public.create_youtube_invite(uuid)', 'execute');
+reset role;
+insert into results select 'invite names viewer and sender', (select viewer_id = :'me' and invited_by = 'boss@example.com' from public.get_youtube_invite(:'invite'));
+insert into results select 'new invite replaces the old', not exists (select 1 from public.get_youtube_invite(:'old_invite'));
+update public.youtube_invites set expires_at = now() - interval '1 second';
+insert into results select 'expired invite refused', not exists (select 1 from public.get_youtube_invite(:'invite'));
+update public.youtube_invites set expires_at = now() + interval '1 day';
+select public.link_youtube(:'me', 'token-5', 'web', 'UCother', 'Other');
+insert into results select 'invite works once', not exists (select 1 from public.get_youtube_invite(:'invite'));
 set local role authenticated;
 select public.create_viewer('Defaults') as defaults \gset
 insert into results select 'built-in labels', (select count(*) from public.topics where viewer_id = :'defaults') = 10

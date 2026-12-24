@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link2, Unlink } from "lucide-react";
+import { Link2, Send, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import { IconButton } from "@/components/IconButton";
+import { YouTubeInviteDialog } from "@/components/YouTubeInviteDialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,17 +16,18 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import type { Viewer } from "@/hooks/useViewers";
-import { useStartYouTubeLink, useUnlinkYouTube, YouTubeLinkError } from "@/hooks/useYouTubeLink";
+import { useCreateYouTubeInvite, useStartYouTubeLink, useUnlinkYouTube, youTubeLinkErrorCode } from "@/hooks/useYouTubeLink";
 
 /** Which YouTube channel the playlists go to, and linking or unlinking it (owners only). */
 export function YouTubeLinkStatus({ viewer, canEdit }: { viewer: Viewer; canEdit: boolean }) {
   const { t } = useTranslation();
   const start = useStartYouTubeLink();
   const unlink = useUnlinkYouTube();
+  const invite = useCreateYouTubeInvite();
+  const [inviteUrl, setInviteUrl] = useState<string | null>(null);
 
   const onError = (error: Error) => {
-    const code = error instanceof YouTubeLinkError ? error.code : "generic";
-    toast.error(t(`youtube.errors.${code}`, { message: error.message }));
+    toast.error(t(`youtube.errors.${youTubeLinkErrorCode(error)}`, { message: error.message }));
   };
 
   return (
@@ -38,9 +41,13 @@ export function YouTubeLinkStatus({ viewer, canEdit }: { viewer: Viewer; canEdit
           label={viewer.linked ? t("youtube.relink") : t("youtube.link")}
           variant={viewer.linked ? "ghost" : "default"}
           loading={start.isPending}
-          onClick={() => start.mutate(viewer.id, { onError })}
+          onClick={() => start.mutate({ viewerId: viewer.id }, { onError })}
         />
       )}
+      {canEdit && (
+        <IconButton icon={Send} label={t("youtube.invite.create")} loading={invite.isPending} onClick={() => invite.mutate(viewer.id, { onSuccess: setInviteUrl, onError })} />
+      )}
+      <YouTubeInviteDialog viewerName={viewer.name} url={inviteUrl} onClose={() => setInviteUrl(null)} />
       {canEdit && viewer.linked && (
         <AlertDialog>
           <AlertDialogTrigger asChild>

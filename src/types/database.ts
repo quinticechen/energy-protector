@@ -504,6 +504,7 @@ export type Database = {
       }
     }
     Functions: {
+      create_youtube_invite: { Args: { p_viewer_id: string }; Returns: string }
       create_viewer: { Args: { p_copy_labels_from?: string; p_name: string }; Returns: string }
       delete_viewer: { Args: { p_viewer_id: string }; Returns: undefined }
       is_admin: { Args: never; Returns: boolean }

@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus } from "lucide-react";
+import { Link2, Send } from "lucide-react";
 import { toast } from "sonner";
 import { IconButton } from "@/components/IconButton";
+import { YouTubeInviteDialog } from "@/components/YouTubeInviteDialog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCreateViewer, type Viewer } from "@/hooks/useViewers";
-import { useStartYouTubeLink, YouTubeLinkError } from "@/hooks/useYouTubeLink";
+import { useCreateYouTubeInvite, useStartYouTubeLink, youTubeLinkErrorCode } from "@/hooks/useYouTubeLink";
 
 /** Radix Select cannot use an empty value. */
 const BUILT_IN = "built-in";
@@ -17,28 +18,36 @@ export function CreateViewerCard({ viewers, onCreated }: { viewers: Viewer[]; on
   const { t } = useTranslation();
   const create = useCreateViewer();
   const link = useStartYouTubeLink();
+  const invite = useCreateYouTubeInvite();
+  const [invited, setInvited] = useState<{ id: string; name: string; url: string } | null>(null);
+  const busy = create.isPending || link.isPending || invite.isPending;
   const [name, setName] = useState("");
   const [labels, setLabels] = useState(viewers[0]?.id ?? BUILT_IN);
   const trimmed = name.trim();
 
+  /** Adds the viewer, then links YouTube here or makes a link to send to them. */
+  const add = async (next: "link" | "invite") => {
+    if (!trimmed || busy) return;
+    let id: string;
+    try {
+      id = await create.mutateAsync({ name: trimmed, copyLabelsFrom: labels === BUILT_IN ? null : labels });
+    } catch (error) {
+      toast.error(t("viewers.error", { message: (error as Error).message }));
+      return;
+    }
+    setName("");
+    toast.success(t("viewers.created", { name: trimmed }));
+    try {
+      if (next === "link") await link.mutateAsync({ viewerId: id });
+      else setInvited({ id, name: trimmed, url: await invite.mutateAsync(id) });
+    } catch (error) {
+      toast.error(t(`youtube.errors.${youTubeLinkErrorCode(error as Error)}`, { message: (error as Error).message }));
+    }
+  };
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!trimmed) return;
-    create.mutate(
-      { name: trimmed, copyLabelsFrom: labels === BUILT_IN ? null : labels },
-      {
-        onSuccess: (id) => {
-          setName("");
-          toast.success(t("viewers.created", { name: trimmed }));
-          onCreated?.(id);
-          // Straight on to Google; cancelling there keeps the viewer, without a channel.
-          link.mutate(id, {
-            onError: (error) => toast.error(t(`youtube.errors.${error instanceof YouTubeLinkError ? error.code : "generic"}`, { message: error.message })),
-          });
-        },
-        onError: (error) => toast.error(t("viewers.error", { message: error.message })),
-      },
-    );
+    void add("link");
   };
 
   return (
@@ -63,8 +72,18 @@ export function CreateViewerCard({ viewers, onCreated }: { viewers: Viewer[]; on
               <SelectItem value={BUILT_IN}>{t("viewers.builtInLabels")}</SelectItem>
             </SelectContent>
           </Select>
-          <IconButton type="submit" icon={Plus} label={t("viewers.create")} variant="default" disabled={!trimmed} loading={create.isPending || link.isPending} />
+          <IconButton type="submit" icon={Link2} label={t("viewers.createAndLink")} variant="default" disabled={!trimmed} loading={busy} />
+          <IconButton icon={Send} type="button" label={t("viewers.createAndInvite")} variant="outline" disabled={!trimmed || busy} onClick={() => void add("invite")} />
         </form>
+        <YouTubeInviteDialog
+          viewerName={invited?.name ?? ""}
+          url={invited?.url ?? null}
+          onClose={() => {
+            // Selecting the viewer reloads the page's content, so it waits until the link was copied.
+            if (invited) onCreated?.(invited.id);
+            setInvited(null);
+          }}
+        />
       </CardContent>
     </Card>
   );

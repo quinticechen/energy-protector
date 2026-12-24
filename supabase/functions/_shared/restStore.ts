@@ -117,12 +117,20 @@ export type ManagerRole = "owner" | "manager";
 /** Which Google OAuth client issued a refresh token: the CLI's or the website's. */
 export type YouTubeClientKind = "desktop" | "web";
 
+export interface YouTubeInvite {
+  viewerId: string;
+  viewerName: string;
+  invitedBy: string;
+}
+
 /** What spans viewers: who they are, who manages them and their YouTube tokens. */
 export interface ViewerDirectory {
   listViewers(): Promise<Viewer[]>;
   /** Null if this person does not manage the viewer. */
   managerRole(viewerId: string, email: string): Promise<ManagerRole | null>;
   getYouTubeLink(viewerId: string): Promise<{ refreshToken: string; client: YouTubeClientKind } | null>;
+  /** The viewer an invitation link is for; null if it is wrong, expired or used. */
+  getYouTubeInvite(token: string): Promise<YouTubeInvite | null>;
   linkYouTube(viewerId: string, client: YouTubeClientKind, channel: LinkedChannel): Promise<void>;
 }
 
@@ -181,6 +189,11 @@ export function createViewerDirectory(options: RestOptions): ViewerDirectory {
         request<{ youtube_client: YouTubeClientKind }[]>("GET", `viewers?id=eq.${encodeURIComponent(viewerId)}&select=youtube_client`),
       ]);
       return refreshToken && rows[0] ? { refreshToken, client: rows[0].youtube_client } : null;
+    },
+
+    async getYouTubeInvite(token) {
+      const [row] = await request<{ viewer_id: string; viewer_name: string; invited_by: string }[]>("POST", "rpc/get_youtube_invite", { p_token: token });
+      return row ? { viewerId: row.viewer_id, viewerName: row.viewer_name, invitedBy: row.invited_by } : null;
     },
 
     async linkYouTube(viewerId, client, channel) {
