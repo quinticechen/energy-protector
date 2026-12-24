@@ -22,6 +22,8 @@ export function useTopics() {
 export function useSources() {
   return useQuery({
     queryKey: SOURCES_KEY,
+    // Label suggestions are written from outside the UI.
+    refetchOnWindowFocus: true,
     queryFn: async (): Promise<Source[]> => {
       const { data, error } = await supabase.from("sources").select("*").order("created_at", { ascending: false });
       if (error) throw error;
@@ -35,6 +37,7 @@ export function useSources() {
         enabled: row.enabled,
         origin: row.origin as Source["origin"],
         subscribed: row.subscribed,
+        needsReview: row.needs_review,
       }));
     },
   });
@@ -55,6 +58,8 @@ export function useUpdateSource() {
         .update({
           ...(topicSlug === undefined ? {} : { topic_slug: topicSlug }),
           ...(enabled === undefined ? {} : { enabled }),
+          // Choosing a topic or switching the channel on or off settles a suggested label.
+          needs_review: false,
         })
         .eq("id", id);
       if (error) throw error;

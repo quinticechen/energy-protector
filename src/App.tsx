@@ -6,6 +6,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { FiltersPage } from "@/pages/FiltersPage";
 import { HistoryPage } from "@/pages/HistoryPage";
+import { LabelsPage } from "@/pages/LabelsPage";
 import { RunsPage } from "@/pages/RunsPage";
 import { SourcesPage } from "@/pages/SourcesPage";
 
@@ -24,6 +25,7 @@ export function App() {
                 <Route index element={<SourcesPage />} />
                 <Route path="filters" element={<FiltersPage />} />
                 <Route path="history" element={<HistoryPage />} />
+                <Route path="labels" element={<LabelsPage />} />
                 <Route path="runs" element={<RunsPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>

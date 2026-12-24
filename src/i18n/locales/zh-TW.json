@@ -7,7 +7,8 @@
     "sources": "來源",
     "filters": "篩選規則",
     "runs": "執行紀錄",
-    "history": "觀看分析"
+    "history": "觀看分析",
+    "labels": "標籤"
   },
   "actions": {
     "signIn": "使用 Google 登入",
@@ -162,7 +163,7 @@
     "upload": "匯入觀看紀錄",
     "clear": "清除觀看紀錄",
     "clearTitle": "清除所有觀看紀錄？",
-    "clearBody": "資料庫裡所有匯入的紀錄都會刪除，無法復原，其他管理者也會看不到。AI 內容標記會保留，YouTube 上的觀看紀錄不受影響。",
+    "clearBody": "資料庫裡所有匯入的紀錄都會刪除，無法復原，其他管理者也會看不到。不推薦標記會保留，YouTube 上的觀看紀錄不受影響。",
     "cleared": "已清除",
     "imported": "新增 {{added}} 筆觀看紀錄，略過 {{ads}} 筆廣告",
     "steps": {
@@ -183,7 +184,7 @@
     "covers": "{{from}} 至 {{to}}（從最新一筆往回算）",
     "categories": {
       "whitelist": "白名單",
-      "ai": "AI 內容",
+      "ai": "不推薦",
       "other": "其他"
     },
     "tiles": {
@@ -191,7 +192,7 @@
       "totalHint": "分布在 {{days}} 天",
       "whitelist": "白名單占比",
       "whitelistHint": "{{count}} 支，目標 50% 以上",
-      "ai": "AI 內容占比",
+      "ai": "不推薦內容占比",
       "aiHint": "{{count}} 支，只算已標記的頻道",
       "days": "有看白名單的天數",
       "daysHint": "占有看 YouTube 的天數"
@@ -206,14 +207,14 @@
     "hoursDescription": "各時段打開的影片數（台灣時間）",
     "views": "影片數",
     "channelsTitle": "常看的頻道",
-    "channelsDescription": "把好頻道選一個主題，就會立刻加入白名單；也可以標記 AI 內容。紀錄沒有觀看時長，所以只算打開了幾支影片。",
+    "channelsDescription": "把好頻道選一個主題，就會立刻加入白名單；也可以標記為不推薦。紀錄沒有觀看時長，所以只算打開了幾支影片。",
     "tab": "{{name}}（{{count}}）",
     "tabAll": "全部",
     "channel": "頻道",
     "lastWatched": "最近觀看",
     "addToWhitelist": "加入白名單…",
-    "markAi": "標記為 AI 內容",
-    "unmarkAi": "取消 AI 內容標記",
+    "markAi": "標記為不推薦",
+    "unmarkAi": "取消不推薦",
     "aiAdvice": "標記只影響這裡的統計。要減少推薦，請在爸媽的 YouTube 首頁對這些頻道按「不要推薦這個頻道」，並刪除相關觀看紀錄。",
     "noChannels": "沒有符合的頻道。",
     "moreChannels": "只顯示前 {{shown}} 個，共 {{count}} 個頻道。",
@@ -228,6 +229,69 @@
       "watched": "精選看過／選出",
       "noTopic": "來源已刪除",
       "note": "觀看數包含沒被選進精選的影片。紀錄看不出他們是從播放清單還是首頁點開的；主題依頻道目前的設定計算。"
+    },
+    "excluded": {
+      "title": "不推薦內容的種類",
+      "description": "這段期間看過的不推薦內容，依標籤分類。標籤在「標籤 → 管理標籤」新增。",
+      "share": "占全部觀看",
+      "channels": "頻道數"
+    }
+  },
+  "labels": {
+    "name": "標籤",
+    "meaning": "什麼頻道算這一類",
+    "meaningSaved": "已儲存「{{name}}」的說明",
+    "enabledOfTotal": "{{enabled}}／{{count}}",
+    "newName": "新標籤名稱",
+    "addTopic": "新增標籤",
+    "topicAdded": "已新增標籤「{{name}}」",
+    "duplicate": "已經有這個標籤了。",
+    "deleteTopic": "刪除標籤「{{name}}」",
+    "topicInUse": "還有頻道使用這個標籤，不能刪除",
+    "saveError": "儲存失敗：{{message}}",
+    "reviewTitle": "檢視標籤",
+    "reviewDescription": "爸媽看過的頻道和它們的標籤。確認標籤不會改變播放清單；打開「白名單」才會。",
+    "states": {
+      "pending": "待確認",
+      "unlabelled": "尚未標籤",
+      "confirmed": "已確認"
+    },
+    "hints": {
+      "pending": "Claude 建議的標籤。對的按打勾，不對的直接改選。先選一個標籤，就能一次確認畫面上的全部。",
+      "unlabelled": "還沒有人看過的頻道。可以自己選，或請 Claude 建議。",
+      "confirmed": "你決定過的頻道，之後的自動建議不會更動。"
+    },
+    "filter": "只看這個標籤",
+    "allLabels": "全部標籤",
+    "label": "標籤",
+    "choose": "選擇標籤",
+    "none": "不要標籤",
+    "confirm": "確認這個標籤",
+    "confirmAll": "確認畫面上這 {{count}} 個",
+    "confirmed": "已確認 {{count}} 個頻道",
+    "whitelist": "白名單",
+    "whitelistHint": "打開後，下次更新就會把這個頻道的影片放進播放清單",
+    "notWhitelisted": "{{name}}・未加入白名單",
+    "meaningEmpty": "還沒有說明",
+    "manageTitle": "管理標籤",
+    "groupTopics": "可以推薦",
+    "groupExcluded": "不推薦",
+    "play": "播放「{{title}}」",
+    "closePlayer": "關閉影片",
+    "fixed": "這是預設標籤，不能刪除",
+    "manage": {
+      "topics": {
+        "title": "可以推薦的標籤",
+        "description": "標籤就是主題。只要有一個啟用的頻道，它就會變成爸媽 YouTube 上的一個播放清單。說明寫得越清楚，自動建議的標籤越準。",
+        "count": "啟用／頻道",
+        "placeholder": "例如：台灣登山、露營、小鎮散步"
+      },
+      "excluded_labels": {
+        "title": "不推薦的標籤",
+        "description": "只用來了解爸媽在看哪些不想推薦的內容，永遠不會變成播放清單。",
+        "count": "頻道數",
+        "placeholder": "例如：AI 生成的短劇、漫劇"
+      }
     }
   }
 }

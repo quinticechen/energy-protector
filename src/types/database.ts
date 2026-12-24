@@ -18,16 +18,33 @@ export type Database = {
         Row: {
           channel_id: string
           created_at: string
+          is_ai: boolean
+          label_slug: string
+          needs_review: boolean
         }
         Insert: {
           channel_id: string
           created_at?: string
+          is_ai?: boolean
+          label_slug?: string
+          needs_review?: boolean
         }
         Update: {
           channel_id?: string
           created_at?: string
+          is_ai?: boolean
+          label_slug?: string
+          needs_review?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "ai_channels_label_slug_fkey"
+            columns: ["label_slug"]
+            isOneToOne: false
+            referencedRelation: "excluded_labels"
+            referencedColumns: ["slug"]
+          },
+        ]
       }
       admins: {
         Row: {
@@ -53,6 +70,27 @@ export type Database = {
         Update: {
           picked_on?: string
           video_id?: string
+        }
+        Relationships: []
+      }
+      excluded_labels: {
+        Row: {
+          description: string
+          name: string
+          slug: string
+          sort: number
+        }
+        Insert: {
+          description?: string
+          name: string
+          slug: string
+          sort?: number
+        }
+        Update: {
+          description?: string
+          name?: string
+          slug?: string
+          sort?: number
         }
         Relationships: []
       }
@@ -107,6 +145,7 @@ export type Database = {
           enabled: boolean
           id: string
           kind: string
+          needs_review: boolean
           origin: string
           subscribed: boolean
           thumbnail_url: string | null
@@ -119,6 +158,7 @@ export type Database = {
           enabled?: boolean
           id?: string
           kind: string
+          needs_review?: boolean
           origin?: string
           subscribed?: boolean
           thumbnail_url?: string | null
@@ -131,6 +171,7 @@ export type Database = {
           enabled?: boolean
           id?: string
           kind?: string
+          needs_review?: boolean
           origin?: string
           subscribed?: boolean
           thumbnail_url?: string | null
@@ -185,6 +226,7 @@ export type Database = {
         Row: {
           allow_live_recordings: boolean
           allowed_keywords: string[]
+          description: string
           extra_blocked_keywords: string[]
           min_duration_seconds: number | null
           name: string
@@ -194,6 +236,7 @@ export type Database = {
         Insert: {
           allow_live_recordings?: boolean
           allowed_keywords?: string[]
+          description?: string
           extra_blocked_keywords?: string[]
           min_duration_seconds?: number | null
           name: string
@@ -203,6 +246,7 @@ export type Database = {
         Update: {
           allow_live_recordings?: boolean
           allowed_keywords?: string[]
+          description?: string
           extra_blocked_keywords?: string[]
           min_duration_seconds?: number | null
           name?: string
@@ -298,6 +342,10 @@ export type Database = {
     }
     Functions: {
       is_admin: { Args: never; Returns: boolean }
+      set_channel_label: {
+        Args: { p_channel_id: string; p_excluded_slug: string | null; p_title: string; p_topic_slug: string | null }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

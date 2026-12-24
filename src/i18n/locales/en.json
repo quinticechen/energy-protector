@@ -7,7 +7,8 @@
     "sources": "Sources",
     "filters": "Filters",
     "runs": "Run history",
-    "history": "Watch history"
+    "history": "Watch history",
+    "labels": "Labels"
   },
   "actions": {
     "signIn": "Sign in with Google",
@@ -162,7 +163,7 @@
     "upload": "Import watch history",
     "clear": "Clear watch history",
     "clearTitle": "Clear all watch history?",
-    "clearBody": "All imported views are deleted from the database for every admin and cannot be restored. AI marks are kept, and the history on YouTube is not affected.",
+    "clearBody": "All imported views are deleted from the database for every admin and cannot be restored. Excluded marks are kept, and the history on YouTube is not affected.",
     "cleared": "Cleared",
     "imported": "Added {{added}} views, skipped {{ads}} ads",
     "steps": {
@@ -183,7 +184,7 @@
     "covers": "{{from}} to {{to}} (counted back from the newest view)",
     "categories": {
       "whitelist": "Whitelist",
-      "ai": "AI content",
+      "ai": "Excluded",
       "other": "Other"
     },
     "tiles": {
@@ -191,7 +192,7 @@
       "totalHint": "Across {{days}} days",
       "whitelist": "Whitelist share",
       "whitelistHint": "{{count}} videos; the goal is 50% or more",
-      "ai": "AI content share",
+      "ai": "Excluded content share",
       "aiHint": "{{count}} videos, marked channels only",
       "days": "Days with whitelist videos",
       "daysHint": "Out of days with any YouTube"
@@ -206,14 +207,14 @@
     "hoursDescription": "Videos opened by hour (Taiwan time)",
     "views": "Videos",
     "channelsTitle": "Most watched channels",
-    "channelsDescription": "Choose a topic to add a good channel to the whitelist right away, or mark AI content. The history has no watch time, so this counts videos opened.",
+    "channelsDescription": "Choose a topic to add a good channel to the whitelist right away, or mark excluded. The history has no watch time, so this counts videos opened.",
     "tab": "{{name}} ({{count}})",
     "tabAll": "All",
     "channel": "Channel",
     "lastWatched": "Last watched",
     "addToWhitelist": "Add to whitelist…",
-    "markAi": "Mark as AI content",
-    "unmarkAi": "Remove the AI content mark",
+    "markAi": "Mark as excluded",
+    "unmarkAi": "Remove the excluded mark",
     "aiAdvice": "Marks only affect the numbers here. To reduce recommendations, choose \"Don't recommend channel\" on your parents' YouTube home page and delete the related history.",
     "noChannels": "No matching channels.",
     "moreChannels": "Showing the top {{shown}} of {{count}} channels.",
@@ -228,6 +229,69 @@
       "watched": "Picks watched / picked",
       "noTopic": "Source deleted",
       "note": "Views include videos that were not picked. The history cannot tell whether they opened a video from the playlist or the home page. Topics follow each channel's current setting."
+    },
+    "excluded": {
+      "title": "Kinds of excluded content",
+      "description": "Excluded content watched in this period, by label. Add labels under Labels → Manage labels.",
+      "share": "Share of all views",
+      "channels": "Channels"
+    }
+  },
+  "labels": {
+    "name": "Label",
+    "meaning": "Which channels belong here",
+    "meaningSaved": "Saved the description of \"{{name}}\"",
+    "enabledOfTotal": "{{enabled}} / {{count}}",
+    "newName": "New label name",
+    "addTopic": "Add label",
+    "topicAdded": "Added the label \"{{name}}\"",
+    "duplicate": "This label already exists.",
+    "deleteTopic": "Delete the label \"{{name}}\"",
+    "topicInUse": "Channels still use this label, so it cannot be deleted",
+    "saveError": "Could not save: {{message}}",
+    "reviewTitle": "Review labels",
+    "reviewDescription": "The channels your parents watched and their labels. Confirming a label does not change any playlist; switching on \"Whitelist\" does.",
+    "states": {
+      "pending": "To review",
+      "unlabelled": "Unlabelled",
+      "confirmed": "Confirmed"
+    },
+    "hints": {
+      "pending": "Labels suggested by Claude. Tick the right ones and change the wrong ones. Pick one label to confirm everything on screen at once.",
+      "unlabelled": "Nobody has looked at these channels yet. Choose a label, or ask Claude for suggestions.",
+      "confirmed": "Channels you decided on. Later suggestions leave them alone."
+    },
+    "filter": "Show only this label",
+    "allLabels": "All labels",
+    "label": "Label",
+    "choose": "Choose a label",
+    "none": "No label",
+    "confirm": "Confirm this label",
+    "confirmAll": "Confirm the {{count}} on screen",
+    "confirmed": "Confirmed {{count}} channels",
+    "whitelist": "Whitelist",
+    "whitelistHint": "When on, the next update puts this channel's videos in the playlists",
+    "notWhitelisted": "{{name}} · not whitelisted",
+    "meaningEmpty": "No description yet",
+    "manageTitle": "Manage labels",
+    "groupTopics": "Can be recommended",
+    "groupExcluded": "Excluded",
+    "play": "Play \"{{title}}\"",
+    "closePlayer": "Close the video",
+    "fixed": "This built-in label cannot be deleted",
+    "manage": {
+      "topics": {
+        "title": "Labels that can be recommended",
+        "description": "A label is a topic. Once it has an enabled channel, it becomes a playlist on your parents' YouTube. The clearer the description, the better the suggested labels.",
+        "count": "Enabled / channels",
+        "placeholder": "e.g. hiking, camping and small towns in Taiwan"
+      },
+      "excluded_labels": {
+        "title": "Excluded labels",
+        "description": "Only to understand which unwanted content your parents watch. They never become a playlist.",
+        "count": "Channels",
+        "placeholder": "e.g. AI-generated short dramas"
+      }
     }
   }
 }

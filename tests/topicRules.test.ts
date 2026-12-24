@@ -30,7 +30,7 @@ test("live recordings pass only when allowed; live-now and upcoming never do", (
 });
 
 test("filtersBySource gives channels their topic's rules and series the global ones", () => {
-  const topics = [{ slug: "fortune", name: "命理", sort: 1, rules: FORTUNE_RULES }];
+  const topics = [{ slug: "fortune", name: "命理", sort: 1, description: "", rules: FORTUNE_RULES }];
   const sources = [
     channelSource("c1", "UC1", "fortune"),
     channelSource("c2", "UC2", "health"),
@@ -47,7 +47,7 @@ test("the daily run fills a topic that only its own rules allow", async () => {
   const CHANNEL = "UCfortunefortunefortunef";
   const yt = new FakeYouTube();
   const store = new FakeStore();
-  store.topics = [{ slug: "fortune", name: "命理", sort: 1, rules: { ...NO_TOPIC_RULES } }];
+  store.topics = [{ slug: "fortune", name: "命理", sort: 1, description: "", rules: { ...NO_TOPIC_RULES } }];
   store.sources = [channelSource("f", CHANNEL, "fortune")];
   yt.addVideo({ id: "live1", channelId: CHANNEL, publishedAt: "2026-11-01T00:00:00Z", wasLive: true, durationSeconds: 3600, title: "十二生肖運勢" });
   yt.addVideo({ id: "kw1", channelId: CHANNEL, publishedAt: "2026-10-31T00:00:00Z", title: "算命師怎麼看" });

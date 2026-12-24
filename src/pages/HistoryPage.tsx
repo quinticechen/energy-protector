@@ -2,13 +2,15 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { summarizeHistory, summarizePicks } from "@shared/watchHistory.ts";
 import { HistoryChannels } from "@/components/HistoryChannels";
+import { HistoryExcluded } from "@/components/HistoryExcluded";
 import { HistoryImportCard } from "@/components/HistoryImportCard";
 import { HistoryOverview } from "@/components/HistoryOverview";
 import { HistoryPicks } from "@/components/HistoryPicks";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useExcludedLabels } from "@/hooks/useLabels";
 import { useSources, useTopics } from "@/hooks/useSources";
-import { useDailyPicks, useSeriesVideoIds, useWatchHistory } from "@/hooks/useWatchHistory";
+import { useAiMarks, useDailyPicks, useSeriesVideoIds, useWatchHistory } from "@/hooks/useWatchHistory";
 import { FAMILY_TIME_ZONE, formatCalendarDate } from "@/lib/watchHistory";
 
 const RANGES = { "7": 7, "30": 30, "90": 90, all: null } as const;
@@ -18,24 +20,26 @@ const RANGE_KEYS: RangeKey[] = ["7", "30", "90", "all"];
 export function HistoryPage() {
   const { t, i18n } = useTranslation();
   const history = useWatchHistory();
+  const marks = useAiMarks();
   const sources = useSources();
   const seriesVideos = useSeriesVideoIds();
   const picks = useDailyPicks();
   const topics = useTopics();
+  const excluded = useExcludedLabels();
   const [range, setRange] = useState<RangeKey>("30");
 
   const summary = useMemo(() => {
-    if (!history.data || !sources.data || !seriesVideos.data) return null;
+    if (!history.data || !marks.data || !sources.data || !seriesVideos.data) return null;
     return summarizeHistory(
       history.data.entries,
       {
         whitelistChannels: new Set(sources.data.filter((s) => s.kind === "channel" && s.enabled).map((s) => s.youtubeId)),
         whitelistVideos: new Set(seriesVideos.data),
-        aiChannels: new Set(history.data.aiChannels),
+        aiChannels: new Set(marks.data.filter((mark) => mark.isAi).map((mark) => mark.channelId)),
       },
       { days: RANGES[range], timeZone: FAMILY_TIME_ZONE },
     );
-  }, [history.data, sources.data, seriesVideos.data, range]);
+  }, [history.data, marks.data, sources.data, seriesVideos.data, range]);
 
   const pickSummary = useMemo(() => {
     if (!summary?.from || !summary.to || !history.data || !sources.data || !picks.data) return null;
@@ -45,7 +49,7 @@ export function HistoryPage() {
     return summarizePicks(picks.data, history.data.entries, topicByChannel, { from: summary.from, to: summary.to, timeZone: FAMILY_TIME_ZONE });
   }, [summary, history.data, sources.data, picks.data]);
 
-  const error = history.error ?? sources.error ?? seriesVideos.error ?? picks.error ?? topics.error;
+  const error = history.error ?? marks.error ?? sources.error ?? seriesVideos.error ?? picks.error ?? topics.error ?? excluded.error;
   if (error) return <p className="text-destructive">{t("common.loadError", { message: error.message })}</p>;
   if (!history.data || !summary) return <Skeleton className="h-96 w-full" />;
 
@@ -70,6 +74,7 @@ export function HistoryPage() {
           </div>
           <HistoryOverview summary={summary} />
           {pickSummary && topics.data ? <HistoryPicks summary={pickSummary} topics={topics.data} /> : <Skeleton className="h-64 w-full" />}
+          {marks.data && excluded.data && <HistoryExcluded summary={summary} marks={marks.data} labels={excluded.data} />}
           <HistoryChannels summary={summary} sources={sources.data ?? []} />
         </>
       )}
