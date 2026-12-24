@@ -52,7 +52,7 @@ export function HistoryChannelRow({ channel, source }: { channel: ChannelStats; 
 
   return (
     <TableRow className="align-top">
-      <TableCell className="min-w-56">
+      <TableCell className="min-w-56 max-md:basis-full">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{channel.name}</span>
           <Badge variant="outline" className="gap-1.5 font-normal">
@@ -71,9 +71,15 @@ export function HistoryChannelRow({ channel, source }: { channel: ChannelStats; 
           </p>
         ))}
       </TableCell>
-      <TableCell className="text-right tabular-nums">{channel.count}</TableCell>
-      <TableCell className="whitespace-nowrap">{formatDate(channel.lastWatchedAt, i18n.language)}</TableCell>
-      <TableCell>
+      <TableCell className="tabular-nums md:text-right">
+        <span className="text-muted-foreground md:hidden">{t("history.views")} </span>
+        {channel.count}
+      </TableCell>
+      <TableCell className="whitespace-nowrap">
+        <span className="text-muted-foreground md:hidden">{t("history.lastWatched")} </span>
+        {formatDate(channel.lastWatchedAt, i18n.language)}
+      </TableCell>
+      <TableCell className="max-md:basis-full">
         <div className="flex items-center justify-end gap-1">
           {saving && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label={t("common.saving")} />}
           {!isAi && (
@@ -82,7 +88,7 @@ export function HistoryChannelRow({ channel, source }: { channel: ChannelStats; 
               onChange={chooseTopic}
               disabled={saving}
               placeholder={t("history.addToWhitelist")}
-              className="h-9 w-36"
+              className="h-9 w-full md:w-36"
               aria-label={`${channel.name} · ${t("sources.topicPlaceholder")}`}
             />
           )}

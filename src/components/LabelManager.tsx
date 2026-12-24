@@ -78,7 +78,7 @@ export function LabelManager({ kind, labels, takenNames, usage, fixed = [] }: La
         <CardDescription>{t(`labels.manage.${kind}.description`)}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <Table>
+        <Table stacked>
           <TableHeader>
             <TableRow>
               <TableHead className="w-40">{t("labels.name")}</TableHead>
@@ -93,7 +93,7 @@ export function LabelManager({ kind, labels, takenNames, usage, fixed = [] }: La
               const isFixed = fixed.includes(label.slug);
               return (
                 <TableRow key={label.slug}>
-                  <TableCell>
+                  <TableCell className="max-md:grow max-md:basis-24">
                     <InlineField
                       value={label.name}
                       aria-label={`${label.name} · ${t("labels.name")}`}
@@ -102,12 +102,12 @@ export function LabelManager({ kind, labels, takenNames, usage, fixed = [] }: La
                       onSave={(name, revert) => rename(label, name, revert)}
                     />
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="max-md:order-last max-md:basis-full">
                     <InlineField
+                      multiline
                       value={label.description}
                       placeholder={t("labels.meaningEmpty")}
                       aria-label={`${label.name} · ${t("labels.meaning")}`}
-                      className="h-9"
                       onSave={(description, revert) => save(label, { description }, revert)}
                     />
                   </TableCell>
@@ -128,7 +128,7 @@ export function LabelManager({ kind, labels, takenNames, usage, fixed = [] }: La
           </TableBody>
         </Table>
         <form onSubmit={onSubmit} className="flex flex-wrap items-center gap-2">
-          <Input value={name} onChange={(event) => setName(event.target.value)} placeholder={t("labels.newName")} aria-label={t("labels.newName")} maxLength={MAX_NAME_LENGTH} className="w-36" />
+          <Input value={name} onChange={(event) => setName(event.target.value)} placeholder={t("labels.newName")} aria-label={t("labels.newName")} maxLength={MAX_NAME_LENGTH} className="basis-full sm:w-36 sm:basis-auto" />
           <Input
             value={description}
             onChange={(event) => setDescription(event.target.value)}

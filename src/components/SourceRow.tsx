@@ -40,8 +40,8 @@ export function SourceRow({ source }: { source: Source }) {
           <div className="h-10 w-10 rounded-full bg-muted" />
         )}
       </TableCell>
-      <TableCell>
-        <div className="flex items-center gap-2">
+      <TableCell className="max-md:grow max-md:basis-[calc(100%-5rem)]">
+        <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
           <span className="font-medium text-foreground">{source.title}</span>
           <Badge variant={isChannel ? "outline" : "secondary"} className="font-normal">
             {isChannel ? t("sources.kindChannel") : t("sources.kindPlaylist")}
@@ -58,7 +58,7 @@ export function SourceRow({ source }: { source: Source }) {
           )}
         </div>
       </TableCell>
-      <TableCell className="w-48">
+      <TableCell className="w-48 max-md:grow max-md:basis-24">
         {isChannel ? (
           <TopicSelect
             value={source.topicSlug}

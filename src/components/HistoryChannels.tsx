@@ -41,7 +41,7 @@ export function HistoryChannels({ summary, sources }: { summary: WatchSummary; s
         {matching.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("history.noChannels")}</p>
         ) : (
-          <Table>
+          <Table stacked>
             <TableHeader>
               <TableRow>
                 <TableHead>{t("history.channel")}</TableHead>

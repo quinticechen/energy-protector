@@ -11,9 +11,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 import { AiLabelError, useApplyProposal, useProposeLabels, useRunAiLabels } from "@/hooks/useAiLabels";
 
 interface AiLabelDialogProps {
@@ -60,26 +59,51 @@ export function AiLabelDialog({ scope, count, onClose }: AiLabelDialogProps) {
       {text}
     </p>
   );
-  const row = (name: string, detail: string, badge: string) => (
-    <li key={name} className="flex items-start gap-3 px-3 py-2 text-sm">
-      <div className="flex-1 space-y-0.5">
-        <p className="flex items-center gap-2 font-medium">
-          {name}
-          <Badge variant="outline" className="font-normal">
-            {badge}
-          </Badge>
-        </p>
-        {detail && <p className="text-muted-foreground">{detail}</p>}
-      </div>
-      <Switch checked={!declined.has(name)} onCheckedChange={() => toggle(name)} aria-label={name} />
-    </li>
-  );
+  /** One kind of change. The state is written out, because a bare switch does not say what it does. */
+  const section = (kind: "add" | "remove", rows: { name: string; detail?: string; examples?: string[]; excluded: boolean }[]) =>
+    rows.length > 0 && (
+      <fieldset className="space-y-2">
+        <legend className="font-medium">{t(`aiLabels.${kind}Title`)}</legend>
+        <p className="text-sm text-muted-foreground">{t(`aiLabels.${kind}Hint`)}</p>
+        <ul className="divide-y rounded-md border">
+          {rows.map(({ name, detail, examples, excluded }) => {
+            const chosen = !declined.has(name);
+            return (
+              <li key={name}>
+                <label className="flex cursor-pointer items-start gap-3 p-3 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={chosen}
+                    onChange={() => toggle(name)}
+                    className={cn("mt-0.5 h-5 w-5 shrink-0", kind === "add" ? "accent-primary" : "accent-destructive")}
+                  />
+                  <span className="min-w-0 flex-1 space-y-1">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="font-medium">{name}</span>
+                      <span className={cn("shrink-0 text-xs", !chosen ? "text-muted-foreground" : kind === "add" ? "text-primary" : "text-destructive")}>
+                        {t(`aiLabels.state.${kind}.${chosen ? "on" : "off"}`)}
+                      </span>
+                    </span>
+                    {excluded && <span className="block text-xs text-muted-foreground">{t("aiLabels.excluded")}</span>}
+                    {detail && <span className="block text-muted-foreground">{detail}</span>}
+                    {examples && examples.length > 0 && <span className="block text-xs text-muted-foreground">{t("aiLabels.examples", { names: examples.join("、") })}</span>}
+                  </span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </fieldset>
+    );
 
   const hasChanges = proposal && proposal.add.length + proposal.remove.length > 0;
+  const chosenIn = (labels: { name: string }[] = []) => labels.filter((label) => !declined.has(label.name)).length;
+  const adding = chosenIn(proposal?.add);
+  const removing = chosenIn(proposal?.remove);
 
   return (
     <AlertDialog open onOpenChange={(open) => !open && close()}>
-      <AlertDialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+      <AlertDialogContent className="flex max-w-2xl flex-col overflow-hidden">
         <AlertDialogHeader>
           <AlertDialogTitle>{t("aiLabels.title")}</AlertDialogTitle>
           <AlertDialogDescription>
@@ -89,16 +113,11 @@ export function AiLabelDialog({ scope, count, onClose }: AiLabelDialogProps) {
 
         {propose.isPending && working(t("aiLabels.proposing"))}
         {!labelling && hasChanges && (
-          <ul className="divide-y rounded-md border">
-            {proposal.add.map((label) =>
-              row(
-                label.name,
-                `${label.description}${label.examples.length > 0 ? ` ${t("aiLabels.examples", { names: label.examples.join("、") })}` : ""}`,
-                t(label.excluded ? "aiLabels.addExcluded" : "aiLabels.add"),
-              ),
-            )}
-            {proposal.remove.map((label) => row(label.name, t("aiLabels.removeReason"), t("aiLabels.remove")))}
-          </ul>
+          // Only the list scrolls, so the buttons stay in reach.
+          <div className="-mx-1 min-h-0 flex-1 space-y-5 overflow-y-auto px-1">
+            {section("add", proposal.add.map(({ name, description, examples, excluded }) => ({ name, detail: description, examples, excluded })))}
+            {section("remove", proposal.remove)}
+          </div>
         )}
         {run.isPending && working(progress ? t("aiLabels.progress", { tried: progress.tried, count: progress.tried + progress.remaining }) : t("aiLabels.starting"))}
         {run.isSuccess && <p className="text-sm">{t("aiLabels.done", { saved: run.data.saved, unsure: run.data.tried - run.data.saved })}</p>}
@@ -125,7 +144,7 @@ export function AiLabelDialog({ scope, count, onClose }: AiLabelDialogProps) {
           )}
           {!labelling && proposal && (
             <Button disabled={busy} onClick={() => accept(proposal)}>
-              {t("aiLabels.apply")}
+              {adding + removing > 0 ? t("aiLabels.apply", { adding, removing }) : t("aiLabels.applyNone")}
             </Button>
           )}
           {run.isError && <Button onClick={() => run.mutate()}>{t("aiLabels.retry")}</Button>}

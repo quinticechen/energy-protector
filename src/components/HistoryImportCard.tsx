@@ -45,7 +45,7 @@ export function HistoryImportCard({ history }: { history: StoredHistory }) {
 
   return (
     <Card>
-      <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
+      <CardHeader className="justify-between gap-3 space-y-0 sm:flex-row sm:items-start sm:gap-4">
         <div className="space-y-1.5">
           <CardTitle>{t("history.title")}</CardTitle>
           <CardDescription>

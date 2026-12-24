@@ -62,8 +62,8 @@ export function SourcesPage() {
           {sources.isError && <p className="text-sm text-destructive">{t("common.loadError", { message: sources.error.message })}</p>}
           {sources.isSuccess && shown.length === 0 && <p className="text-sm text-muted-foreground">{t("sources.empty")}</p>}
           {shown.length > 0 && (
-            <div className="overflow-x-auto">
-              <Table>
+            <div>
+              <Table stacked>
                 <TableBody>
                   {shown.map((source) => (
                     <SourceRow key={source.id} source={source} />

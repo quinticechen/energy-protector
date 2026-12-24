@@ -72,7 +72,7 @@
   },
   "filters": {
     "title": "篩選規則",
-    "description": "符合任一條規則的影片不會進入播放清單。改完先看右邊預覽，再儲存。",
+    "description": "符合任一條規則的影片不會進入播放清單。改完先看預覽，再儲存。",
     "minDuration": "最短片長",
     "minDurationHint": "{{minutes}} 分鐘以下（含）的影片一律不收，用來排除 Shorts。",
     "minutes": "分鐘",
@@ -412,14 +412,10 @@
     "propose": "先提議適合的標籤",
     "useExisting": "直接用現有標籤",
     "proposing": "正在看這些頻道適合哪些標籤，大約需要一分鐘…",
-    "reviewDescription": "打開的項目會套用。名稱和說明之後都能在「管理標籤」修改。",
+    "reviewDescription": "AI 看過這位觀看者的頻道後的建議。取消勾選就不會套用，之後也能在「管理標籤」修改。",
     "noChanges": "現有的標籤已經很適合，不用增加或刪除。",
-    "add": "新增",
-    "addExcluded": "新增・不推薦",
-    "remove": "刪除",
-    "removeReason": "和這位觀看者的內容不合，也沒有頻道使用。",
     "examples": "例如：{{names}}",
-    "apply": "套用並開始上標籤",
+    "apply": "新增 {{adding}} 個、刪除 {{removing}} 個，開始上標籤",
     "starting": "正在上標籤…",
     "labelDescription": "結果只是建議，不會更動播放清單。請先不要關閉這個視窗。",
     "progress": "正在上標籤：{{tried}}／{{count}}",
@@ -434,6 +430,22 @@
       "busy": "AI 現在太忙，請過幾分鐘再試。",
       "unauthorized": "你沒有管理這位觀看者的權限，請重新登入。",
       "generic": "發生錯誤：{{message}}"
-    }
+    },
+    "addTitle": "建議新增的標籤",
+    "addHint": "勾選的會加進標籤清單。",
+    "removeTitle": "建議刪除的舊標籤",
+    "removeHint": "這些和觀看者的內容不合，也沒有頻道在用。勾選的會刪除，不勾就保留。",
+    "state": {
+      "add": {
+        "on": "會新增",
+        "off": "不新增"
+      },
+      "remove": {
+        "on": "會刪除",
+        "off": "保留"
+      }
+    },
+    "excluded": "不推薦類：只用來分析，不會進播放清單",
+    "applyNone": "不改標籤，直接開始"
   }
 }

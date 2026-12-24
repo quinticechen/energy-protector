@@ -13,7 +13,7 @@ export function VideoSamples({ samples }: { samples: VideoSample[] }) {
 
   return (
     <div className="mt-2 space-y-2">
-      <div className="grid max-w-2xl grid-cols-4 gap-2">
+      <div className="grid max-w-2xl grid-cols-2 sm:grid-cols-4 gap-2">
         {samples.map(({ videoId, title }) => (
           <button
             key={videoId}
