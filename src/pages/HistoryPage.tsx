@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { summarizeHistory, summarizePicks } from "@shared/watchHistory.ts";
+import { AiLabelCard } from "@/components/AiLabelCard";
 import { HistoryChannels } from "@/components/HistoryChannels";
 import { HistoryExcluded } from "@/components/HistoryExcluded";
 import { HistoryImportCard } from "@/components/HistoryImportCard";
@@ -8,6 +9,7 @@ import { HistoryOverview } from "@/components/HistoryOverview";
 import { HistoryPicks } from "@/components/HistoryPicks";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useChannelsToLabel } from "@/hooks/useAiLabels";
 import { useExcludedLabels } from "@/hooks/useLabels";
 import { useSources, useTopics } from "@/hooks/useSources";
 import { useAiMarks, useDailyPicks, useSeriesVideoIds, useWatchHistory } from "@/hooks/useWatchHistory";
@@ -26,6 +28,7 @@ export function HistoryPage() {
   const picks = useDailyPicks();
   const topics = useTopics();
   const excluded = useExcludedLabels();
+  const toLabel = useChannelsToLabel("history", sources.data, history.data?.entries);
   const [range, setRange] = useState<RangeKey>("30");
 
   const summary = useMemo(() => {
@@ -58,6 +61,7 @@ export function HistoryPage() {
   return (
     <div className="space-y-6">
       <HistoryImportCard history={history.data} />
+      {toLabel && <AiLabelCard scope="history" count={toLabel.length} />}
       {summary.from && summary.to && (
         <>
           <div className="flex flex-wrap items-center gap-3">

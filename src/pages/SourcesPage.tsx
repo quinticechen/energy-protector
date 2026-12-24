@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { WatchEntry } from "@shared/watchHistory.ts";
+import { AiLabelCard } from "@/components/AiLabelCard";
 import { AddSourceForm } from "@/components/AddSourceForm";
 import { SourceRow } from "@/components/SourceRow";
 import { SubscriptionSyncStatus } from "@/components/SubscriptionSyncStatus";
@@ -7,7 +9,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useChannelsToLabel } from "@/hooks/useAiLabels";
 import { useSources } from "@/hooks/useSources";
+
+/** This page labels subscriptions, watched or not. */
+const NO_HISTORY: WatchEntry[] = [];
 
 type SourceTab = "all" | "enabled" | "disabled";
 
@@ -15,6 +21,8 @@ export function SourcesPage() {
   const { t } = useTranslation();
   const sources = useSources();
   const [tab, setTab] = useState<SourceTab>("all");
+
+  const toLabel = useChannelsToLabel("sources", sources.data, NO_HISTORY);
 
   const all = sources.data ?? [];
   const enabled = all.filter((source) => source.enabled);
@@ -31,6 +39,8 @@ export function SourcesPage() {
           <AddSourceForm />
         </CardContent>
       </Card>
+
+      {toLabel && <AiLabelCard scope="sources" count={toLabel.length} />}
 
       <Card>
         <CardHeader className="space-y-3">

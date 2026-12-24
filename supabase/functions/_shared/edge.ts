@@ -107,8 +107,13 @@ export function viewerIdOf(body: unknown): string | null {
   return typeof id === "string" && UUID.test(id) ? id : null;
 }
 
-/** The signed-in user's role for this viewer, or null. */
-export async function managerRoleOf(req: Request, env: EdgeEnv, directory: ViewerDirectory, viewerId: string): Promise<ManagerRole | null> {
+interface SignedInManager {
+  email: string;
+  role: ManagerRole;
+}
+
+/** The signed-in user, if they manage this viewer. */
+async function managerOf(req: Request, env: EdgeEnv, directory: ViewerDirectory, viewerId: string): Promise<SignedInManager | null> {
   const authorization = req.headers.get("authorization");
   if (!authorization?.startsWith("Bearer ")) return null;
   const response = await fetch(`${env.supabaseUrl}/auth/v1/user`, {
@@ -116,7 +121,16 @@ export async function managerRoleOf(req: Request, env: EdgeEnv, directory: Viewe
   });
   if (!response.ok) return null;
   const user = (await response.json()) as { email?: string };
-  return user.email ? directory.managerRole(viewerId, user.email) : null;
+  const role = user.email ? await directory.managerRole(viewerId, user.email) : null;
+  return user.email && role ? { email: user.email.toLowerCase(), role } : null;
+}
+
+export async function managerRoleOf(req: Request, env: EdgeEnv, directory: ViewerDirectory, viewerId: string): Promise<ManagerRole | null> {
+  return (await managerOf(req, env, directory, viewerId))?.role ?? null;
+}
+
+export async function managerEmailOf(req: Request, env: EdgeEnv, directory: ViewerDirectory, viewerId: string): Promise<string | null> {
+  return (await managerOf(req, env, directory, viewerId))?.email ?? null;
 }
 
 export async function isManagerRequest(req: Request, env: EdgeEnv, directory: ViewerDirectory, viewerId: string): Promise<boolean> {

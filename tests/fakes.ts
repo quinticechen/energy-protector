@@ -131,6 +131,11 @@ export class FakeYouTube implements YouTubeApi {
     return ids.flatMap((id) => this.channels.get(id) ?? []);
   }
 
+  async listRecentTitles(channelId: string, count: number): Promise<string[]> {
+    this.quota += QUOTA_COST.read;
+    return [`${channelId} video`].slice(0, count);
+  }
+
   async getPlaylist(id: string): Promise<PlaylistDetails | null> {
     this.quota += QUOTA_COST.read;
     const playlist = this.playlists.get(id);

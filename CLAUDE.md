@@ -14,7 +14,7 @@ admin edits the whitelist and filters in a web UI.
 - `supabase/functions/_shared/` — all domain logic, plain TypeScript with explicit `.ts`
   imports and no dependencies, so it runs in Deno (Edge Functions), Node (CLI, tests)
   and the browser (filter preview). Keep it dependency-free.
-- `supabase/functions/daily-sync`, `add-source`, `youtube-link` — Edge Functions (Deno).
+- `supabase/functions/daily-sync`, `add-source`, `youtube-link`, `ai-labels` — Edge Functions (Deno).
 - `supabase/migrations/` — schema and RLS. Access = row in `viewer_managers`; `admins` may create viewers.
 - Everything belongs to a **viewer** (tenant); managers and viewers are many-to-many. Every query, RPC and
   React Query key needs the viewer: use `useViewerId()` in the UI and `createRestStore({ viewerId })` elsewhere.
@@ -32,6 +32,8 @@ admin edits the whitelist and filters in a web UI.
   properties, use `import type` for types.
 
 ## Labelling channels (when the user asks for it)
+
+In the app, `ai-labels` proposes labels per viewer and labels channels (`_shared/aiLabels.ts`). From here:
 
 1. `npm run ep unlabelled <file>`: writes the labels with their descriptions, the user's past
    decisions (`examples`), suggestions they changed (`corrections`), earlier suggestions nobody

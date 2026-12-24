@@ -60,6 +60,11 @@ managers (emails) >──< viewers ──< every other table, through viewer_id
   One per viewer; valid for 7 days and used up by linking. Only the token's SHA-256 is stored
   (`create_youtube_invite()`, `get_youtube_invite()`). No direct access for anyone signed in.
 
+### `ai_usage`
+- One row per request of the in-app AI labelling: who, which step (`propose` labels or `label` channels), model,
+  tokens and `channels`. The sum of `channels` per viewer and month is limited (`AI_MONTHLY_CHANNELS`, 3,000).
+  `reserve_ai_usage()` books it before the model is called. Managers can read it.
+
 ### `viewer_managers`
 - `viewer_id` + `email` (lower case), `role`: `manager` sees and edits the viewer's data; `owner` can also
   rename or delete the viewer and choose managers. A trigger keeps at least one owner.

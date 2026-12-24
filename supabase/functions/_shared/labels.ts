@@ -58,7 +58,7 @@ function labelOf(source: Source | undefined, mark: AiMark | undefined): Pick<Lab
   return { label: null, state: mark ? "confirmed" : "unlabelled" };
 }
 
-/** Every watched channel with its label, most watched first. `entries` must be newest first. */
+/** Every watched or subscribed channel with its label, most watched first. `entries` must be newest first. */
 export function labelChannels(entries: WatchEntry[], sources: Source[], marks: AiMark[]): LabelledChannel[] {
   const sourceById = new Map(sources.filter((source) => source.kind === "channel").map((source) => [source.youtubeId, source]));
   const markById = new Map(marks.map((mark) => [mark.channelId, mark]));
@@ -87,9 +87,8 @@ export function labelChannels(entries: WatchEntry[], sources: Source[], marks: A
       channel.samples.push({ videoId: entry.videoId, title });
     }
   }
-  // A suggestion stays reviewable after the history is cleared.
   for (const source of sourceById.values()) {
-    if (source.needsReview && !channels.has(source.youtubeId)) add(source.youtubeId, source.title);
+    if (!channels.has(source.youtubeId)) add(source.youtubeId, source.title);
   }
   return [...channels.values()].sort((a, b) => b.count - a.count);
 }
@@ -127,7 +126,7 @@ export function planSuggestions(suggestions: LabelSuggestion[], channels: Labell
     const { channelId, label, confidence, reason, replaces } = suggestion;
     const channel = byId.get(channelId);
     const problem = !channel
-      ? "not in the watch history"
+      ? "neither watched nor subscribed"
       : seen.has(channelId)
         ? "suggested twice"
         : !knownLabels.has(label)
