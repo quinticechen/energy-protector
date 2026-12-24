@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Bot, ExternalLink, Loader2 } from "lucide-react";
+import { Ban, ExternalLink, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import type { Source } from "@shared/types.ts";
 import type { ChannelStats } from "@shared/watchHistory.ts";
@@ -88,7 +88,7 @@ export function HistoryChannelRow({ channel, source }: { channel: ChannelStats; 
           )}
           {!isWhitelisted && (
             <IconButton
-              icon={Bot}
+              icon={Ban}
               label={isAi ? t("history.unmarkAi") : t("history.markAi")}
               aria-pressed={isAi}
               variant={isAi ? "secondary" : "ghost"}

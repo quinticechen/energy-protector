@@ -2,30 +2,40 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import type { Source, Topic } from "@shared/types.ts";
 import { IconButton } from "@/components/IconButton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useAddTopic, useDeleteTopic, useDescribeTopic } from "@/hooks/useLabels";
+import { useAddLabel, useDeleteLabel, useDescribeLabel, type EditableLabel, type LabelKind } from "@/hooks/useLabels";
 
-export function TopicManager({ topics, sources }: { topics: Topic[]; sources: Source[] }) {
+interface LabelManagerProps {
+  kind: LabelKind;
+  labels: EditableLabel[];
+  /** Names already taken by either kind of label. */
+  takenNames: string[];
+  /** Number of channels per label slug, with the whitelisted ones for topics. */
+  usage: Map<string, { channels: number; enabled: number }>;
+  /** Slugs that can never be deleted. */
+  fixed?: string[];
+}
+
+export function LabelManager({ kind, labels, takenNames, usage, fixed = [] }: LabelManagerProps) {
   const { t } = useTranslation();
-  const addTopic = useAddTopic();
-  const describeTopic = useDescribeTopic();
-  const deleteTopic = useDeleteTopic();
+  const addLabel = useAddLabel(kind);
+  const describeLabel = useDescribeLabel(kind);
+  const deleteLabel = useDeleteLabel(kind);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const onError = (error: Error) => toast.error(t("labels.saveError", { message: error.message }));
 
   const trimmed = name.trim();
-  const duplicate = topics.some((topic) => topic.name === trimmed);
+  const duplicate = takenNames.includes(trimmed);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (!trimmed || duplicate) return;
-    addTopic.mutate(
-      { name: trimmed, description: description.trim(), topics },
+    addLabel.mutate(
+      { name: trimmed, description: description.trim(), labels },
       {
         onSuccess: () => {
           setName("");
@@ -40,8 +50,8 @@ export function TopicManager({ topics, sources }: { topics: Topic[]; sources: So
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("labels.topicsTitle")}</CardTitle>
-        <CardDescription>{t("labels.topicsDescription")}</CardDescription>
+        <CardTitle>{t(`labels.manage.${kind}.title`)}</CardTitle>
+        <CardDescription>{t(`labels.manage.${kind}.description`)}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <Table>
@@ -49,42 +59,43 @@ export function TopicManager({ topics, sources }: { topics: Topic[]; sources: So
             <TableRow>
               <TableHead className="w-32">{t("labels.name")}</TableHead>
               <TableHead>{t("labels.meaning")}</TableHead>
-              <TableHead className="w-28 text-right">{t("labels.channelCount")}</TableHead>
+              <TableHead className="w-28 text-right">{t(`labels.manage.${kind}.count`)}</TableHead>
               <TableHead className="w-12" />
             </TableRow>
           </TableHeader>
           <TableBody>
-            {topics.map((topic) => {
-              const using = sources.filter((source) => source.topicSlug === topic.slug);
+            {labels.map((label) => {
+              const { channels, enabled } = usage.get(label.slug) ?? { channels: 0, enabled: 0 };
+              const isFixed = fixed.includes(label.slug);
               return (
-                <TableRow key={topic.slug}>
-                  <TableCell className="font-medium">{topic.name}</TableCell>
+                <TableRow key={label.slug}>
+                  <TableCell className="font-medium">{label.name}</TableCell>
                   <TableCell>
                     <Input
-                      key={topic.description}
-                      defaultValue={topic.description}
+                      key={label.description}
+                      defaultValue={label.description}
                       placeholder={t("labels.meaningEmpty")}
-                      aria-label={`${topic.name} · ${t("labels.meaning")}`}
+                      aria-label={`${label.name} · ${t("labels.meaning")}`}
                       className="h-9"
                       onKeyDown={(event) => {
                         if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur();
                       }}
                       onBlur={(event) => {
                         const value = event.target.value.trim();
-                        if (value === topic.description) return;
-                        describeTopic.mutate({ slug: topic.slug, description: value }, { onSuccess: () => toast.success(t("labels.meaningSaved", { name: topic.name })), onError });
+                        if (value === label.description) return;
+                        describeLabel.mutate({ slug: label.slug, description: value }, { onSuccess: () => toast.success(t("labels.meaningSaved", { name: label.name })), onError });
                       }}
                     />
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {t("labels.enabledOfTotal", { enabled: using.filter((source) => source.enabled).length, count: using.length })}
+                    {kind === "topics" ? t("labels.enabledOfTotal", { enabled, count: channels }) : channels}
                   </TableCell>
                   <TableCell>
                     <IconButton
                       icon={Trash2}
-                      label={using.length > 0 ? t("labels.topicInUse") : t("labels.deleteTopic", { name: topic.name })}
-                      disabled={using.length > 0 || deleteTopic.isPending}
-                      onClick={() => deleteTopic.mutate(topic.slug, { onSuccess: () => toast.success(t("sources.deleted")), onError })}
+                      label={isFixed ? t("labels.fixed") : channels > 0 ? t("labels.topicInUse") : t("labels.deleteTopic", { name: label.name })}
+                      disabled={isFixed || channels > 0 || deleteLabel.isPending}
+                      onClick={() => deleteLabel.mutate(label.slug, { onSuccess: () => toast.success(t("sources.deleted")), onError })}
                     />
                   </TableCell>
                 </TableRow>
@@ -97,11 +108,11 @@ export function TopicManager({ topics, sources }: { topics: Topic[]; sources: So
           <Input
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            placeholder={t("labels.meaningPlaceholder")}
+            placeholder={t(`labels.manage.${kind}.placeholder`)}
             aria-label={t("labels.meaning")}
             className="min-w-48 flex-1"
           />
-          <IconButton type="submit" icon={Plus} label={t("labels.addTopic")} variant="default" disabled={!trimmed || duplicate} loading={addTopic.isPending} />
+          <IconButton type="submit" icon={Plus} label={t("labels.addTopic")} variant="default" disabled={!trimmed || duplicate} loading={addLabel.isPending} />
         </form>
         {duplicate && <p className="text-sm text-destructive">{t("labels.duplicate")}</p>}
       </CardContent>

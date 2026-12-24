@@ -1,6 +1,5 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AI_LABEL, type LabelledChannel } from "@shared/labels.ts";
-import type { Topic } from "@shared/types.ts";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ExcludedLabel, LabelledChannel } from "@shared/labels.ts";
 import { supabase } from "@/lib/supabase";
 
 function useRefresh(keys: string[]) {
@@ -8,17 +7,18 @@ function useRefresh(keys: string[]) {
   return () => Promise.all(keys.map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
 }
 
-/** Saves an admin's decision on one channel; a null label means "no label". */
+/** An admin's choice for one channel; null means "no label". */
+export type LabelChoice = { kind: LabelKind; slug: string } | null;
+
 export function useSetLabel() {
   const refresh = useRefresh(["sources", "ai-channels"]);
   return useMutation({
-    mutationFn: async ({ channel, label }: { channel: LabelledChannel; label: string | null }) => {
-      const isAi = label === AI_LABEL;
+    mutationFn: async ({ channel, choice }: { channel: LabelledChannel; choice: LabelChoice }) => {
       const { error } = await supabase.rpc("set_channel_label", {
         p_channel_id: channel.channelId,
         p_title: channel.name,
-        p_topic_slug: isAi ? null : label,
-        p_is_ai: isAi,
+        p_topic_slug: choice?.kind === "topics" ? choice.slug : null,
+        p_excluded_slug: choice?.kind === "excluded_labels" ? choice.slug : null,
       });
       if (error) throw error;
     },
@@ -43,16 +43,38 @@ export function useConfirmLabels() {
   });
 }
 
-export function useAddTopic() {
-  const refresh = useRefresh(["topics"]);
+/** Topics become playlists; excluded labels only describe what must not be recommended. */
+export type LabelKind = "topics" | "excluded_labels";
+
+export interface EditableLabel {
+  slug: string;
+  name: string;
+  description: string;
+  sort: number;
+}
+
+export function useExcludedLabels() {
+  return useQuery({
+    queryKey: ["excluded_labels"],
+    staleTime: Infinity,
+    queryFn: async (): Promise<ExcludedLabel[]> => {
+      const { data, error } = await supabase.from("excluded_labels").select("*").order("sort");
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useAddLabel(kind: LabelKind) {
+  const refresh = useRefresh([kind]);
   return useMutation({
-    mutationFn: async ({ name, description, topics }: { name: string; description: string; topics: Topic[] }) => {
-      const { error } = await supabase.from("topics").insert({
+    mutationFn: async ({ name, description, labels }: { name: string; description: string; labels: EditableLabel[] }) => {
+      const { error } = await supabase.from(kind).insert({
         // The slug is only an internal key; Chinese names have no natural one.
-        slug: `t-${crypto.randomUUID().slice(0, 8)}`,
+        slug: `${kind === "topics" ? "t" : "x"}-${crypto.randomUUID().slice(0, 8)}`,
         name,
         description,
-        sort: Math.max(0, ...topics.map((topic) => topic.sort)) + 1,
+        sort: Math.max(0, ...labels.map((label) => label.sort)) + 1,
       });
       if (error) throw error;
     },
@@ -60,23 +82,23 @@ export function useAddTopic() {
   });
 }
 
-export function useDescribeTopic() {
-  const refresh = useRefresh(["topics"]);
+export function useDescribeLabel(kind: LabelKind) {
+  const refresh = useRefresh([kind]);
   return useMutation({
     mutationFn: async ({ slug, description }: { slug: string; description: string }) => {
-      const { error } = await supabase.from("topics").update({ description }).eq("slug", slug);
+      const { error } = await supabase.from(kind).update({ description }).eq("slug", slug);
       if (error) throw error;
     },
     onSuccess: refresh,
   });
 }
 
-/** Deletes an unused topic; the database refuses if a channel still has it. */
-export function useDeleteTopic() {
-  const refresh = useRefresh(["topics"]);
+/** Deletes an unused label; the database refuses if a channel still has it. */
+export function useDeleteLabel(kind: LabelKind) {
+  const refresh = useRefresh([kind]);
   return useMutation({
     mutationFn: async (slug: string) => {
-      const { error } = await supabase.from("topics").delete().eq("slug", slug);
+      const { error } = await supabase.from(kind).delete().eq("slug", slug);
       if (error) throw error;
     },
     onSuccess: refresh,

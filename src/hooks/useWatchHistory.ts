@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AiMark } from "@shared/labels.ts";
+import { AI_LABEL, type AiMark } from "@shared/labels.ts";
 import { parseTakeout, type DailyPick, type TakeoutError, type WatchEntry } from "@shared/watchHistory.ts";
 import { supabase } from "@/lib/supabase";
 
@@ -97,7 +97,7 @@ export function useAiMarks() {
     refetchOnWindowFocus: true,
     queryFn: async (): Promise<AiMark[]> => {
       const rows = await fetchAll((from, to) => supabase.from("ai_channels").select("*").order("channel_id").range(from, to));
-      return rows.map((row) => ({ channelId: row.channel_id, isAi: row.is_ai, needsReview: row.needs_review }));
+      return rows.map((row) => ({ channelId: row.channel_id, isAi: row.is_ai, label: row.label_slug, needsReview: row.needs_review }));
     },
   });
 }
@@ -107,7 +107,10 @@ export function useMarkAiChannel() {
   return useMutation({
     mutationFn: async ({ channelId, ai }: { channelId: string; ai: boolean }) => {
       // Unmarking keeps the row as "not AI", so the channel is not suggested as AI again.
-      const { error } = await supabase.from("ai_channels").upsert({ channel_id: channelId, is_ai: ai, needs_review: false });
+      // It also drops a narrower label, which could not be deleted while a row points to it.
+      const { error } = await supabase
+        .from("ai_channels")
+        .upsert({ channel_id: channelId, is_ai: ai, needs_review: false, ...(ai ? {} : { label_slug: AI_LABEL }) });
       if (error) throw error;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: AI_KEY }),

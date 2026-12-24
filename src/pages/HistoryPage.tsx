@@ -2,11 +2,13 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { summarizeHistory, summarizePicks } from "@shared/watchHistory.ts";
 import { HistoryChannels } from "@/components/HistoryChannels";
+import { HistoryExcluded } from "@/components/HistoryExcluded";
 import { HistoryImportCard } from "@/components/HistoryImportCard";
 import { HistoryOverview } from "@/components/HistoryOverview";
 import { HistoryPicks } from "@/components/HistoryPicks";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useExcludedLabels } from "@/hooks/useLabels";
 import { useSources, useTopics } from "@/hooks/useSources";
 import { useAiMarks, useDailyPicks, useSeriesVideoIds, useWatchHistory } from "@/hooks/useWatchHistory";
 import { FAMILY_TIME_ZONE, formatCalendarDate } from "@/lib/watchHistory";
@@ -23,6 +25,7 @@ export function HistoryPage() {
   const seriesVideos = useSeriesVideoIds();
   const picks = useDailyPicks();
   const topics = useTopics();
+  const excluded = useExcludedLabels();
   const [range, setRange] = useState<RangeKey>("30");
 
   const summary = useMemo(() => {
@@ -46,7 +49,7 @@ export function HistoryPage() {
     return summarizePicks(picks.data, history.data.entries, topicByChannel, { from: summary.from, to: summary.to, timeZone: FAMILY_TIME_ZONE });
   }, [summary, history.data, sources.data, picks.data]);
 
-  const error = history.error ?? marks.error ?? sources.error ?? seriesVideos.error ?? picks.error ?? topics.error;
+  const error = history.error ?? marks.error ?? sources.error ?? seriesVideos.error ?? picks.error ?? topics.error ?? excluded.error;
   if (error) return <p className="text-destructive">{t("common.loadError", { message: error.message })}</p>;
   if (!history.data || !summary) return <Skeleton className="h-96 w-full" />;
 
@@ -71,6 +74,7 @@ export function HistoryPage() {
           </div>
           <HistoryOverview summary={summary} />
           {pickSummary && topics.data ? <HistoryPicks summary={pickSummary} topics={topics.data} /> : <Skeleton className="h-64 w-full" />}
+          {marks.data && excluded.data && <HistoryExcluded summary={summary} marks={marks.data} labels={excluded.data} />}
           <HistoryChannels summary={summary} sources={sources.data ?? []} />
         </>
       )}

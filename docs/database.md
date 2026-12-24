@@ -18,7 +18,8 @@ This repository is public: never add row contents, viewing figures, emails or ke
 | `daily_picks` | A video put in 今日精選 on a date | `daily-sync` |
 | `sync_runs` | One run of the job | `daily-sync` |
 | `watch_history` | A video the parents opened | 觀看分析 (Takeout import) |
-| `ai_channels` | A decision or suggestion: is this channel AI content? | 觀看分析, 標籤, `ep suggest-labels` |
+| `excluded_labels` | A kind of content that must not be recommended | Migrations; 標籤 |
+| `ai_channels` | A decision or suggestion: is this channel excluded, and as what? | 觀看分析, 標籤, `ep suggest-labels` |
 
 ```
 topics ──< sources ──< videos          daily-sync ──► managed_playlists, daily_picks, sync_runs
@@ -88,14 +89,20 @@ topics ──< sources ──< videos          daily-sync ──► managed_play
 - Key: `watched_at` + `video_id`, so importing an overlapping export adds only new views.
 - `title`, `channel_id` and `channel_name` (null for removed or private videos), `imported_at`.
 - Includes YouTube Music. Excludes ads and community posts. **There is no watch duration.**
-- Whitelist / AI / other is worked out in the browser from the current `sources` and
+- Whitelist / excluded / other is worked out in the browser from the current `sources` and
   `ai_channels`, so changing the whitelist also changes past figures.
 - Kept until an admin clears it in 觀看分析.
 
+### `excluded_labels`
+- `slug` (key: `ai` or `x-…`), `name`, `description`, `sort`. Kinds of excluded content, for insight only.
+- Apart from `topics` on purpose: the daily job never reads it, so it cannot become a playlist.
+- `ai` (AI 內容) is the default and cannot be deleted; others can when no channel uses them.
+
 ### `ai_channels`
-- `channel_id` (key), `is_ai`, `needs_review`, `created_at`. It only affects the figures in 觀看分析.
-- `is_ai` false records "looked at, not AI", so the channel is not suggested again.
-- A suggestion (`needs_review`) counts as AI in the figures until an admin rejects it.
+- Channels excluded from recommendation. The name is from when AI content was the only kind.
+- `channel_id` (key), `is_ai` (= excluded), `label_slug`, `needs_review`, `created_at`. It only affects the figures in 觀看分析.
+- `is_ai` false records "looked at, not excluded", so the channel is not suggested again.
+- A suggestion (`needs_review`) counts as excluded in the figures until an admin rejects it.
 - An enabled whitelist channel counts as whitelist even if it is marked.
 
 ## Access
@@ -110,7 +117,7 @@ and the CLI use the service role, which bypasses these rules.
 | `sources` | read, update, delete, insert disabled (enabled ones go through `add-source`) |
 | `videos`, `managed_playlists`, `daily_picks`, `sync_runs` | read |
 | `watch_history` | read, insert, delete |
-| `ai_channels` | read, insert, update, delete |
+| `ai_channels`, `excluded_labels` | read, insert, update, delete (labels: unused only) |
 | `admins` | nothing |
 
 `set_channel_label()` saves an admin's label for one channel in `sources` and `ai_channels`

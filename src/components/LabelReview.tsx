@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckCheck } from "lucide-react";
 import { toast } from "sonner";
-import { AI_LABEL, type LabelledChannel, type LabelState } from "@shared/labels.ts";
+import type { ExcludedLabel, LabelledChannel, LabelState } from "@shared/labels.ts";
 import type { Topic } from "@shared/types.ts";
 import { IconButton } from "@/components/IconButton";
 import { LabelRow } from "@/components/LabelRow";
@@ -16,7 +16,7 @@ const STATES: LabelState[] = ["pending", "unlabelled", "confirmed"];
 const ALL = "all";
 const MAX_ROWS = 100;
 
-export function LabelReview({ channels, topics }: { channels: LabelledChannel[]; topics: Topic[] }) {
+export function LabelReview({ channels, topics, excluded }: { channels: LabelledChannel[]; topics: Topic[]; excluded: ExcludedLabel[] }) {
   const { t } = useTranslation();
   const confirm = useConfirmLabels();
   const [state, setState] = useState<LabelState>("pending");
@@ -24,9 +24,7 @@ export function LabelReview({ channels, topics }: { channels: LabelledChannel[];
 
   const inState = channels.filter((channel) => channel.state === state);
   const countOf = (label: string) => inState.filter((channel) => channel.label === label).length;
-  const options = [...topics.map((topic) => ({ value: topic.slug, name: topic.name })), { value: AI_LABEL, name: t("history.categories.ai") }].filter(
-    (option) => countOf(option.value) > 0,
-  );
+  const options = [...topics, ...excluded].map(({ slug, name }) => ({ value: slug, name })).filter((option) => countOf(option.value) > 0);
   // The chosen label can run out of channels while reviewing.
   const label = options.some((option) => option.value === chosenLabel) ? chosenLabel : ALL;
   const matching = label === ALL ? inState : inState.filter((channel) => channel.label === label);
@@ -98,7 +96,7 @@ export function LabelReview({ channels, topics }: { channels: LabelledChannel[];
             </TableHeader>
             <TableBody>
               {shown.map((channel) => (
-                <LabelRow key={channel.channelId} channel={channel} topics={topics} />
+                <LabelRow key={channel.channelId} channel={channel} topics={topics} excluded={excluded} />
               ))}
             </TableBody>
           </Table>
