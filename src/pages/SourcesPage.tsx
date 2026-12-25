@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useChannelsToLabel } from "@/hooks/useAiLabels";
+import { useUnlabelledCount } from "@/hooks/useAiLabels";
 import { useSources } from "@/hooks/useSources";
 
 /** This page labels subscriptions, watched or not. */
@@ -22,7 +22,7 @@ export function SourcesPage() {
   const sources = useSources();
   const [tab, setTab] = useState<SourceTab>("all");
 
-  const toLabel = useChannelsToLabel("sources", sources.data, NO_HISTORY);
+  const unlabelled = useUnlabelledCount("sources", sources.data, NO_HISTORY);
 
   const all = sources.data ?? [];
   const enabled = all.filter((source) => source.enabled);
@@ -40,7 +40,7 @@ export function SourcesPage() {
         </CardContent>
       </Card>
 
-      {toLabel && <AiLabelCard scope="sources" count={toLabel.length} />}
+      {unlabelled !== null && <AiLabelCard scope="sources" count={unlabelled} />}
 
       <Card>
         <CardHeader className="space-y-3">

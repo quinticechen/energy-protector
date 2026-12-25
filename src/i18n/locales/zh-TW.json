@@ -9,7 +9,8 @@
     "runs": "執行紀錄",
     "history": "觀看分析",
     "labels": "標籤",
-    "viewers": "觀看者"
+    "viewers": "觀看者",
+    "aiUsage": "AI 用量"
   },
   "actions": {
     "signIn": "使用 Google 登入",
@@ -450,6 +451,35 @@
       }
     },
     "excluded": "不推薦類：只用來分析，不會進播放清單",
-    "applyNone": "不改標籤，直接開始"
+    "applyNone": "不改標籤，直接開始",
+    "cost": "提議標籤會用 {{propose}} 個額度，上標籤用 {{label}} 個。",
+    "left": "這個月還剩 {{remaining}} 個免費額度。"
+  },
+  "aiUsage": {
+    "title": "AI 用量",
+    "description": "AI 幫「{{name}}」提議和上標籤的使用量。",
+    "remaining": "還可以用",
+    "ofLimit": "／ 每月免費 {{limit}} 個",
+    "used": "已用 {{used}} 個",
+    "resets": "{{date}} 重新計算",
+    "empty": "這個月的免費額度用完了。已經有的標籤和播放清單不受影響，你也可以自己上標籤。",
+    "steps": {
+      "propose": "提議標籤",
+      "label": "替頻道上標籤"
+    },
+    "stepHints": {
+      "propose": "每次 {{count}} 個額度，不管看多少頻道。",
+      "label": "每個頻道 1 個額度，只算還沒有標籤的頻道。"
+    },
+    "historyTitle": "這個月的使用紀錄",
+    "noHistory": "這個月還沒用過 AI。",
+    "when": "時間",
+    "what": "做了什麼",
+    "who": "使用者",
+    "amount": "額度",
+    "unlimited": "沒有上限",
+    "unlimitedHint": "你的帳號不限額度。",
+    "usedTotal": "這位觀看者這個月總共用了 {{used}} 個。",
+    "exemptNote": "不限額度的帳號用的，不會從免費額度扣。"
   }
 }

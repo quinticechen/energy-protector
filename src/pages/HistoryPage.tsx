@@ -9,7 +9,7 @@ import { HistoryOverview } from "@/components/HistoryOverview";
 import { HistoryPicks } from "@/components/HistoryPicks";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useChannelsToLabel } from "@/hooks/useAiLabels";
+import { useUnlabelledCount } from "@/hooks/useAiLabels";
 import { useExcludedLabels } from "@/hooks/useLabels";
 import { useSources, useTopics } from "@/hooks/useSources";
 import { useAiMarks, useDailyPicks, useSeriesVideoIds, useWatchHistory } from "@/hooks/useWatchHistory";
@@ -28,7 +28,7 @@ export function HistoryPage() {
   const picks = useDailyPicks();
   const topics = useTopics();
   const excluded = useExcludedLabels();
-  const toLabel = useChannelsToLabel("history", sources.data, history.data?.entries);
+  const unlabelled = useUnlabelledCount("history", sources.data, history.data?.entries);
   const [range, setRange] = useState<RangeKey>("30");
 
   const summary = useMemo(() => {
@@ -61,7 +61,7 @@ export function HistoryPage() {
   return (
     <div className="space-y-6">
       <HistoryImportCard history={history.data} />
-      {toLabel && <AiLabelCard scope="history" count={toLabel.length} />}
+      {unlabelled !== null && <AiLabelCard scope="history" count={unlabelled} />}
       {summary.from && summary.to && (
         <>
           <div className="flex flex-wrap items-center gap-3">

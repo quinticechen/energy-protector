@@ -133,11 +133,26 @@ insert into results select 'built-in labels', (select count(*) from public.topic
   and (select count(*) from public.filter_settings where viewer_id = :'defaults') = 1;
 select public.delete_viewer(:'me');
 reset role;
-insert into results select 'AI allowance is booked', public.reserve_ai_usage(:'parents', 'boss@example.com', 'label', 'm', 25, 40) is not null;
-insert into results select 'AI allowance is limited', public.reserve_ai_usage(:'parents', 'boss@example.com', 'label', 'm', 25, 40) is null
-  and public.reserve_ai_usage(:'defaults', 'boss@example.com', 'label', 'm', 25, 40) is not null;
-insert into results select 'managers cannot book usage', not has_function_privilege('authenticated', 'public.reserve_ai_usage(uuid,text,text,text,integer,integer)', 'execute')
+update public.viewers set ai_monthly_limit = 40 where id = :'parents';
+insert into public.ai_usage (viewer_id, email, step, model, channels, created_at) values (:'parents', 'boss@example.com', 'label', 'm', 30, public.ai_month_start() - interval '1 second');
+insert into results select 'AI allowance is booked', public.reserve_ai_usage(:'parents', 'boss@example.com', 'label', 'm', 25) is not null;
+insert into results select 'AI allowance is limited', public.reserve_ai_usage(:'parents', 'boss@example.com', 'label', 'm', 25) is null
+  and public.reserve_ai_usage(:'defaults', 'boss@example.com', 'label', 'm', 25) is not null;
+insert into public.ai_unlimited_accounts values ('free@example.com');
+insert into results select 'unlimited account passes the limit', public.reserve_ai_usage(:'parents', 'Free@example.com', 'label', 'm', 500) is not null;
+insert into results select 'it does not free other managers', public.reserve_ai_usage(:'parents', 'boss@example.com', 'label', 'm', 16) is null;
+insert into results select 'nor use up their allowance', public.reserve_ai_usage(:'parents', 'boss@example.com', 'label', 'm', 15) is not null;
+insert into results select 'last month and unlimited use do not count', public.ai_counted_usage(:'parents') = 40;
+insert into results select 'managers cannot exempt themselves', not has_table_privilege('authenticated', 'public.ai_unlimited_accounts', 'insert')
+  and not has_table_privilege('authenticated', 'public.ai_unlimited_accounts', 'select');
+insert into results select 'managers cannot book usage', not has_function_privilege('authenticated', 'public.reserve_ai_usage(uuid,text,text,text,integer)', 'execute')
   and not has_table_privilege('authenticated', 'public.ai_usage', 'insert');
+insert into results select 'managers cannot raise the limit', not has_column_privilege('authenticated', 'public.viewers', 'ai_monthly_limit', 'update');
+set local role authenticated;
+insert into results select 'managers see the allowance', (select not unlimited and monthly_limit = 200 and used = 25 and resets_at > now() from public.get_ai_allowance(:'defaults'));
+set local "request.jwt.claims" to '{"email":"stranger@example.com"}';
+insert into results select 'strangers see no allowance', not exists (select 1 from public.get_ai_allowance(:'defaults'));
+reset role;
 insert into results select 'previews are for functions only', not has_table_privilege('authenticated', 'public.channel_previews', 'select')
   and has_table_privilege('service_role', 'public.channel_previews', 'insert');
 set constraints all immediate;

@@ -78,7 +78,8 @@ Check: `select * from cron.job;` lists `energy-protector-daily-sync`.
 
 1. Create an API key in the [Claude Console](https://platform.claude.com/settings/keys) and set a monthly spend limit there.
 2. Add it as the Edge Function secret `ANTHROPIC_API_KEY`, then `supabase functions deploy ai-labels`.
-3. Optional secrets: `AI_LABEL_MODEL` (default `claude-opus-5-6`) and `AI_MONTHLY_CHANNELS` per viewer (default 3000).
+3. Optional secret: `AI_LABEL_MODEL` (default `claude-opus-5-6`). The free allowance is `viewers.ai_monthly_limit` (default 200 credits a month). To exempt an
+   account: `insert into public.ai_unlimited_accounts (email) values ('someone@example.com');` (lower case; never commit real addresses).
 
 ## 7. On the parents' TV (once)
 

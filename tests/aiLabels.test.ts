@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { channelsToLabel, chunk, labelRequest, proposalRequest, readLabels, readProposal } from "../supabase/functions/_shared/aiLabels.ts";
+import { channelsToLabel, channelsToPropose, chunk, labelRequest, proposalRequest, readLabels, readProposal } from "../supabase/functions/_shared/aiLabels.ts";
 import { loadLabelData, saveSuggestions, type LabelData, type LabelDatabase } from "../supabase/functions/_shared/labelData.ts";
 import type { LabelledChannel } from "../supabase/functions/_shared/labels.ts";
 
@@ -25,6 +25,7 @@ test("each button labels its own channels, and not the ones tried before", () =>
   assert.deepEqual(ids(channelsToLabel(channels, "sources")), ["sub", "both"]);
   assert.deepEqual(ids(channelsToLabel(channels, "history")), ["seen", "both"]);
   assert.deepEqual(ids(channelsToLabel(channels, "history", new Set(["both"]))), ["seen"]);
+  assert.deepEqual(ids(channelsToPropose(channels, "history")), ["seen", "both", "ok"]);
   assert.deepEqual(chunk([1, 2, 3], 2), [[1, 2], [3]]);
 });
 

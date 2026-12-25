@@ -9,7 +9,8 @@
     "runs": "Run history",
     "history": "Watch history",
     "labels": "Labels",
-    "viewers": "Viewers"
+    "viewers": "Viewers",
+    "aiUsage": "AI usage"
   },
   "actions": {
     "signIn": "Sign in with Google",
@@ -450,6 +451,35 @@
       }
     },
     "excluded": "Not recommended: for analysis only, never in a playlist",
-    "applyNone": "Keep labels as they are and start"
+    "applyNone": "Keep labels as they are and start",
+    "cost": "Proposing uses {{propose}} credits, labelling {{label}}.",
+    "left": "{{remaining}} free credits are left this month."
+  },
+  "aiUsage": {
+    "title": "AI usage",
+    "description": "What AI used to propose labels and label channels for “{{name}}”.",
+    "remaining": "Left to use",
+    "ofLimit": "of {{limit}} free per month",
+    "used": "{{used}} used",
+    "resets": "Resets on {{date}}",
+    "empty": "This month's free allowance is used up. Existing labels and playlists are not affected, and you can still label by hand.",
+    "steps": {
+      "propose": "Propose labels",
+      "label": "Label channels"
+    },
+    "stepHints": {
+      "propose": "{{count}} credits each time, however many channels it looks at.",
+      "label": "1 credit per channel, only for channels without a label."
+    },
+    "historyTitle": "Used this month",
+    "noHistory": "AI has not been used this month.",
+    "when": "When",
+    "what": "What",
+    "who": "Who",
+    "amount": "Credits",
+    "unlimited": "No limit",
+    "unlimitedHint": "Your account has no limit.",
+    "usedTotal": "{{used}} credits were used for this viewer this month.",
+    "exemptNote": "Use by accounts without a limit is not taken from the free allowance."
   }
 }

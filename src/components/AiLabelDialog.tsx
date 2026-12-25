@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import type { LabelProposal, LabelScope } from "@shared/aiLabels.ts";
+import { PROPOSAL_CREDITS, type LabelProposal, type LabelScope } from "@shared/aiLabels.ts";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useAiAllowance } from "@/hooks/useAiUsage";
 import { AiLabelError, useApplyProposal, useProposeLabels, useRunAiLabels } from "@/hooks/useAiLabels";
 
 interface AiLabelDialogProps {
@@ -27,12 +28,16 @@ export function AiLabelDialog({ scope, count, onClose }: AiLabelDialogProps) {
   const navigate = useNavigate();
   const propose = useProposeLabels(scope);
   const apply = useApplyProposal();
+  const allowance = useAiAllowance();
   const { run, progress, stop } = useRunAiLabels(scope);
   // Names the user switched off; everything proposed starts switched on.
   const [declined, setDeclined] = useState<ReadonlySet<string>>(new Set());
+  // Labelling brings the count down; the texts keep the one from the start.
   const [total] = useState(count);
 
   const proposal = propose.data;
+  // While unknown, the server decides.
+  const remaining = allowance.data?.remaining ?? Infinity;
   const labelling = run.isPending || run.isSuccess || run.isError;
   const error = run.error ?? apply.error ?? propose.error;
   const busy = propose.isPending || apply.isPending || run.isPending;
@@ -111,6 +116,10 @@ export function AiLabelDialog({ scope, count, onClose }: AiLabelDialogProps) {
           </AlertDialogDescription>
         </AlertDialogHeader>
 
+        {!labelling && !proposal && !propose.isPending && allowance.data && (
+          <p className="text-sm">{t("aiLabels.cost", { propose: PROPOSAL_CREDITS, label: total })}{" "}
+            {allowance.data.unlimited ? t("aiUsage.unlimitedHint") : t("aiLabels.left", { remaining })}</p>
+        )}
         {propose.isPending && working(t("aiLabels.proposing"))}
         {!labelling && hasChanges && (
           // Only the list scrolls, so the buttons stay in reach.
@@ -134,10 +143,10 @@ export function AiLabelDialog({ scope, count, onClose }: AiLabelDialogProps) {
           </Button>
           {!labelling && !proposal && (
             <>
-              <Button variant="outline" disabled={busy} onClick={() => run.mutate()}>
+              <Button variant="outline" disabled={busy || remaining === 0} onClick={() => run.mutate()}>
                 {t("aiLabels.useExisting")}
               </Button>
-              <Button disabled={busy} onClick={() => propose.mutate()}>
+              <Button disabled={busy || remaining < PROPOSAL_CREDITS} onClick={() => propose.mutate()}>
                 {t("aiLabels.propose")}
               </Button>
             </>
