@@ -34,9 +34,9 @@ function inScope(channel: LabelledChannel, scope: LabelScope): boolean {
   return scope === "sources" ? channel.sourceId !== null : channel.count > 0;
 }
 
-/** The channels a label proposal looks at, labelled or not. */
+/** The channels a label proposal looks at, labelled or not. Artist channels would crowd out every other interest. */
 export function channelsToPropose(channels: LabelledChannel[], scope: LabelScope): LabelledChannel[] {
-  return channels.filter((channel) => inScope(channel, scope)).slice(0, MAX_PROPOSAL_CHANNELS);
+  return channels.filter((channel) => channel.state !== "automatic" && inScope(channel, scope)).slice(0, MAX_PROPOSAL_CHANNELS);
 }
 
 /** The channels of this scope that nobody has labelled. */

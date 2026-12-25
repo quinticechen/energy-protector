@@ -26,6 +26,8 @@ test("each button labels its own channels, and not the ones tried before", () =>
   assert.deepEqual(ids(channelsToLabel(channels, "history")), ["seen", "both"]);
   assert.deepEqual(ids(channelsToLabel(channels, "history", new Set(["both"]))), ["seen"]);
   assert.deepEqual(ids(channelsToPropose(channels, "history")), ["seen", "both", "ok"]);
+  const artist = channel("artist", { count: 9, label: "music", state: "automatic" });
+  assert.deepEqual([channelsToPropose([artist], "history"), channelsToLabel([artist], "history")], [[], []]);
   assert.deepEqual(chunk([1, 2, 3], 2), [[1, 2], [3]]);
 });
 

@@ -257,12 +257,14 @@
     "states": {
       "pending": "待確認",
       "unlabelled": "尚未標籤",
-      "confirmed": "已確認"
+      "confirmed": "已確認",
+      "automatic": "自動"
     },
     "hints": {
       "pending": "Claude 建議的標籤。對的按打勾，不對的直接改選。先選一個標籤，就能一次確認畫面上的全部。",
       "unlabelled": "還沒有人看過的頻道。可以自己選，或到「來源」和「觀看分析」頁讓 AI 上標籤。",
-      "confirmed": "你決定過的頻道，之後的自動建議不會更動。"
+      "confirmed": "你決定過的頻道，之後的自動建議不會更動。",
+      "automatic": "YouTube Music 的歌手頻道（名稱結尾是「- Topic」），自動標成音樂，不用確認，也不花 AI 額度。不對的可以直接改選。"
     },
     "filter": "只看這個標籤",
     "allLabels": "全部標籤",

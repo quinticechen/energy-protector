@@ -65,13 +65,20 @@ export async function loadLabelData(db: LabelDatabase): Promise<LabelData> {
       "label_reviews?select=channel_id,suggested_label,final_label&accepted=is.false&order=reviewed_at.desc,channel_id",
     ),
   ]);
-  const used = new Set<string | null>([AI_LABEL, ...sources.map((row) => row.topic_slug), ...marks.map((row) => row.label_slug)]);
+  const channels = labelChannels(
+    watched,
+    sources.map(sourceFromRow),
+    marks.map((row) => ({ channelId: row.channel_id, isAi: row.is_ai, label: row.label_slug, needsReview: row.needs_review })),
+    topics,
+  );
+  const used = new Set<string | null>([
+    AI_LABEL,
+    ...sources.map((row) => row.topic_slug),
+    ...marks.map((row) => row.label_slug),
+    ...channels.map((channel) => channel.label),
+  ]);
   return {
-    channels: labelChannels(
-      watched,
-      sources.map(sourceFromRow),
-      marks.map((row) => ({ channelId: row.channel_id, isAi: row.is_ai, label: row.label_slug, needsReview: row.needs_review })),
-    ),
+    channels,
     topics: topics.map(topicFromRow),
     excludedLabels,
     corrections: corrections.map((row) => ({ channelId: row.channel_id, suggested: row.suggested_label, chosen: row.final_label })),
@@ -101,7 +108,7 @@ export async function saveSuggestions(
       confidence: suggestion.confidence,
       reason: suggestion.reason,
       expected_label: channel.label,
-      expected_state: { pending: "suggested", confirmed: "confirmed", unlabelled: "none" }[channel.state],
+      expected_state: { pending: "suggested", confirmed: "confirmed", automatic: "none", unlabelled: "none" }[channel.state],
     })),
   });
   const savedIds = new Set(saved);

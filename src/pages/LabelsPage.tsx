@@ -22,8 +22,8 @@ export function LabelsPage() {
   const suggestions = useLabelSuggestions();
 
   const channels = useMemo(
-    () => (watched.data && marks.data && sources.data ? labelChannels(watched.data, sources.data, marks.data) : null),
-    [watched.data, marks.data, sources.data],
+    () => (watched.data && marks.data && sources.data && topics.data ? labelChannels(watched.data, sources.data, marks.data, topics.data) : null),
+    [watched.data, marks.data, sources.data, topics.data],
   );
 
   const error = watched.error ?? marks.error ?? sources.error ?? topics.error ?? excluded.error ?? suggestions.error;
