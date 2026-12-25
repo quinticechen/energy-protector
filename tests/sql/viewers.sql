@@ -46,6 +46,8 @@ select pg_temp.refused('tokens are not readable', format('select public.get_yout
 -- A manager of the parents only.
 select pg_temp.sign_in('sis@example.com');
 insert into results select 'manager sees one viewer', (select array_agg(id) from public.viewers) = array[:'parents'::uuid];
+insert into results select 'and only its watched channels', public.get_watched_channels(:'me') = '[]'::jsonb
+  and not exists (select 1 from public.get_history_overview(:'me')) and exists (select 1 from public.get_history_overview(:'parents'));
 insert into results select 'manager sees only that data', (select count(*) from public.watch_history) = 1
   and not exists (select 1 from public.sources where viewer_id <> :'parents') and (select count(*) from public.videos) = 1
   and not exists (select 1 from public.topics where viewer_id <> :'parents') and not exists (select 1 from public.ai_channels where viewer_id <> :'parents')
@@ -70,6 +72,16 @@ insert into results select 'manager can leave', not exists (select 1 from public
 select pg_temp.sign_in('stranger@example.com');
 insert into results select 'strangers see nothing', not exists (select 1 from public.viewers) and not exists (select 1 from public.viewer_managers)
   and not exists (select 1 from public.sources) and not exists (select 1 from public.watch_history) and not exists (select 1 from public.videos);
+
+reset role;
+insert into public.watch_history (viewer_id, watched_at, video_id, title, channel_id, channel_name)
+select :'me', timestamptz '2026-01-01' + n * interval '1 day', 'v' || n, 'title ' || n / 2, 'UCmany', case when n = 10 then 'New name' else 'Old name' end from generate_series(1, 10) n;
+insert into public.watch_history (viewer_id, watched_at, video_id, title, channel_id) values (:'me', now(), 'w', 'w', 'UConce');
+insert into results select 'watched channels: views, newest name and distinct newest titles',
+  jsonb_array_length(c) = 2 and c -> 0 ->> 'channelId' = 'UCmany' and (c -> 0 ->> 'count')::int = 10 and c -> 0 ->> 'name' = 'New name' and c -> 1 ->> 'name' = 'UConce'
+  and c -> 0 -> 'samples' = '[{"videoId": "v10", "title": "title 5"}, {"videoId": "v9", "title": "title 4"}, {"videoId": "v7", "title": "title 3"}, {"videoId": "v5", "title": "title 2"}]'
+  from (select public.get_watched_channels(:'me') c) x;
+delete from public.watch_history where channel_id in ('UCmany', 'UConce');
 
 -- Service role: suggestions and tokens stay with their viewer.
 set local role service_role;

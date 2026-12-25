@@ -15,18 +15,18 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { TakeoutImportError, useClearHistory, useImportHistory, type StoredHistory } from "@/hooks/useWatchHistory";
+import { TakeoutImportError, useClearHistory, useImportHistory, type HistoryOverview } from "@/hooks/useWatchHistory";
 import { formatDateTime } from "@/lib/format";
 
 const TAKEOUT_URL = "https://takeout.google.com/settings/takeout/custom/youtube";
 const STEPS = ["account", "history", "upload"] as const;
 
-export function HistoryImportCard({ history }: { history: StoredHistory }) {
+export function HistoryImportCard({ history }: { history: HistoryOverview | null }) {
   const { t, i18n } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
   const importHistory = useImportHistory();
   const clear = useClearHistory();
-  const hasHistory = history.entries.length > 0;
+  const hasHistory = history !== null;
 
   const onError = (error: Error) => toast.error(t("history.errors.generic", { message: error.message }));
 
@@ -49,8 +49,8 @@ export function HistoryImportCard({ history }: { history: StoredHistory }) {
         <div className="space-y-1.5">
           <CardTitle>{t("history.title")}</CardTitle>
           <CardDescription>
-            {hasHistory && history.importedAt
-              ? t("history.stored", { count: history.entries.length, date: formatDateTime(history.importedAt, i18n.language) })
+            {history
+              ? t("history.stored", { count: history.views, date: formatDateTime(history.importedAt, i18n.language) })
               : t("history.description")}
           </CardDescription>
           <p className="text-sm text-muted-foreground">{t("history.privacy")}</p>

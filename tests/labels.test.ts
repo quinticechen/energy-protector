@@ -1,15 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { AI_LABEL, labelChannels, planSuggestions, type AiMark, type LabelSuggestion } from "../supabase/functions/_shared/labels.ts";
+import { AI_LABEL, labelChannels, planSuggestions, type AiMark, type LabelSuggestion, type WatchedChannel } from "../supabase/functions/_shared/labels.ts";
 import type { Source } from "../supabase/functions/_shared/types.ts";
-import type { WatchEntry } from "../supabase/functions/_shared/watchHistory.ts";
 
-const view = (channelId: string | null, title = "t"): WatchEntry => ({
-  videoId: `${channelId}-${title}`,
-  title,
+const view = (channelId: string, count = 1, title = "t"): WatchedChannel => ({
   channelId,
-  channelName: channelId && `name ${channelId}`,
-  watchedAt: "2026-01-01T00:00:00Z",
+  name: `name ${channelId}`,
+  count,
+  samples: [{ videoId: "v", title }],
 });
 const source = (youtubeId: string, patch: Partial<Source> = {}): Source => ({
   id: `id-${youtubeId}`,
@@ -53,11 +51,10 @@ test("labels: an enabled channel is confirmed even with an open suggestion or AI
   assert.deepEqual(labelOne([source("a", { enabled: true, needsReview: true })], [mark("a", { needsReview: true })]), ["travel", "confirmed"]);
 });
 
-test("labels: counts views, samples distinct titles and sorts by views", () => {
-  const entries = [view("a", "1"), view("b", "1"), view("b", "1"), view("b", "2"), view(null), ...["3", "4", "5"].map((title) => view("b", title))];
-  const channels = labelChannels(entries, [], []);
+test("labels: most watched first, with clean titles", () => {
+  const channels = labelChannels([view("a"), view("b", 6, "Watched 登山")], [], []);
   assert.deepEqual(channels.map(({ channelId, count }) => [channelId, count]), [["b", 6], ["a", 1]]);
-  assert.deepEqual(channels[0].samples.map((sample) => sample.title), ["1", "2", "3", "4"]);
+  assert.equal(channels[0].samples[0].title, "登山");
 });
 
 test("labels: channels that were never watched are listed too; playlists are not", () => {

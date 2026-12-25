@@ -143,6 +143,9 @@ managers (emails) >──< viewers ──< every other table, through viewer_id
 - Whitelist / excluded / other is worked out in the browser from the current `sources` and
   `ai_channels`, so changing the whitelist also changes past figures.
 - Kept until an admin clears it in 觀看分析.
+- One history can have tens of thousands of rows, so pages do not read it whole: `get_watched_channels()` returns
+  each channel with its views and four newest videos, `get_history_overview()` the totals, and 觀看分析 reads only
+  the views of the chosen period.
 
 ### `excluded_labels`
 - `slug` (key: `ai` or `x-…`), `name`, `description`, `sort`. Kinds of excluded content, for insight only.

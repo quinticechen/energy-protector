@@ -12,6 +12,8 @@ export const PROPOSAL_CREDITS = 20;
 export const BATCH_SIZE = 25;
 /** Channels the label proposal looks at, most watched first. */
 const MAX_PROPOSAL_CHANNELS = 300;
+/** Watched channels one run labels, most watched first: a long history has thousands that were opened once. */
+export const HISTORY_RUN = 100;
 export const MAX_LABEL_NAME = 20;
 const MAX_EXAMPLES = 60;
 const MAX_CORRECTIONS = 40;
@@ -37,11 +39,15 @@ export function channelsToPropose(channels: LabelledChannel[], scope: LabelScope
   return channels.filter((channel) => inScope(channel, scope)).slice(0, MAX_PROPOSAL_CHANNELS);
 }
 
-/** The channels of this scope that nobody has labelled. `skip`: tried before without a result. */
+/** The channels of this scope that nobody has labelled. */
+export function unlabelledIn(channels: LabelledChannel[], scope: LabelScope): LabelledChannel[] {
+  return channels.filter((channel) => channel.state === "unlabelled" && inScope(channel, scope));
+}
+
+/** The channels this run still has to label. `skip`: tried before in the same run. */
 export function channelsToLabel(channels: LabelledChannel[], scope: LabelScope, skip: ReadonlySet<string> = new Set()): LabelledChannel[] {
-  return channels.filter(
-    (channel) => channel.state === "unlabelled" && !skip.has(channel.channelId) && inScope(channel, scope),
-  );
+  const waiting = unlabelledIn(channels, scope).filter((channel) => !skip.has(channel.channelId));
+  return scope === "history" ? waiting.slice(0, Math.max(0, HISTORY_RUN - skip.size)) : waiting;
 }
 
 export function chunk<T>(items: T[], size: number): T[][] {

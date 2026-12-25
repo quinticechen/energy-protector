@@ -1,10 +1,9 @@
 // Channel labels: which watched channels have one, and checking suggested ones.
 import type { Source } from "./types.ts";
-import { cleanTitle, type WatchEntry } from "./watchHistory.ts";
+import { cleanTitle } from "./watchHistory.ts";
 
 /** The built-in excluded label; admins can add narrower ones (slug "x-…"). */
 export const AI_LABEL = "ai";
-const SAMPLES = 4;
 
 /** A label for channels that must not be recommended. It is never a topic or a playlist. */
 export interface ExcludedLabel {
@@ -17,6 +16,14 @@ export interface ExcludedLabel {
 export interface VideoSample {
   videoId: string;
   title: string;
+}
+
+/** A channel in the watch history, as get_watched_channels() returns it. */
+export interface WatchedChannel {
+  channelId: string;
+  name: string;
+  count: number;
+  samples: VideoSample[];
 }
 
 export interface AiMark {
@@ -58,39 +65,27 @@ function labelOf(source: Source | undefined, mark: AiMark | undefined): Pick<Lab
   return { label: null, state: mark ? "confirmed" : "unlabelled" };
 }
 
-/** Every watched or subscribed channel with its label, most watched first. `entries` must be newest first. */
-export function labelChannels(entries: WatchEntry[], sources: Source[], marks: AiMark[]): LabelledChannel[] {
+/** Every watched or subscribed channel with its label, most watched first. */
+export function labelChannels(watched: WatchedChannel[], sources: Source[], marks: AiMark[]): LabelledChannel[] {
   const sourceById = new Map(sources.filter((source) => source.kind === "channel").map((source) => [source.youtubeId, source]));
   const markById = new Map(marks.map((mark) => [mark.channelId, mark]));
-  const channels = new Map<string, LabelledChannel>();
-  const add = (channelId: string, name: string): LabelledChannel => {
+  const describe = ({ channelId, name, count, samples }: WatchedChannel): LabelledChannel => {
     const source = sourceById.get(channelId);
-    const channel: LabelledChannel = {
+    return {
       channelId,
       name,
-      count: 0,
-      samples: [],
+      count,
+      samples: samples.map((sample) => ({ ...sample, title: cleanTitle(sample.title) })),
       ...labelOf(source, markById.get(channelId)),
       sourceId: source?.id ?? null,
       enabled: source?.enabled ?? false,
     };
-    channels.set(channelId, channel);
-    return channel;
   };
-
-  for (const entry of entries) {
-    if (!entry.channelId) continue;
-    const channel = channels.get(entry.channelId) ?? add(entry.channelId, entry.channelName ?? entry.channelId);
-    channel.count += 1;
-    const title = cleanTitle(entry.title);
-    if (channel.samples.length < SAMPLES && !channel.samples.some((sample) => sample.title === title)) {
-      channel.samples.push({ videoId: entry.videoId, title });
-    }
-  }
-  for (const source of sourceById.values()) {
-    if (!channels.has(source.youtubeId)) add(source.youtubeId, source.title);
-  }
-  return [...channels.values()].sort((a, b) => b.count - a.count);
+  const seen = new Set(watched.map((channel) => channel.channelId));
+  const unwatched = [...sourceById.values()].filter((source) => !seen.has(source.youtubeId));
+  return [...watched, ...unwatched.map((source) => ({ channelId: source.youtubeId, name: source.title, count: 0, samples: [] }))]
+    .map(describe)
+    .sort((a, b) => b.count - a.count);
 }
 
 export const CONFIDENCES = ["high", "medium", "low"] as const;

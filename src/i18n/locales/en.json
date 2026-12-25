@@ -453,7 +453,8 @@
     "excluded": "Not recommended: for analysis only, never in a playlist",
     "applyNone": "Keep labels as they are and start",
     "cost": "Proposing uses {{propose}} credits, labelling {{label}}.",
-    "left": "{{remaining}} free credits are left this month."
+    "left": "{{remaining}} free credits are left this month.",
+    "firstOnly": "Each run labels the {{count}} most watched ones."
   },
   "aiUsage": {
     "title": "AI usage",

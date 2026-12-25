@@ -1,6 +1,6 @@
 // Reads and stores what labelling needs for one viewer. Server-side only (service role key).
 // Used by the ai-labels Edge Function and the CLI.
-import { AI_LABEL, labelChannels, planSuggestions, type ExcludedLabel, type LabelledChannel, type LabelSuggestion } from "./labels.ts";
+import { AI_LABEL, labelChannels, planSuggestions, type ExcludedLabel, type LabelledChannel, type LabelSuggestion, type WatchedChannel } from "./labels.ts";
 import { sourceFromRow, topicFromRow, type SourceRow, type TopicRow } from "./restStore.ts";
 import type { Topic } from "./types.ts";
 import type { FetchFn } from "./youtubeClient.ts";
@@ -13,14 +13,6 @@ export interface LabelDatabase {
   serviceKey: string;
   viewerId: string;
   fetchFn?: FetchFn;
-}
-
-interface ViewRow {
-  watched_at: string;
-  video_id: string;
-  title: string;
-  channel_id: string | null;
-  channel_name: string | null;
 }
 
 /** A suggestion the user changed. */
@@ -62,8 +54,8 @@ async function readAll<Row>(db: LabelDatabase, path: string): Promise<Row[]> {
 }
 
 export async function loadLabelData(db: LabelDatabase): Promise<LabelData> {
-  const [views, sources, marks, topics, excludedLabels, corrections] = await Promise.all([
-    readAll<ViewRow>(db, "watch_history?select=*&order=watched_at.desc,video_id"),
+  const [watched, sources, marks, topics, excludedLabels, corrections] = await Promise.all([
+    databaseRequest<WatchedChannel[]>(db, "POST", "rpc/get_watched_channels", { p_viewer_id: db.viewerId }),
     readAll<SourceRow>(db, "sources?select=*&order=id"),
     readAll<{ channel_id: string; is_ai: boolean; label_slug: string; needs_review: boolean }>(db, "ai_channels?select=*&order=channel_id"),
     readAll<TopicRow>(db, "topics?select=*&order=sort,slug"),
@@ -76,7 +68,7 @@ export async function loadLabelData(db: LabelDatabase): Promise<LabelData> {
   const used = new Set<string | null>([AI_LABEL, ...sources.map((row) => row.topic_slug), ...marks.map((row) => row.label_slug)]);
   return {
     channels: labelChannels(
-      views.map((row) => ({ watchedAt: row.watched_at, videoId: row.video_id, title: row.title, channelId: row.channel_id, channelName: row.channel_name })),
+      watched,
       sources.map(sourceFromRow),
       marks.map((row) => ({ channelId: row.channel_id, isAi: row.is_ai, label: row.label_slug, needsReview: row.needs_review })),
     ),

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AI_LABEL, type AiMark } from "@shared/labels.ts";
+import { AI_LABEL, type AiMark, type WatchedChannel } from "@shared/labels.ts";
 import { parseTakeout, type DailyPick, type TakeoutError, type WatchEntry } from "@shared/watchHistory.ts";
 import { fetchAll } from "@/lib/fetchAll";
 import { useViewerId } from "@/hooks/useViewers";
@@ -8,11 +8,14 @@ import { supabase } from "@/lib/supabase";
 const HISTORY_KEY = ["watch-history"] as const;
 const AI_KEY = ["ai-channels"] as const;
 const INSERT_SIZE = 500;
+const DAY_MS = 86_400_000;
+/** A full history has tens of pages. */
+const PARALLEL_PAGES = 6;
 
-export interface StoredHistory {
-  /** Newest first. */
-  entries: WatchEntry[];
-  importedAt: string | null;
+export interface HistoryOverview {
+  views: number;
+  newest: string;
+  importedAt: string;
 }
 
 export class TakeoutImportError extends Error {
@@ -23,24 +26,53 @@ export class TakeoutImportError extends Error {
   }
 }
 
-export function useWatchHistory() {
+/** What is stored for this viewer; null when nothing is. */
+export function useHistoryOverview() {
   const viewerId = useViewerId();
   return useQuery({
-    queryKey: [...HISTORY_KEY, viewerId],
-    queryFn: async (): Promise<StoredHistory> => {
-      const views = await fetchAll((from, to) =>
-        supabase.from("watch_history").select("*").eq("viewer_id", viewerId).order("watched_at", { ascending: false }).order("video_id").range(from, to),
-      );
-      return {
-        entries: views.map((row) => ({
-          videoId: row.video_id,
-          title: row.title,
-          channelId: row.channel_id,
-          channelName: row.channel_name,
-          watchedAt: row.watched_at,
-        })),
-        importedAt: views.reduce<string | null>((latest, row) => (latest === null || row.imported_at > latest ? row.imported_at : latest), null),
-      };
+    queryKey: [...HISTORY_KEY, viewerId, "overview"],
+    queryFn: async (): Promise<HistoryOverview | null> => {
+      const { data, error } = await supabase.rpc("get_history_overview", { p_viewer_id: viewerId });
+      if (error) throw error;
+      const row = data[0];
+      return row ? { views: row.views, newest: row.newest, importedAt: row.imported_at } : null;
+    },
+  });
+}
+
+/** Every channel in the stored history with its views. */
+export function useWatchedChannels() {
+  const viewerId = useViewerId();
+  return useQuery({
+    queryKey: [...HISTORY_KEY, viewerId, "channels"],
+    queryFn: async (): Promise<WatchedChannel[]> => {
+      const { data, error } = await supabase.rpc("get_watched_channels", { p_viewer_id: viewerId });
+      if (error) throw error;
+      return data as unknown as WatchedChannel[];
+    },
+  });
+}
+
+/** The views of the last `days` days before the newest one, newest first. null = everything. */
+export function useWatchHistory(overview: HistoryOverview | null | undefined, days: number | null) {
+  const viewerId = useViewerId();
+  return useQuery({
+    queryKey: [...HISTORY_KEY, viewerId, "views", overview?.newest, overview?.views, days],
+    enabled: overview !== undefined,
+    queryFn: async (): Promise<WatchEntry[]> => {
+      if (!overview) return [];
+      const since = days === null ? null : new Date(Date.parse(overview.newest) - days * DAY_MS).toISOString();
+      const rows = await fetchAll((from, to) => {
+        const views = supabase.from("watch_history").select("video_id, title, channel_id, channel_name, watched_at").eq("viewer_id", viewerId);
+        return (since ? views.gte("watched_at", since) : views).order("watched_at", { ascending: false }).order("video_id").range(from, to);
+      }, PARALLEL_PAGES);
+      return rows.map((row) => ({
+        videoId: row.video_id,
+        title: row.title,
+        channelId: row.channel_id,
+        channelName: row.channel_name,
+        watchedAt: row.watched_at,
+      }));
     },
   });
 }

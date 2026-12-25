@@ -7,14 +7,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useExcludedLabels, useLabelSuggestions } from "@/hooks/useLabels";
 import { useSources, useTopics } from "@/hooks/useSources";
-import { useAiMarks, useWatchHistory } from "@/hooks/useWatchHistory";
+import { useAiMarks, useWatchedChannels } from "@/hooks/useWatchHistory";
 
 type LabelsTab = "review" | "topics";
 
 export function LabelsPage() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<LabelsTab>("review");
-  const history = useWatchHistory();
+  const watched = useWatchedChannels();
   const marks = useAiMarks();
   const sources = useSources();
   const topics = useTopics();
@@ -22,11 +22,11 @@ export function LabelsPage() {
   const suggestions = useLabelSuggestions();
 
   const channels = useMemo(
-    () => (history.data && marks.data && sources.data ? labelChannels(history.data.entries, sources.data, marks.data) : null),
-    [history.data, marks.data, sources.data],
+    () => (watched.data && marks.data && sources.data ? labelChannels(watched.data, sources.data, marks.data) : null),
+    [watched.data, marks.data, sources.data],
   );
 
-  const error = history.error ?? marks.error ?? sources.error ?? topics.error ?? excluded.error ?? suggestions.error;
+  const error = watched.error ?? marks.error ?? sources.error ?? topics.error ?? excluded.error ?? suggestions.error;
   if (error) return <p className="text-destructive">{t("common.loadError", { message: error.message })}</p>;
   if (!channels || !topics.data || !excluded.data || !sources.data || !marks.data || !suggestions.data) return <Skeleton className="h-96 w-full" />;
 
