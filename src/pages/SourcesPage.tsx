@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { WatchEntry } from "@shared/watchHistory.ts";
+import type { WatchedChannel } from "@shared/labels.ts";
 import { AiLabelCard } from "@/components/AiLabelCard";
 import { AddSourceForm } from "@/components/AddSourceForm";
 import { SourceRow } from "@/components/SourceRow";
@@ -13,7 +13,7 @@ import { useUnlabelledCount } from "@/hooks/useAiLabels";
 import { useSources } from "@/hooks/useSources";
 
 /** This page labels subscriptions, watched or not. */
-const NO_HISTORY: WatchEntry[] = [];
+const NO_HISTORY: WatchedChannel[] = [];
 
 type SourceTab = "all" | "enabled" | "disabled";
 

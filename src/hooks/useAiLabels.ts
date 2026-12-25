@@ -2,10 +2,9 @@ import { useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useTranslation } from "react-i18next";
-import { channelsToLabel, type LabelProposal, type LabelScope } from "@shared/aiLabels.ts";
-import { labelChannels } from "@shared/labels.ts";
+import { channelsToLabel, unlabelledIn, type LabelProposal, type LabelScope } from "@shared/aiLabels.ts";
+import { labelChannels, type WatchedChannel } from "@shared/labels.ts";
 import type { Source } from "@shared/types.ts";
-import type { WatchEntry } from "@shared/watchHistory.ts";
 import { AI_USAGE_KEY } from "@/hooks/useAiUsage";
 import { useViewerId } from "@/hooks/useViewers";
 import { useAiMarks } from "@/hooks/useWatchHistory";
@@ -39,13 +38,21 @@ async function callAi<T>(body: Record<string, unknown>): Promise<T> {
   return data;
 }
 
-/** How many channels of a page have no label; null while loading. */
-export function useUnlabelledCount(scope: LabelScope, sources: Source[] | undefined, entries: WatchEntry[] | undefined): number | null {
+export interface UnlabelledCount {
+  /** Channels without a label. */
+  total: number;
+  /** How many of them one run labels. */
+  run: number;
+}
+
+/** What the AI button of a page has to do; null while loading. */
+export function useUnlabelledCount(scope: LabelScope, sources: Source[] | undefined, watched: WatchedChannel[] | undefined): UnlabelledCount | null {
   const marks = useAiMarks();
   return useMemo(() => {
-    if (!sources || !entries || !marks.data) return null;
-    return channelsToLabel(labelChannels(entries, sources, marks.data), scope).length;
-  }, [scope, sources, entries, marks.data]);
+    if (!sources || !watched || !marks.data) return null;
+    const channels = labelChannels(watched, sources, marks.data);
+    return { total: unlabelledIn(channels, scope).length, run: channelsToLabel(channels, scope).length };
+  }, [scope, sources, watched, marks.data]);
 }
 
 /** Asks which labels fit this viewer. Changes nothing. */
@@ -98,7 +105,7 @@ export interface LabelProgress {
   remaining: number;
 }
 
-/** Labels every waiting channel, a part at a time. Finished parts are kept if a later one fails. */
+/** Labels the channels of one run, a part at a time. Finished parts are kept if a later one fails. */
 export function useRunAiLabels(scope: LabelScope) {
   const viewerId = useViewerId();
   const { i18n } = useTranslation();

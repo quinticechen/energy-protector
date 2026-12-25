@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { channelsToLabel, channelsToPropose, chunk, labelRequest, proposalRequest, readLabels, readProposal } from "../supabase/functions/_shared/aiLabels.ts";
+import { channelsToLabel, channelsToPropose, chunk, HISTORY_RUN, labelRequest, proposalRequest, readLabels, readProposal, unlabelledIn } from "../supabase/functions/_shared/aiLabels.ts";
 import { loadLabelData, saveSuggestions, type LabelData, type LabelDatabase } from "../supabase/functions/_shared/labelData.ts";
 import type { LabelledChannel } from "../supabase/functions/_shared/labels.ts";
 
@@ -27,6 +27,19 @@ test("each button labels its own channels, and not the ones tried before", () =>
   assert.deepEqual(ids(channelsToLabel(channels, "history", new Set(["both"]))), ["seen"]);
   assert.deepEqual(ids(channelsToPropose(channels, "history")), ["seen", "both", "ok"]);
   assert.deepEqual(chunk([1, 2, 3], 2), [[1, 2], [3]]);
+});
+
+test("a run over a long history stops after the most watched channels", () => {
+  const channels = Array.from({ length: HISTORY_RUN + 50 }, (_, index) => channel(`c${index}`, { count: 1000 - index, sourceId: "s" }));
+  const first = channelsToLabel(channels, "history");
+  assert.equal(first.length, HISTORY_RUN);
+  assert.equal(first[0].channelId, "c0");
+  // Failed parts are repeated, but the run does not go on to the next hundred.
+  const tried = new Set(first.slice(0, 75).map((item) => item.channelId));
+  assert.deepEqual(channelsToLabel(channels, "history", tried), first.slice(75));
+  assert.equal(channelsToLabel(channels, "history", new Set(first.map((item) => item.channelId))).length, 0);
+  assert.equal(channelsToLabel(channels, "sources").length, HISTORY_RUN + 50);
+  assert.equal(unlabelledIn(channels, "history").length, HISTORY_RUN + 50);
 });
 
 test("a proposal never repeats a label or removes one that is used or built in", () => {
@@ -63,6 +76,10 @@ test("label data is read for one viewer, and only valid suggestions are stored",
     serviceKey: "k",
     viewerId: "v1",
     fetchFn: async (url, init) => {
+      if (url.endsWith("/rpc/get_watched_channels")) {
+        assert.deepEqual(JSON.parse(init?.body as string), { p_viewer_id: "v1" });
+        return new Response(JSON.stringify([{ channelId: "seen", name: "看過", count: 3, samples: [] }]));
+      }
       if (init?.method === "POST") {
         stored = JSON.parse(init.body as string);
         return new Response(JSON.stringify(["sub"]));
@@ -72,7 +89,8 @@ test("label data is read for one viewer, and only valid suggestions are stored",
     },
   };
   const loaded = await loadLabelData(db);
-  assert.ok(urls.length === 6 && urls.every((url) => url.includes("viewer_id=eq.v1")));
+  assert.ok(urls.length === 5 && urls.every((url) => url.includes("viewer_id=eq.v1")));
+  assert.deepEqual(loaded.channels.map(({ channelId, count }) => [channelId, count]), [["seen", 3], ["sub", 0]]);
   assert.deepEqual([...loaded.unusedLabels], ["travel"]);
   const suggestion = { label: "travel", confidence: "high" as const, reason: "r" };
   const result = await saveSuggestions(db, loaded, { model: "m", batch: "b", suggestions: [{ channelId: "sub", ...suggestion }, { channelId: "x", ...suggestion }] });

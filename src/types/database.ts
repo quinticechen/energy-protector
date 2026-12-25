@@ -521,6 +521,11 @@ export type Database = {
       }
     }
     Functions: {
+      get_history_overview: {
+        Args: { p_viewer_id: string }
+        Returns: { imported_at: string; newest: string; views: number }[]
+      }
+      get_watched_channels: { Args: { p_viewer_id: string }; Returns: Json }
       get_ai_allowance: {
         Args: { p_viewer_id: string }
         Returns: { month_start: string; monthly_limit: number; resets_at: string; unlimited: boolean; used: number }[]

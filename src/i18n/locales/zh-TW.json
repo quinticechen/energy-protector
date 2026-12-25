@@ -453,7 +453,8 @@
     "excluded": "不推薦類：只用來分析，不會進播放清單",
     "applyNone": "不改標籤，直接開始",
     "cost": "提議標籤會用 {{propose}} 個額度，上標籤用 {{label}} 個。",
-    "left": "這個月還剩 {{remaining}} 個免費額度。"
+    "left": "這個月還剩 {{remaining}} 個免費額度。",
+    "firstOnly": "每次先標最常看的 {{count}} 個。"
   },
   "aiUsage": {
     "title": "AI 用量",
