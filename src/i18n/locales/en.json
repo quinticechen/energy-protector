@@ -257,12 +257,14 @@
     "states": {
       "pending": "To review",
       "unlabelled": "Unlabelled",
-      "confirmed": "Confirmed"
+      "confirmed": "Confirmed",
+      "automatic": "Automatic"
     },
     "hints": {
       "pending": "Labels suggested by Claude. Tick the right ones and change the wrong ones. Pick one label to confirm everything on screen at once.",
       "unlabelled": "Nobody has looked at these yet. Choose a label yourself, or let AI label them from the Sources or History page.",
-      "confirmed": "Channels you decided on. Later suggestions leave them alone."
+      "confirmed": "Channels you decided on. Later suggestions leave them alone.",
+      "automatic": "Artist channels of YouTube Music (the name ends in “- Topic”). They are labelled as music without review or AI credits. Change any that is wrong."
     },
     "filter": "Show only this label",
     "allLabels": "All labels",

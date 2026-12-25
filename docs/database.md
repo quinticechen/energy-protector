@@ -146,6 +146,8 @@ managers (emails) >──< viewers ──< every other table, through viewer_id
 - One history can have tens of thousands of rows, so pages do not read it whole: `get_watched_channels()` returns
   each channel with its views and four newest videos, `get_history_overview()` the totals, and 觀看分析 reads only
   the views of the chosen period.
+- Channels named "… - Topic" are the artists of YouTube Music. Their label `music` is worked out in
+  `labelChannels()` (state `automatic`) and not stored; a stored label or decision wins.
 
 ### `excluded_labels`
 - `slug` (key: `ai` or `x-…`), `name`, `description`, `sort`. Kinds of excluded content, for insight only.

@@ -12,7 +12,7 @@ import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useConfirmLabels, type StoredSuggestion } from "@/hooks/useLabels";
 
-const STATES: LabelState[] = ["pending", "unlabelled", "confirmed"];
+const STATES: LabelState[] = ["pending", "unlabelled", "automatic", "confirmed"];
 const ALL = "all";
 const MAX_ROWS = 100;
 

@@ -7,6 +7,7 @@ import { labelChannels, type WatchedChannel } from "@shared/labels.ts";
 import type { Source } from "@shared/types.ts";
 import { AI_USAGE_KEY } from "@/hooks/useAiUsage";
 import { useViewerId } from "@/hooks/useViewers";
+import { useTopics } from "@/hooks/useSources";
 import { useAiMarks } from "@/hooks/useWatchHistory";
 import { supabase } from "@/lib/supabase";
 
@@ -48,11 +49,12 @@ export interface UnlabelledCount {
 /** What the AI button of a page has to do; null while loading. */
 export function useUnlabelledCount(scope: LabelScope, sources: Source[] | undefined, watched: WatchedChannel[] | undefined): UnlabelledCount | null {
   const marks = useAiMarks();
+  const topics = useTopics();
   return useMemo(() => {
-    if (!sources || !watched || !marks.data) return null;
-    const channels = labelChannels(watched, sources, marks.data);
+    if (!sources || !watched || !marks.data || !topics.data) return null;
+    const channels = labelChannels(watched, sources, marks.data, topics.data);
     return { total: unlabelledIn(channels, scope).length, run: channelsToLabel(channels, scope).length };
-  }, [scope, sources, watched, marks.data]);
+  }, [scope, sources, watched, marks.data, topics.data]);
 }
 
 /** Asks which labels fit this viewer. Changes nothing. */

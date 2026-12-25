@@ -5,6 +5,11 @@ import { cleanTitle } from "./watchHistory.ts";
 /** The built-in excluded label; admins can add narrower ones (slug "x-…"). */
 export const AI_LABEL = "ai";
 
+/** The topic for music. Built in, but a viewer may have deleted it. */
+export const MUSIC_LABEL = "music";
+/** YouTube makes these channels for the artists on YouTube Music. */
+const ARTIST_CHANNEL = / - Topic$/;
+
 /** A label for channels that must not be recommended. It is never a topic or a playlist. */
 export interface ExcludedLabel {
   slug: string;
@@ -38,9 +43,10 @@ export interface AiMark {
 /**
  * - pending: suggested, waiting for an admin.
  * - confirmed: decided by an admin (a null label means "no label").
+ * - automatic: an artist channel of YouTube Music, so its label is music. Worked out here, not stored.
  * - unlabelled: nobody has looked at it yet.
  */
-export type LabelState = "pending" | "confirmed" | "unlabelled";
+export type LabelState = "pending" | "confirmed" | "automatic" | "unlabelled";
 
 export interface LabelledChannel {
   channelId: string;
@@ -65,10 +71,15 @@ function labelOf(source: Source | undefined, mark: AiMark | undefined): Pick<Lab
   return { label: null, state: mark ? "confirmed" : "unlabelled" };
 }
 
-/** Every watched or subscribed channel with its label, most watched first. */
-export function labelChannels(watched: WatchedChannel[], sources: Source[], marks: AiMark[]): LabelledChannel[] {
+/** Every watched or subscribed channel with its label, most watched first. `topics`: the viewer's topics. */
+export function labelChannels(watched: WatchedChannel[], sources: Source[], marks: AiMark[], topics: { slug: string }[]): LabelledChannel[] {
   const sourceById = new Map(sources.filter((source) => source.kind === "channel").map((source) => [source.youtubeId, source]));
   const markById = new Map(marks.map((mark) => [mark.channelId, mark]));
+  const hasMusic = topics.some((topic) => topic.slug === MUSIC_LABEL);
+  const label = (channelId: string, name: string): Pick<LabelledChannel, "label" | "state"> => {
+    const stored = labelOf(sourceById.get(channelId), markById.get(channelId));
+    return stored.state === "unlabelled" && hasMusic && ARTIST_CHANNEL.test(name) ? { label: MUSIC_LABEL, state: "automatic" } : stored;
+  };
   const describe = ({ channelId, name, count, samples }: WatchedChannel): LabelledChannel => {
     const source = sourceById.get(channelId);
     return {
@@ -76,7 +87,7 @@ export function labelChannels(watched: WatchedChannel[], sources: Source[], mark
       name,
       count,
       samples: samples.map((sample) => ({ ...sample, title: cleanTitle(sample.title) })),
-      ...labelOf(source, markById.get(channelId)),
+      ...label(channelId, name),
       sourceId: source?.id ?? null,
       enabled: source?.enabled ?? false,
     };
@@ -130,9 +141,11 @@ export function planSuggestions(suggestions: LabelSuggestion[], channels: Labell
             ? "needs a confidence (high, medium, low) and a reason"
             : channel.enabled
               ? "whitelisted"
-              : channel.state === "confirmed" && (channel.label === null || replaces !== channel.label || label === channel.label)
-                ? "an admin already decided"
-                : null;
+              : channel.state === "automatic"
+                ? "labelled automatically"
+                : channel.state === "confirmed" && (channel.label === null || replaces !== channel.label || label === channel.label)
+                  ? "an admin already decided"
+                  : null;
     if (problem || !channel) {
       plan.rejected.push(`${channelId}: ${problem}`);
       continue;
