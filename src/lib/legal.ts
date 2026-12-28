@@ -14,4 +14,7 @@ export type LegalDocument = keyof typeof LEGAL_DOCUMENTS;
 export const LEGAL_PATHS = Object.keys(LEGAL_DOCUMENTS) as LegalDocument[];
 
 /** Who runs this site. The law wants a name and a private way to reach them; until set, the pages point to GitHub. */
-export const OPERATOR: { name: string; email: string; address?: string } | null = null;
+export const OPERATOR: { name: string; email: string; address?: string } | null = {
+  name: "QWiz AI",
+  email: "quinticechen@gmail.com",
+};

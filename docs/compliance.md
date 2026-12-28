@@ -19,11 +19,11 @@ Reviewed 2026-12-28 against the owner's 20 points. This is engineering work, not
 | 13 | Image alternatives | Pictures stand beside their title, so they are marked decorative (`alt=""`) |
 | 14 | Contrast | axe finds no violation of WCAG AA; borders of fields and switches darkened to 3:1 |
 | 15 | Keyboard | Skip link, visible focus, all actions are buttons or links |
-| 16 | Company details | **Open:** fill `OPERATOR` in `src/lib/legal.ts` |
+| 16 | Company details | Name and email in the footer and the legal pages (`OPERATOR` in `src/lib/legal.ts`); no address given |
 | 17 | Children | A guardian must agree for anyone under 18 (self-declared) |
 | 18 | Unsubscribe link | No mail is sent to users; Resend only alerts whoever runs the site |
 | 19 | Fonts and pictures | System fonts, lucide icons (ISC), YouTube's own thumbnails; licences in `/licenses.txt` |
-| 20 | Deletion on request | Owners delete at once under 觀看者; `/privacy` says how to ask. **Open:** needs a private contact (16) |
+| 20 | Deletion on request | Owners delete at once under 觀看者; `/privacy` gives the email address for requests |
 
 ## Open risks
 
