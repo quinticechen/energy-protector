@@ -12,6 +12,7 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useChannelPreview } from "@/hooks/useChannelPreview";
 import { useConfirmLabels, useSetLabel, type StoredSuggestion } from "@/hooks/useLabels";
+import { useViewerId } from "@/hooks/useViewers";
 import { useUpdateSource } from "@/hooks/useSources";
 import { youtubeUrl } from "@/lib/format";
 
@@ -28,6 +29,7 @@ interface LabelRowProps {
 
 export function LabelRow({ channel, topics, excluded, suggestion }: LabelRowProps) {
   const { t } = useTranslation();
+  const viewerId = useViewerId();
   const setLabel = useSetLabel();
   const confirm = useConfirmLabels();
   const updateSource = useUpdateSource();
@@ -49,7 +51,7 @@ export function LabelRow({ channel, topics, excluded, suggestion }: LabelRowProp
     setLabel
       .mutateAsync({ channel, choice: to === null ? null : { kind, slug: to } })
       .then(() => {
-        if (channel.state === "pending") askChangeReason(channel.name, { channelId: channel.channelId, from: channel.label, to });
+        if (channel.state === "pending") askChangeReason(channel.name, { viewerId, channelId: channel.channelId, from: channel.label, to });
       })
       .catch(onError);
   };

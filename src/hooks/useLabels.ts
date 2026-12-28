@@ -59,15 +59,16 @@ export function useLabelSuggestions() {
 export const CHANGE_REASONS = ["ai_made", "not_ai", "low_value", "useful", "wrong_topic", "mixed"] as const;
 
 export interface LabelChange {
+  viewerId: string;
   channelId: string;
   from: string | null;
   to: string | null;
 }
 
+/** Used in a toast, which is drawn outside ViewerProvider: the change itself names the viewer. */
 export function useSaveChangeReason() {
-  const viewerId = useViewerId();
   return useMutation({
-    mutationFn: async ({ channelId, from, to, reason }: LabelChange & { reason: (typeof CHANGE_REASONS)[number] }) => {
+    mutationFn: async ({ viewerId, channelId, from, to, reason }: LabelChange & { reason: (typeof CHANGE_REASONS)[number] }) => {
       const { error } = await supabase.from("label_change_reasons").insert({ viewer_id: viewerId, channel_id: channelId, from_label: from, to_label: to, reason });
       if (error) throw error;
     },
