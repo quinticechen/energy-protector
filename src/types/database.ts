@@ -526,13 +526,20 @@ export type Database = {
         Returns: {
           agreed_at: string | null
           allow_dislike: boolean
+          allow_hide: boolean
           allow_unsubscribe: boolean
           disliked: number
+          extension_connected_at: string | null
+          extension_reported_at: string | null
+          extension_status: string | null
+          hidden: number
           open_dislikes: number
+          open_hides: number
           open_unsubscribes: number
           unsubscribed: number
         }[]
       }
+      create_extension_token: { Args: { p_viewer_id: string }; Returns: string }
       stop_cleanup: { Args: { p_viewer_id: string }; Returns: undefined }
       get_history_overview: {
         Args: { p_viewer_id: string }

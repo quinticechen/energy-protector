@@ -8,6 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { pendingInvite } from "@/hooks/useYouTubeLink";
 import { YOUTUBE_CALLBACK_PATH } from "@/lib/supabase";
 import { AiUsagePage } from "@/pages/AiUsagePage";
+import { ExtensionPage } from "@/pages/ExtensionPage";
 import { FiltersPage } from "@/pages/FiltersPage";
 import { HistoryPage } from "@/pages/HistoryPage";
 import { LabelsPage } from "@/pages/LabelsPage";
@@ -30,6 +31,7 @@ function ManagerApp() {
         <Route element={<AppLayout />}>
           <Route index element={<SourcesPage />} />
           <Route path="ai-usage" element={<AiUsagePage />} />
+          <Route path="extension" element={<ExtensionPage />} />
           <Route path="filters" element={<FiltersPage />} />
           <Route path="history" element={<HistoryPage />} />
           <Route path="labels" element={<LabelsPage />} />

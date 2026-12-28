@@ -27,6 +27,7 @@ This repository is public: never add row contents, viewing figures, emails or ke
 | `label_change_reasons` | Why the admin changed a suggestion | Admin UI |
 | `viewer_consents` | What a viewer allowed on the page before linking YouTube | `link_youtube()`, `stop_cleanup()`, `unlink_youtube()` |
 | `cleanup_actions` | A video disliked or a channel unsubscribed for the viewer | `daily-sync`, `junk-cleanup` |
+| `extension_tokens` | The Chrome extension connected for a viewer | `issue_extension_token()`, `extension` |
 | `ai_channels` | A decision or suggestion: is this channel excluded, and as what? | 觀看分析, 標籤, `ep suggest-labels` |
 
 ```
@@ -63,16 +64,21 @@ managers (emails) >──< viewers ──< every other table, through viewer_id
   (`create_youtube_invite()`, `get_youtube_invite()`). No direct access for anyone signed in.
 
 ### `viewer_consents`
-- `version` (the text agreed to, `CONSENT_VERSION`), `allow_dislike`, `allow_unsubscribe`, `given_through` (`invite` or `owner`),
+- `version` (the text agreed to, `CONSENT_VERSION`), `allow_dislike`, `allow_unsubscribe`, `allow_hide`, `given_through` (`invite` or `owner`),
   `requested_by`, `agreed_at`, `ended_at`. At most one per viewer is active (`ended_at` null); older ones stay as a record.
 - Ends when a new consent replaces it, an owner stops the clean-up, or the account is unlinked. Viewers linked before
   2026-12-28 or with the CLI have none: send them a new invitation link.
 
 ### `cleanup_actions`
-- `kind` + `target_id` (video or channel), `channel_id`, `result` (`done`, `skipped` = not possible any more), `created_at`.
+- `kind` (`dislike`, `unsubscribe`, or `hide` = "don't recommend channel") + `target_id` (video or channel), `channel_id`, `result` (`done`, `skipped` = not possible any more), `created_at`.
 - Open work is not stored: `open_cleanup()` compares confirmed 不推薦 channels with `watch_history` and subscriptions each time.
   Removing a mark therefore cancels what is still open. Nothing done is undone or repeated.
 - `next_cleanup()` adds the consent and the daily limit. Deleted when another YouTube account is linked.
+
+### `extension_tokens`
+- One per viewer: `token_hash` (SHA-256; managers cannot read it), `reported_at` and `status` of the last run. The token can only
+  read the open channels (`get_extension_work()`) and record `hide` rows in `cleanup_actions`.
+- Works only while the consent with `allow_hide` is active. Deleted when an owner stops the clean-up or unlinks YouTube.
 
 ### `ai_usage`
 - One row per request of the in-app AI labelling: who, which step (`propose` labels or `label` channels), model,
@@ -218,7 +224,7 @@ the service role, which bypasses these rules, so `createRestStore()` adds the vi
 | `label_change_reasons` | read, insert |
 | `viewers` | read; owners rename, and delete through `delete_viewer()` |
 | `viewer_managers` | read, leave; owners add, change role, remove |
-| `viewer_consents`, `cleanup_actions` | read; owners end a consent through `stop_cleanup()` |
+| `viewer_consents`, `cleanup_actions`, `extension_tokens` (not the hash) | read; owners end a consent through `stop_cleanup()` |
 | `admins` | nothing |
 
 `set_channel_label()` saves an admin's label for one channel in `sources` and `ai_channels`

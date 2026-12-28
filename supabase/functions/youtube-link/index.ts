@@ -53,7 +53,9 @@ serveWithEnv(async (req, env) => {
   try {
     const channel = await exchangeCode({ ...env.googleWebClient, code, codeVerifier, redirectUri });
     await directory.linkYouTube(viewerId, "web", channel, { ...consent, ...asked });
-    return json(env, 200, { channelTitle: channel.channelTitle });
+    // The browser that just agreed can hand this to the Chrome extension.
+    const extensionToken = consent.hide ? await directory.issueExtensionToken(viewerId).catch(() => null) : null;
+    return json(env, 200, { channelTitle: channel.channelTitle, extensionToken });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (error instanceof LinkError) return json(env, 422, { error: error.code, message });

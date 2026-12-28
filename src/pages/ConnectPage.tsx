@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { CONSENT_VERSION } from "@shared/consent.ts";
 import { ConsentSwitch } from "@/components/ConsentSwitch";
+import { ExtensionConnect } from "@/components/ExtensionConnect";
 import { IconButton } from "@/components/IconButton";
 import { PrivacyNotice } from "@/components/PrivacyNotice";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -48,6 +49,7 @@ export function ConnectPage() {
   const [privacy, setPrivacy] = useState(false);
   const [dislike, setDislike] = useState(false);
   const [unsubscribe, setUnsubscribe] = useState(false);
+  const [hide, setHide] = useState(false);
 
   if (invite.isPending) return <Shell><Working text={t("common.loading")} /></Shell>;
   if (invite.isError) {
@@ -95,6 +97,7 @@ export function ConnectPage() {
           <p className="text-sm text-muted-foreground">{t("consent.optionalHint")}</p>
           <ConsentSwitch title={t("consent.dislike")} description={t("consent.dislikeHint")} checked={dislike} onChange={setDislike} />
           <ConsentSwitch title={t("consent.unsubscribe")} description={t("consent.unsubscribeHint")} checked={unsubscribe} onChange={setUnsubscribe} />
+          <ConsentSwitch title={t("consent.hide")} description={t("consent.hideHint")} checked={hide} onChange={setHide} />
         </section>
         <section className="space-y-2">
           <h2 className="font-medium">{t("privacy.title")}</h2>
@@ -119,7 +122,7 @@ export function ConnectPage() {
               onClick={() =>
                 target &&
                 start.mutate(
-                  { target, consent: { version: CONSENT_VERSION, dislike, unsubscribe } },
+                  { target, consent: { version: CONSENT_VERSION, dislike, unsubscribe, hide } },
                   { onError: (error) => toast.error(t(`youtube.errors.${youTubeLinkErrorCode(error)}`, { message: error.message })) },
                 )
               }
@@ -143,7 +146,7 @@ export function ConnectCallbackPage({ invite }: { invite: string }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { mutateAsync: finish } = useFinishYouTubeLink();
-  const [channel, setChannel] = useState<string | null>(null);
+  const [channel, setChannel] = useState<{ title: string; extensionToken: string | null } | null>(null);
   const started = useRef(false);
 
   useEffect(() => {
@@ -151,8 +154,8 @@ export function ConnectCallbackPage({ invite }: { invite: string }) {
     if (started.current) return;
     started.current = true;
     finish(params)
-      .then(({ channelTitle }) => {
-        setChannel(channelTitle);
+      .then(({ channelTitle, extensionToken }) => {
+        setChannel({ title: channelTitle, extensionToken });
         window.history.replaceState(null, "", "/connect");
       })
       .catch((error: Error) => navigate(`/connect?${new URLSearchParams({ invite, failed: youTubeLinkErrorCode(error) })}`, { replace: true }));
@@ -166,8 +169,14 @@ export function ConnectCallbackPage({ invite }: { invite: string }) {
           <CheckCircle2 className="h-6 w-6 text-primary" aria-hidden />
           {t("connect.doneTitle")}
         </CardTitle>
-        <CardDescription className="text-base">{t("connect.doneBody", { channel })}</CardDescription>
+        <CardDescription className="text-base">{t("connect.doneBody", { channel: channel.title })}</CardDescription>
       </CardHeader>
+      {channel.extensionToken && (
+        <CardContent className="space-y-3">
+          <h2 className="font-medium">{t("extension.title")}</h2>
+          <ExtensionConnect getToken={() => Promise.resolve(channel.extensionToken ?? "")} />
+        </CardContent>
+      )}
     </Shell>
   );
 }

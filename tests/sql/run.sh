@@ -15,6 +15,6 @@ for migration in supabase/migrations/*.sql; do
   case "$migration" in *_viewers.sql) sql -f tests/sql/single-family.sql >/dev/null ;; esac
   sql -1 -f "$migration" >/dev/null
 done
-result=$(for file in viewers cleanup; do sql -f "tests/sql/$file.sql" || echo "FAIL $file.sql stopped early"; done | grep -E '^(ok|FAIL) ')
+result=$(for file in viewers cleanup extension; do sql -f "tests/sql/$file.sql" || echo "FAIL $file.sql stopped early"; done | grep -E '^(ok|FAIL) ')
 echo "$result"
 ! echo "$result" | grep -q '^FAIL'

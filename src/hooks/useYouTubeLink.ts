@@ -92,14 +92,14 @@ export function useStartYouTubeLink() {
 export function useFinishYouTubeLink() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (params: URLSearchParams): Promise<{ target: LinkTarget; channelTitle: string }> => {
+    mutationFn: async (params: URLSearchParams): Promise<{ target: LinkTarget; channelTitle: string; extensionToken: string | null }> => {
       const pending = readPending();
       sessionStorage.removeItem(PENDING_KEY);
       // Also refuses an address that someone else sent to the user.
       if (!pending || params.get("state") !== pending.state) throw new YouTubeLinkError("expired");
       const code = params.get("code");
       if (!code) throw new YouTubeLinkError(params.get("error") === "access_denied" ? "cancelled" : "generic", params.get("error") ?? "no code");
-      const { channelTitle } = await callLink<{ channelTitle: string }>({
+      const { channelTitle, extensionToken } = await callLink<{ channelTitle: string; extensionToken?: string | null }>({
         ...pending.target,
         step: "finish",
         redirectUri: redirectUri(),
@@ -108,7 +108,7 @@ export function useFinishYouTubeLink() {
         consent: pending.consent,
       });
       await queryClient.invalidateQueries({ queryKey: VIEWERS_KEY });
-      return { target: pending.target, channelTitle };
+      return { target: pending.target, channelTitle, extensionToken: extensionToken ?? null };
     },
   });
 }

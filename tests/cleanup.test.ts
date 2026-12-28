@@ -77,9 +77,9 @@ test("the YouTube client rates and unsubscribes by subscription ID", async () =>
 });
 
 test("only a complete consent to the current text counts", () => {
-  const consent = { version: CONSENT_VERSION, dislike: true, unsubscribe: false };
+  const consent = { version: CONSENT_VERSION, dislike: true, unsubscribe: false, hide: false };
   assert.deepEqual(parseConsent({ ...consent, extra: 1 }), consent);
-  for (const value of [undefined, null, "yes", {}, { ...consent, version: "old" }, { ...consent, dislike: "true" }, { version: CONSENT_VERSION, dislike: true }]) {
+  for (const value of [undefined, null, "yes", {}, { ...consent, version: "old" }, { ...consent, dislike: "true" }, { version: CONSENT_VERSION, dislike: true, unsubscribe: true }]) {
     assert.equal(parseConsent(value), null);
   }
 });
@@ -97,6 +97,6 @@ test("the store asks for one viewer's work and sends the consent with the token"
   const channel = { refreshToken: "r", channelId: "UC", channelTitle: "t" };
   await directory.linkYouTube("me", "desktop", channel);
   assert.doesNotMatch(requests[2], /p_consent/);
-  await directory.linkYouTube("me", "web", channel, { version: "v", dislike: true, unsubscribe: false, givenThrough: "invite", requestedBy: "a@example.com" });
-  assert.match(requests[3], /"p_consent":\{"version":"v","dislike":true,"unsubscribe":false,"givenThrough":"invite","requestedBy":"a@example.com"\}/);
+  await directory.linkYouTube("me", "web", channel, { version: "v", dislike: true, unsubscribe: false, hide: true, givenThrough: "invite", requestedBy: "a@example.com" });
+  assert.match(requests[3], /"p_consent":\{"version":"v","dislike":true,"unsubscribe":false,"hide":true,"givenThrough":"invite","requestedBy":"a@example.com"\}/);
 });
