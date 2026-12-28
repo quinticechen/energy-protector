@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2, Copy, Loader2, LogIn } from "lucide-react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { CONSENT_VERSION } from "@shared/consent.ts";
 import { ConsentSwitch } from "@/components/ConsentSwitch";
@@ -44,6 +44,7 @@ function Working({ text }: { text: string }) {
 export function ConnectPage() {
   const { t } = useTranslation();
   const [params] = useSearchParams();
+  const { state } = useLocation() as { state: { message?: string } | null };
   const [token, viewerId] = [params.get("invite"), params.get("viewer")];
   const target: LinkTarget | null = token ? { invite: token } : viewerId ? { viewerId } : null;
   const failed = params.get("failed");
@@ -86,7 +87,7 @@ export function ConnectPage() {
       <CardContent className="space-y-5 text-base">
         {failed && (
           <Alert variant="destructive">
-            <AlertDescription>{t(`youtube.errors.${youTubeLinkErrorCode(failed)}`, { message: failed })}</AlertDescription>
+            <AlertDescription>{t(`youtube.errors.${youTubeLinkErrorCode(failed)}`, { message: state?.message ?? failed })}</AlertDescription>
           </Alert>
         )}
         <div>
@@ -114,6 +115,7 @@ export function ConnectPage() {
           <ConsentSwitch title={t("consent.adult")} description={t("consent.adultHint")} checked={adult} onChange={setAdult} />
         </section>
         <p className="text-sm text-muted-foreground">{t("connect.googleNote")}</p>
+        {invite.data.channelTitle && <p className="rounded-md bg-muted px-3 py-2 font-medium">{t("connect.chooseAccount", { channel: invite.data.channelTitle })}</p>}
         {inAppBrowser ? (
           <div className="flex items-center gap-2 rounded-md border px-3 py-2">
             <span className="flex-1">{t("connect.inAppBrowser")}</span>
@@ -167,7 +169,7 @@ export function ConnectCallbackPage({ invite }: { invite: string }) {
         setChannel({ title: channelTitle, extensionToken });
         window.history.replaceState(null, "", "/connect");
       })
-      .catch((error: Error) => navigate(`/connect?${new URLSearchParams({ invite, failed: youTubeLinkErrorCode(error) })}`, { replace: true }));
+      .catch((error: Error) => navigate(`/connect?${new URLSearchParams({ invite, failed: youTubeLinkErrorCode(error) })}`, { replace: true, state: { message: error.message } }));
   }, [finish, invite, navigate, params]);
 
   if (channel === null) return <Shell><Working text={t("youtube.linking")} /></Shell>;
@@ -183,7 +185,7 @@ export function ConnectCallbackPage({ invite }: { invite: string }) {
       {channel.extensionToken && (
         <CardContent className="space-y-3">
           <h2 className="font-medium">{t("extension.title")}</h2>
-          <ExtensionConnect getToken={() => Promise.resolve(channel.extensionToken ?? "")} />
+          <ExtensionConnect token={channel.extensionToken} />
         </CardContent>
       )}
     </Shell>

@@ -1,7 +1,7 @@
 import type { CleanupAction, CleanupStore } from "./cleanup.ts";
 import type { ConsentRecord } from "./consent.ts";
 import type { RetentionStore } from "./dataRetention.ts";
-import type { ExtensionStatus, ExtensionWork } from "./extension.ts";
+import type { ExtensionRun, ExtensionWork } from "./extension.ts";
 import type { SourcePatch, SubscriptionStore } from "./subscriptionSync.ts";
 import type { SyncStore, SyncSummary } from "./syncJob.ts";
 import type { FilterSettings, LiveStatus, ManagedPlaylist, Source, SourceKind, SourceOrigin, Topic, VideoRecord } from "./types.ts";
@@ -117,6 +117,7 @@ export interface Viewer {
   linked: boolean;
   /** Their own YouTube channel. */
   channelId: string | null;
+  channelTitle: string | null;
 }
 
 export type ManagerRole = "owner" | "manager";
@@ -150,7 +151,9 @@ export interface ViewerDirectory {
   getExtensionWork(token: string): Promise<ExtensionWork | null>;
   /** These two return false for such a token. */
   recordExtensionHide(token: string, channelId: string): Promise<boolean>;
-  reportExtensionRun(token: string, status: ExtensionStatus): Promise<boolean>;
+  reportExtensionRun(token: string, run: ExtensionRun): Promise<boolean>;
+  /** The connection was removed in the extension. */
+  endExtension(token: string): Promise<void>;
 }
 
 interface RestOptions {
@@ -187,11 +190,11 @@ export function createViewerDirectory(options: RestOptions): ViewerDirectory {
   const request = createRequest(options);
   return {
     async listViewers() {
-      const rows = await request<{ id: string; name: string; youtube_linked_at: string | null; youtube_channel_id: string | null }[]>(
+      const rows = await request<{ id: string; name: string; youtube_linked_at: string | null; youtube_channel_id: string | null; youtube_channel_title: string | null }[]>(
         "GET",
-        "viewers?select=id,name,youtube_linked_at,youtube_channel_id&order=created_at",
+        "viewers?select=id,name,youtube_linked_at,youtube_channel_id,youtube_channel_title&order=created_at",
       );
-      return rows.map((row) => ({ id: row.id, name: row.name, linked: row.youtube_linked_at !== null, channelId: row.youtube_channel_id }));
+      return rows.map((row) => ({ id: row.id, name: row.name, linked: row.youtube_linked_at !== null, channelId: row.youtube_channel_id, channelTitle: row.youtube_channel_title }));
     },
 
     async managerRole(viewerId, email) {
@@ -234,7 +237,9 @@ export function createViewerDirectory(options: RestOptions): ViewerDirectory {
     issueExtensionToken: (viewerId) => request("POST", "rpc/issue_extension_token", { p_viewer_id: viewerId }),
     getExtensionWork: (token) => request("POST", "rpc/get_extension_work", { p_token: token }),
     recordExtensionHide: (token, channelId) => request("POST", "rpc/record_extension_hide", { p_token: token, p_channel_id: channelId }),
-    reportExtensionRun: (token, status) => request("POST", "rpc/report_extension_run", { p_token: token, p_status: status }),
+    reportExtensionRun: (token, { status, checked, hidden }) =>
+      request("POST", "rpc/report_extension_run", { p_token: token, p_status: status, p_checked: checked, p_hidden: hidden }),
+    endExtension: (token) => request("POST", "rpc/end_extension", { p_token: token }),
   };
 }
 

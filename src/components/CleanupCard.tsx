@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { CircleStop, Plug, Settings, ThumbsDown } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { ExtensionLastRun } from "@/components/ExtensionLastRun";
 import { IconButton } from "@/components/IconButton";
 import {
   AlertDialog,
@@ -18,14 +19,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCleanupStatus, useRunCleanup, useStopCleanup } from "@/hooks/useCleanup";
 import { useViewerContext } from "@/hooks/useViewers";
-import { formatDateTime } from "@/lib/format";
 
 /** What happens on YouTube to channels marked 不推薦, and what the viewer allowed. */
 export function CleanupCard() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { current, email } = useViewerContext();
-  const status = useCleanupStatus();
+  const status = useCleanupStatus(current.id);
   const run = useRunCleanup();
   const stop = useStopCleanup();
 
@@ -64,7 +64,7 @@ export function CleanupCard() {
         <div className="flex gap-1">
           {allowed ? (
             <>
-              {allowHide && isOwner && <IconButton icon={Plug} label={t("extension.title")} variant={extension ? "ghost" : "default"} onClick={() => navigate("/extension")} />}
+              {allowHide && isOwner && <IconButton icon={Plug} label={t("extension.title")} variant={extension ? "ghost" : "default"} onClick={() => navigate("/viewers")} />}
               <IconButton icon={ThumbsDown} label={t("cleanup.run")} variant="default" disabled={open === 0} loading={run.isPending} onClick={runNow} />
               {isOwner && (
                 <AlertDialog>
@@ -99,13 +99,7 @@ export function CleanupCard() {
           ))}
         </ul>
         {allowHide ? (
-          <p className={extension?.status && extension.status !== "ok" ? "text-destructive" : "text-muted-foreground"}>
-            {!extension
-              ? t("extension.notConnected")
-              : extension.reportedAt && extension.status
-                ? t(`extension.status.${extension.status}`, { date: formatDateTime(extension.reportedAt, i18n.language) })
-                : t("extension.waiting")}
-          </p>
+          extension ? <ExtensionLastRun extension={extension} /> : <p className="text-muted-foreground">{t("extension.notConnected")}</p>
         ) : (
           <p className="text-muted-foreground">{t("cleanup.byHand")}</p>
         )}

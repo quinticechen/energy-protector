@@ -20,8 +20,8 @@ const NAV_ITEMS = [
   { to: "/ai-usage", key: "nav.aiUsage" },
   { to: "/viewers", key: "nav.viewers" },
 ] as const;
-/** The names of pages, for screen readers; the extension page is not in the menu. */
-const PAGE_TITLES = new Map<string, string>([...NAV_ITEMS.map(({ to, key }) => [to, key] as const), ["/extension", "extension.title"]]);
+/** The names of pages, for screen readers. */
+const PAGE_TITLES = new Map<string, string>(NAV_ITEMS.map(({ to, key }) => [to, key]));
 
 export function AppLayout() {
   const { t } = useTranslation();

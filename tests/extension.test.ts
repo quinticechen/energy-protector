@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { EXTENSION_STATUSES } from "../supabase/functions/_shared/extension.ts";
+import { EXTENSION_VERSION } from "../src/lib/extension.ts";
+import { EXTENSION_STATUSES, MAX_VIDEO_CHANNELS } from "../supabase/functions/_shared/extension.ts";
 
 interface YouTubeData {
   initialData(html: string): unknown;
@@ -59,4 +60,16 @@ test("the extension's texts exist in both languages for every status", () => {
   const [zh, en] = ["zh_TW", "en"].map((code) => Object.keys(JSON.parse(read(`_locales/${code}/messages.json`)) as object));
   assert.deepEqual(zh, en);
   for (const status of EXTENSION_STATUSES) assert.ok(zh.includes(`status_${status}`), status);
+});
+
+test("the site and the server know this version of the extension", () => {
+  assert.equal((JSON.parse(read("manifest.json")) as { version: string }).version, EXTENSION_VERSION);
+  assert.match(read("background.js"), new RegExp(`const LIMIT = ${MAX_VIDEO_CHANNELS};`));
+});
+
+test("every text the extension asks for exists", () => {
+  const texts = Object.keys(JSON.parse(read("_locales/en/messages.json")) as object);
+  const asked = [...read("popup.js").matchAll(/text\((?:[\w.]+ \? "(\w+)" : )?"(\w+)"/g)].flatMap(([, first, second]) => [first, second].filter(Boolean));
+  assert.ok(asked.length > 10);
+  assert.deepEqual(asked.filter((key) => !texts.includes(key)), []);
 });

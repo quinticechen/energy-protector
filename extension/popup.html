@@ -2,13 +2,23 @@
 <html>
   <head>
     <meta charset="UTF-8" />
+    <title>Handpicked</title>
     <style>
-      body { width: 280px; margin: 0; padding: 16px; font: 14px/1.5 system-ui, sans-serif; color: #1c2321; }
+      body { width: 340px; margin: 0; padding: 16px; font: 14px/1.5 system-ui, sans-serif; color: #1c2321; }
       h1 { margin: 0 0 8px; font-size: 15px; }
-      p { margin: 0 0 8px; }
-      div { display: flex; justify-content: flex-end; gap: 8px; }
-      button { width: 36px; height: 36px; border: 1px solid #d5dcd9; border-radius: 6px; background: #fff; cursor: pointer; }
+      p { margin: 0 0 4px; overflow-wrap: anywhere; }
+      ul { margin: 0; padding: 0; list-style: none; }
+      li { margin-bottom: 8px; padding: 8px 12px; border: 1px solid #d5dcd9; border-radius: 6px; }
+      .head { display: flex; align-items: center; gap: 8px; }
+      .head strong { flex: 1; overflow-wrap: anywhere; }
+      .badge { padding: 0 8px; border-radius: 999px; background: #e3efe9; color: #1d4f3c; font-size: 12px; }
+      .ended { background: #fbe4e1; color: #93231a; }
+      .problem { color: #93231a; }
+      .quiet { color: #56605c; }
+      .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+      button { width: 36px; height: 36px; border: 1px solid #d5dcd9; border-radius: 6px; background: #fff; color: inherit; cursor: pointer; }
       button:disabled { opacity: 0.5; cursor: default; }
+      .head button { width: 28px; height: 28px; border: 0; }
       #run { background: #26654d; color: #fff; }
       svg { width: 16px; height: 16px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
       [hidden] { display: none; }
@@ -16,13 +26,16 @@
   </head>
   <body>
     <h1 id="title"></h1>
-    <p id="connection"></p>
-    <p id="last"></p>
-    <p id="status"></p>
-    <div id="actions" hidden>
-      <button id="disconnect"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
-      <button id="run"><svg viewBox="0 0 24 24"><path d="m6 3 14 9-14 9z" /></svg></button>
+    <p id="empty" hidden></p>
+    <ul id="connections"></ul>
+    <p id="running" role="status" hidden></p>
+    <p id="check" class="quiet" role="status"></p>
+    <p id="hint" class="quiet" hidden></p>
+    <div class="actions">
+      <button id="open"><svg viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg></button>
+      <button id="run" hidden><svg viewBox="0 0 24 24"><path d="m6 3 14 9-14 9z" /></svg></button>
     </div>
+    <template id="remove-icon"><button><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" /></svg></button></template>
     <script src="popup.js"></script>
   </body>
 </html>

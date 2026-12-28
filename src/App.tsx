@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AppLayout } from "@/components/AppLayout";
 import { AuthGate } from "@/components/AuthGate";
@@ -10,7 +10,6 @@ import { pendingInvite } from "@/hooks/useYouTubeLink";
 import { LEGAL_PATHS } from "@/lib/legal";
 import { YOUTUBE_CALLBACK_PATH } from "@/lib/supabase";
 import { AiUsagePage } from "@/pages/AiUsagePage";
-import { ExtensionPage } from "@/pages/ExtensionPage";
 import { FiltersPage } from "@/pages/FiltersPage";
 import { HistoryPage } from "@/pages/HistoryPage";
 import { LabelsPage } from "@/pages/LabelsPage";
@@ -33,7 +32,7 @@ function ManagerApp() {
         <Route element={<AppLayout />}>
           <Route index element={<SourcesPage />} />
           <Route path="ai-usage" element={<AiUsagePage />} />
-          <Route path="extension" element={<ExtensionPage />} />
+          <Route path="extension" element={<Navigate to="/viewers" replace />} />
           <Route path="filters" element={<FiltersPage />} />
           <Route path="history" element={<HistoryPage />} />
           <Route path="labels" element={<LabelsPage />} />
@@ -47,11 +46,15 @@ function ManagerApp() {
   );
 }
 
-/** Google returns both managers and invited viewers to the same address. */
-function CallbackRoute() {
+/**
+ * Google returns both managers and invited viewers to the same address. Not a route of its own: the routes
+ * in ManagerApp would then count from that address, and show the start page instead of finishing the link.
+ */
+function ManagerOrInvited() {
+  const { pathname } = useLocation();
   // Read once: finishing the link forgets it.
   const [invite] = useState(pendingInvite);
-  return invite ? <ConnectCallbackPage invite={invite} /> : <ManagerApp />;
+  return invite && pathname === YOUTUBE_CALLBACK_PATH ? <ConnectCallbackPage invite={invite} /> : <ManagerApp />;
 }
 
 export function App() {
@@ -64,8 +67,7 @@ export function App() {
             {LEGAL_PATHS.map((document) => (
               <Route key={document} path={`/${document}`} element={<LegalPage document={document} />} />
             ))}
-            <Route path={YOUTUBE_CALLBACK_PATH} element={<CallbackRoute />} />
-            <Route path="*" element={<ManagerApp />} />
+            <Route path="*" element={<ManagerOrInvited />} />
           </Routes>
           <CookieBanner />
         </BrowserRouter>

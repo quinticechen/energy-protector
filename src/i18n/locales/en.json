@@ -383,8 +383,8 @@
       "unauthorized": "Only owners can link YouTube.",
       "scope_missing": "The YouTube permission was not ticked. Link again and tick it.",
       "no_channel": "This Google account has no YouTube channel. Create one on YouTube first, or use another account.",
-      "channel_in_use": "This channel is already linked to another viewer. Use another account.",
-      "different_channel": "This is not the channel linked before, so nothing changed. Use the original account; to switch, an owner has to unlink first.",
+      "channel_in_use": "You chose \"{{message}}\", which is already linked to another viewer, so nothing changed. Sign in again with this viewer's own account.",
+      "different_channel": "You chose \"{{message}}\", which is not the channel linked before, so nothing changed and your agreement was not saved. Sign in again with the original account; to switch, an owner has to unlink first.",
       "generic": "Could not link: {{message}}",
       "invite_invalid": "This link has expired, was used, or was replaced. Ask the sender for a new one.",
       "consent_missing": "The consent page has changed. Please read it and agree again.",
@@ -419,7 +419,8 @@
     "doneTitle": "All done, thank you!",
     "doneBody": "Playlists will appear on the YouTube channel \"{{channel}}\". You can close this page.",
     "introOwner": "You are about to link the YouTube account of \"{{name}}\". If it is not your own account, hand the screen to its owner and let them read this and decide.",
-    "readFirst": "Read the above and turn on both required agreements to sign in"
+    "readFirst": "Read the above and turn on both required agreements to sign in",
+    "chooseAccount": "When Google asks which account to use, choose the one with the YouTube channel \"{{channel}}\"."
   },
   "aiLabels": {
     "title": "Label with AI",
@@ -533,18 +534,40 @@
     "byHand": "You can also choose \"Don't recommend channel\" by hand on the viewer's YouTube home page (⋮ next to a video). To automate it, the viewer agrees on the consent page and the Chrome extension is installed.",
     "hide": "Don't recommend channel"
   },
+  "cleanupSetup": {
+    "title": "Clearing not-recommended channels",
+    "states": {
+      "off": "Off",
+      "attention": "Needs attention",
+      "on": "Active"
+    },
+    "consent": "The viewer's agreement",
+    "separator": ", ",
+    "agreed": "Agreed: {{items}} ({{date}})",
+    "notAgreed": "Not agreed yet. Send them a link with the paper plane above, or use the icon here to let them agree on this device.",
+    "notLinked": "YouTube is not linked yet. Linking asks for this too.",
+    "askHere": "Let them agree on this device",
+    "extension": "Chrome extension",
+    "hideFirst": "The viewer has to agree to \"Don't recommend channel\" before it can be connected.",
+    "connectNow": "Not connected. If this browser is signed in to this viewer's YouTube, connect it with the icon.",
+    "installFirst": "Not connected. First install or update the extension in the browser that is signed in to this viewer's YouTube (see below on this page).",
+    "here": "Connected in this browser.",
+    "elsewhere": "Connected in another browser.",
+    "connected": "Connected.",
+    "progress": "{{open}} waiting, {{done}} done.",
+    "moveHere": "Use this browser instead"
+  },
   "extension": {
-    "title": "Connect the Chrome extension",
-    "forViewer": "Lets the extension choose \"Don't recommend channel\" for \"{{name}}\".",
-    "where": "Open this page in Chrome on a computer that is signed in to this viewer's YouTube account. A separate Chrome profile with only that account works best.",
-    "ready": "Installed and ready to connect",
+    "title": "The Chrome extension in this browser",
+    "where": "\"Don't recommend channel\" is chosen by an extension inside the browser. Install it on the computer that is signed in to the viewer's YouTube account, best in a browser profile with only that account.",
+    "ready": "Installed. Viewers connected in this browser: {{count}}. A run works for the viewer whose YouTube account is signed in.",
     "missing": "The extension is not installed in this browser.",
     "connect": "Connect the extension",
     "checkAgain": "Check again",
-    "connected": "Connected. It works once a day while Chrome is open; click the extension's icon to run it now.",
+    "connected": "Connected. It works once a day while the browser is open; click the extension's icon to run it now.",
     "refused": "the extension did not accept the permission",
     "error": "Could not connect: {{message}}",
-    "notConnected": "No Chrome extension is connected, so \"Don't recommend channel\" is not chosen automatically yet.",
+    "notConnected": "No Chrome extension is connected, so \"Don't recommend channel\" is not chosen automatically yet. Connect it under Viewers.",
     "waiting": "The Chrome extension is connected and has not run yet.",
     "status": {
       "ok": "The Chrome extension last ran on {{date}}.",
@@ -557,8 +580,13 @@
     "steps": {
       "download": "Use the download icon, unzip the file and keep the folder where it will not be moved or deleted.",
       "load": "Enter chrome://extensions in the address bar, turn on Developer mode and choose \"Load unpacked\". Select the extension folder inside energy-protector-main; the outer folder fails with \"Manifest file is missing\".",
-      "return": "Come back to this page without reloading it and use the connect icon. A manager can also connect it later."
-    }
+      "replace": "Replace the earlier extension folder with the new one, then open chrome://extensions and reload Handpicked there. Connected viewers are kept.",
+      "return": "Come back to this page without reloading it and use the check icon."
+    },
+    "outdated": "The extension in this browser is an old version. Update it before connecting.",
+    "connecting": "Connecting the extension…",
+    "pressed": "Looked for {{checked}} channels and handled {{hidden}}.",
+    "pressedNone": "Nothing was chosen, because YouTube did not recommend these channels."
   },
   "legal": {
     "navigation": "Legal documents",

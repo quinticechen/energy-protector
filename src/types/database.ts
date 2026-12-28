@@ -538,7 +538,9 @@ export type Database = {
           allow_hide: boolean
           allow_unsubscribe: boolean
           disliked: number
+          extension_checked: number | null
           extension_connected_at: string | null
+          extension_hidden: number | null
           extension_reported_at: string | null
           extension_status: string | null
           hidden: number
