@@ -1,21 +1,29 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, Download, Plug, RefreshCw } from "lucide-react";
+import { CheckCircle2, Plug } from "lucide-react";
+import { ExtensionInstall } from "@/components/ExtensionInstall";
 import { IconButton } from "@/components/IconButton";
-import { connectExtension, isExtensionInstalled } from "@/lib/extension";
+import { useBrowserExtension } from "@/hooks/useCleanup";
+import { connectExtension } from "@/lib/extension";
 
-const DOWNLOAD_URL = "https://github.com/quinticechen/energy-protector/archive/refs/heads/main.zip";
-const STEPS = ["download", "load", "return"] as const;
-
-/** Hands the permission just given to the Chrome extension in this browser. */
-export function ExtensionConnect({ getToken }: { getToken: () => Promise<string> }) {
+/** Hands the permission the viewer just gave to the Chrome extension in this browser, as soon as it is there. */
+export function ExtensionConnect({ token }: { token: string }) {
   const { t } = useTranslation();
-  const installed = useQuery({ queryKey: ["extension-installed"], queryFn: isExtensionInstalled, refetchOnWindowFocus: true, gcTime: 0 });
+  const extension = useBrowserExtension();
   const connect = useMutation({
     mutationFn: async () => {
-      if (!(await connectExtension(await getToken()))) throw new Error(t("extension.refused"));
+      if (!(await connectExtension(token))) throw new Error(t("extension.refused"));
     },
   });
+  const { mutate } = connect;
+  const ready = extension.data ? !extension.data.outdated : false;
+  const started = useRef(false);
+  useEffect(() => {
+    if (!ready || started.current) return;
+    started.current = true;
+    mutate();
+  }, [mutate, ready]);
 
   if (connect.isSuccess) {
     return (
@@ -25,32 +33,20 @@ export function ExtensionConnect({ getToken }: { getToken: () => Promise<string>
       </p>
     );
   }
-  return (
-    <div className="space-y-3">
-      <p>{t("extension.where")}</p>
-      <div className="flex items-center gap-2 rounded-md border px-3 py-2">
-        <span className="flex-1">{t(installed.data ? "extension.ready" : installed.isPending ? "common.loading" : "extension.missing")}</span>
-        {installed.data ? (
-          <IconButton icon={Plug} label={t("extension.connect")} variant="default" loading={connect.isPending} onClick={() => connect.mutate()} />
-        ) : (
-          <>
-            <IconButton icon={Download} label={t("extension.download")} variant="default" onClick={() => window.location.assign(DOWNLOAD_URL)} />
-            <IconButton icon={RefreshCw} label={t("extension.checkAgain")} loading={installed.isFetching} onClick={() => void installed.refetch()} />
-          </>
-        )}
+  if (!ready) {
+    return (
+      <div className="space-y-3">
+        <p>{t("extension.where")}</p>
+        <ExtensionInstall extension={extension} />
       </div>
-      {installed.data === false && (
-        <ol className="list-decimal space-y-1 pl-5 text-sm">
-          {STEPS.map((step) => (
-            <li key={step}>{t(`extension.steps.${step}`)}</li>
-          ))}
-        </ol>
-      )}
-      {connect.isError && (
-        <p className="text-sm text-destructive" role="alert">
-          {t("extension.error", { message: connect.error.message })}
-        </p>
-      )}
+    );
+  }
+  return (
+    <div className="flex items-center gap-2 rounded-md border px-3 py-2">
+      <span className={connect.isError ? "flex-1 text-destructive" : "flex-1"} role="status">
+        {connect.isError ? t("extension.error", { message: connect.error.message }) : t("extension.connecting")}
+      </span>
+      <IconButton icon={Plug} label={t("extension.connect")} variant="default" loading={connect.isPending} onClick={() => mutate()} />
     </div>
   );
 }

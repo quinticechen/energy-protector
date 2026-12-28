@@ -27,9 +27,12 @@ function readPending(): PendingLink | null {
   return stored ? (JSON.parse(stored) as PendingLink) : null;
 }
 
+/** Whose account is being linked in this tab, if any. */
+export const pendingTarget = (): LinkTarget | null => readPending()?.target ?? null;
+
 /** The invitation being answered in this tab, if any. */
 export function pendingInvite(): string | null {
-  const target = readPending()?.target;
+  const target = pendingTarget();
   return target && "invite" in target ? target.invite : null;
 }
 
@@ -98,7 +101,7 @@ export function useLinkRequest(target: LinkTarget | null) {
     retry: false,
     queryFn: () => {
       if (!target) throw new YouTubeLinkError("invite_invalid");
-      return callLink<{ viewerName: string; invitedBy: string }>({ ...target, step: "invite" });
+      return callLink<{ viewerName: string; invitedBy: string; channelTitle?: string | null }>({ ...target, step: "invite" });
     },
   });
 }

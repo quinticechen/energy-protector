@@ -3,13 +3,24 @@ const ANSWER_MS = 1500;
 /** Connecting asks the server whether the token is valid. */
 const CONNECT_MS = 15_000;
 
-interface ExtensionMessage {
-  source: "handpicked-extension";
-  type: "pong" | "connected";
-  ok?: boolean;
+/** The version in extension/manifest.json. Older ones are asked to update. */
+export const EXTENSION_VERSION = "0.2.0";
+
+export interface BrowserExtension {
+  outdated: boolean;
+  /** Viewers connected in this browser. */
+  viewerIds: string[];
 }
 
-function send(message: { type: "ping" } | { type: "connect"; token: string }, answer: ExtensionMessage["type"], timeoutMs: number): Promise<ExtensionMessage | null> {
+interface ExtensionMessage {
+  source: "handpicked-extension";
+  type: "pong" | "connections" | "connected";
+  ok?: boolean;
+  version?: string;
+  viewerIds?: string[];
+}
+
+function send(message: { type: "ping" | "connections" } | { type: "connect"; token: string }, answer: ExtensionMessage["type"], timeoutMs: number): Promise<ExtensionMessage | null> {
   return new Promise((resolve) => {
     const finish = (result: ExtensionMessage | null) => {
       window.removeEventListener("message", listen);
@@ -26,8 +37,14 @@ function send(message: { type: "ping" } | { type: "connect"; token: string }, an
   });
 }
 
-export async function isExtensionInstalled(): Promise<boolean> {
-  return (await send({ type: "ping" }, "pong", ANSWER_MS)) !== null;
+/** The extension in this browser; null if it is not installed. */
+export async function findExtension(): Promise<BrowserExtension | null> {
+  const pong = await send({ type: "ping" }, "pong", ANSWER_MS);
+  if (!pong) return null;
+  // Version 0.1 did not say which it is, and knows no more than one viewer.
+  if (!pong.version || pong.version.localeCompare(EXTENSION_VERSION, "en", { numeric: true }) < 0) return { outdated: true, viewerIds: [] };
+  const answer = await send({ type: "connections" }, "connections", CONNECT_MS);
+  return { outdated: false, viewerIds: answer?.viewerIds ?? [] };
 }
 
 export async function connectExtension(token: string): Promise<boolean> {

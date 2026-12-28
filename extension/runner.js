@@ -5,7 +5,6 @@ void (async () => {
   const { initialData, recommendations, isSignedIn } = globalThis.HandpickedYouTube;
   /** Nobody needs this to be fast, and YouTube should not be flooded. */
   const PAUSE_MS = 15_000;
-  const VIDEOS_PER_CHANNEL = 2;
   const MAX_FAILURES = 3;
 
   const ask = (message) => chrome.runtime.sendMessage(message);
@@ -30,12 +29,16 @@ void (async () => {
     });
 
   async function run() {
-    const job = await ask({ type: "job" });
-    if (!job) return null;
+    const accounts = await ask({ type: "accounts" });
+    if (!accounts) return null;
     const home = await read("/");
     if (!isSignedIn(home)) return "signed_out";
     // Never act on another account, such as the manager's own.
-    if (!(await read("/account_advanced")).includes(job.accountId)) return "wrong_account";
+    const settings = await read("/account_advanced");
+    const account = accounts.find((item) => settings.includes(item.accountId));
+    if (!account) return "wrong_account";
+    const job = await ask({ type: "account", viewerId: account.viewerId });
+    if (!job) return null;
 
     const open = new Map(job.channels.map((channel) => [channel.channelId, channel]));
     let offered = 0;
@@ -58,7 +61,7 @@ void (async () => {
 
     for (const { channelId, videoIds } of job.channels.slice(0, job.limit)) {
       // Reading a page does not play the video, so it does not count as watched.
-      for (const videoId of videoIds.slice(0, VIDEOS_PER_CHANNEL)) {
+      for (const videoId of videoIds) {
         if (!open.has(channelId)) break;
         const cards = recommendations(initialData(await read(`/watch?v=${encodeURIComponent(videoId)}`)));
         offered += cards.length;
@@ -66,7 +69,7 @@ void (async () => {
         if (!card) await sleep(PAUSE_MS);
         else if (!(await handle(card))) return "youtube_changed";
       }
-      await ask({ type: "tried", channelId });
+      await ask({ type: "tried", channelId, found: !open.has(channelId) });
     }
     return offered === 0 ? "youtube_changed" : "ok";
   }

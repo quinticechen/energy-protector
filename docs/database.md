@@ -77,8 +77,9 @@ managers (emails) >──< viewers ──< every other table, through viewer_id
 - `next_cleanup()` adds the consent and the daily limit. Deleted when YouTube is unlinked.
 
 ### `extension_tokens`
-- One per viewer: `token_hash` (SHA-256; managers cannot read it), `reported_at` and `status` of the last run. The token can only
-  read the open channels (`get_extension_work()`) and record `hide` rows in `cleanup_actions`.
+- One per viewer: `token_hash` (SHA-256; managers cannot read it), `connected_at`, and of the last run `reported_at`, `status`,
+  `checked` and `hidden`. `pending_hash` is a token handed out but not used; its first use makes it the connection. The token can only
+  read the open channels (`get_extension_work()`), record `hide` rows in `cleanup_actions` and end itself (`end_extension()`).
 - Works only while the consent with `allow_hide` is active. Deleted when an owner stops the clean-up or unlinks YouTube.
 
 ### `ai_usage`

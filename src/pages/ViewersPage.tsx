@@ -1,4 +1,5 @@
 import { CreateViewerCard } from "@/components/CreateViewerCard";
+import { ExtensionCard } from "@/components/ExtensionCard";
 import { ViewerCard } from "@/components/ViewerCard";
 import { useViewerContext } from "@/hooks/useViewers";
 
@@ -9,6 +10,7 @@ export function ViewersPage() {
       {viewers.map((viewer) => (
         <ViewerCard key={viewer.id} viewer={viewer} />
       ))}
+      <ExtensionCard />
       {canCreate && <CreateViewerCard viewers={viewers} onCreated={select} />}
     </div>
   );

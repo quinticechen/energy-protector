@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Trash2, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { MAX_VIEWER_NAME } from "@/components/CreateViewerCard";
+import { CleanupSetup } from "@/components/CleanupSetup";
 import { IconButton } from "@/components/IconButton";
 import { InlineField } from "@/components/InlineField";
 import { YouTubeLinkStatus } from "@/components/YouTubeLinkStatus";
@@ -120,6 +121,7 @@ export function ViewerCard({ viewer }: { viewer: Viewer }) {
       <CardContent className="space-y-3">
         <h3 className="text-sm font-medium">YouTube</h3>
         <YouTubeLinkStatus viewer={viewer} canEdit={isOwner} />
+        <CleanupSetup viewer={viewer} canEdit={isOwner} />
         <h3 className="pt-2 text-sm font-medium">{t("viewers.managers")}</h3>
         <ul className="divide-y rounded-md border">
           {viewer.managers.map((manager) => {
