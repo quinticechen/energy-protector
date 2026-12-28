@@ -104,18 +104,17 @@ insert into results select 'history per viewer', (select count(distinct viewer_i
 set local role authenticated;
 select pg_temp.sign_in('nobody@example.com');
 create function pg_temp.unlink_error(p_viewer uuid) returns text language plpgsql as $$
-begin perform public.unlink_youtube(p_viewer); return null; exception when others then return sqlerrm; end $$;
-insert into results select 'stranger cannot unlink', pg_temp.unlink_error(:'me') = 'not_allowed';
+begin perform public.forget_youtube(p_viewer); return null; exception when others then return sqlerrm; end $$;
+insert into results select 'only youtube-link may unlink', pg_temp.unlink_error(:'me') like 'permission denied%';
 select pg_temp.sign_in('boss@example.com');
-select public.unlink_youtube(:'me');
 reset role;
+select public.forget_youtube(:'me');
 insert into results select 'unlink forgets the token', public.get_youtube_token(:'me') is null and (select youtube_linked_at is null from public.viewers where id = :'me');
-insert into public.managed_playlists (viewer_id, key, youtube_playlist_id, title) values (:'me', 'daily', 'PLold', 'x');
 select public.link_youtube(:'me', 'token-3', 'web', 'UCme', 'My channel');
+insert into public.managed_playlists (viewer_id, key, youtube_playlist_id, title) values (:'me', 'daily', 'PLold', 'x');
+select public.link_youtube(:'me', 'token-3b', 'web', 'UCme', 'My channel');
 insert into results select 'same channel keeps its playlists', exists (select 1 from public.managed_playlists where viewer_id = :'me' and youtube_playlist_id = 'PLold');
-set local role authenticated;
-select public.unlink_youtube(:'me');
-reset role;
+select public.forget_youtube(:'me');
 select public.link_youtube(:'me', 'token-4', 'web', 'UCother', 'Other');
 insert into results select 'new channel starts new playlists', not exists (select 1 from public.managed_playlists where viewer_id = :'me');
 

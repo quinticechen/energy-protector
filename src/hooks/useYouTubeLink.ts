@@ -1,39 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FunctionsHttpError } from "@supabase/supabase-js";
 import type { Consent } from "@shared/consent.ts";
 import { codeChallengeOf, randomToken } from "@shared/youtubeLink.ts";
 import { VIEWERS_KEY } from "@/hooks/useViewers";
 import { supabase, YOUTUBE_CALLBACK_PATH } from "@/lib/supabase";
+import { callLink, unlinkYouTube, YouTubeLinkError } from "@/lib/youtubeLinkApi";
+
+export { youTubeLinkErrorCode } from "@/lib/youtubeLinkApi";
 
 const PENDING_KEY = "handpicked-youtube-link";
-
-const LINK_ERRORS = [
-  "cancelled",
-  "expired",
-  "not_configured",
-  "unauthorized",
-  "scope_missing",
-  "no_channel",
-  "channel_in_use",
-  "different_channel",
-  "invite_invalid",
-  "consent_missing",
-] as const;
-export type YouTubeLinkErrorCode = (typeof LINK_ERRORS)[number] | "generic";
-
-export class YouTubeLinkError extends Error {
-  readonly code: YouTubeLinkErrorCode;
-  constructor(code: YouTubeLinkErrorCode, message: string = code) {
-    super(message);
-    this.code = code;
-  }
-}
-
-/** The error's code, also for one passed on in an address. */
-export function youTubeLinkErrorCode(error: Error | string): YouTubeLinkErrorCode {
-  if (typeof error === "string") return LINK_ERRORS.find((code) => code === error) ?? "generic";
-  return error instanceof YouTubeLinkError ? error.code : "generic";
-}
 
 /** Whose account is being linked: a viewer the signed-in user owns, or the one an invitation is for. */
 export type LinkTarget = { viewerId: string } | { invite: string };
@@ -57,17 +31,6 @@ function readPending(): PendingLink | null {
 export function pendingInvite(): string | null {
   const target = readPending()?.target;
   return target && "invite" in target ? target.invite : null;
-}
-
-async function callLink<T>(body: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.functions.invoke<T>("youtube-link", { body });
-  if (error instanceof FunctionsHttpError) {
-    const answer = (await error.context.json().catch(() => ({}))) as { error?: string; message?: string };
-    throw new YouTubeLinkError(LINK_ERRORS.find((code) => code === answer.error) ?? "generic", answer.message ?? answer.error ?? error.message);
-  }
-  if (error) throw new YouTubeLinkError("generic", error.message);
-  if (!data) throw new YouTubeLinkError("generic", "empty response");
-  return data;
 }
 
 /** Leaves the site for Google's sign-in page. */
@@ -143,10 +106,8 @@ export function useLinkRequest(target: LinkTarget | null) {
 export function useUnlinkYouTube() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (viewerId: string) => {
-      const { error } = await supabase.rpc("unlink_youtube", { p_viewer_id: viewerId });
-      if (error) throw error;
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: VIEWERS_KEY }),
+    mutationFn: unlinkYouTube,
+    // Videos, subscriptions, playlists and runs are gone too.
+    onSuccess: () => queryClient.invalidateQueries(),
   });
 }

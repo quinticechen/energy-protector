@@ -64,16 +64,19 @@ export type Database = {
       daily_picks: {
         Row: {
           picked_on: string
+          topic_slug: string | null
           video_id: string
           viewer_id: string
         }
         Insert: {
           picked_on: string
+          topic_slug?: string | null
           video_id: string
           viewer_id: string
         }
         Update: {
           picked_on?: string
+          topic_slug?: string | null
           video_id?: string
           viewer_id?: string
         }
@@ -225,6 +228,7 @@ export type Database = {
           kind: string
           needs_review: boolean
           origin: string
+          refreshed_at: string
           subscribed: boolean
           thumbnail_url: string | null
           title: string
@@ -239,6 +243,7 @@ export type Database = {
           kind: string
           needs_review?: boolean
           origin?: string
+          refreshed_at?: string
           subscribed?: boolean
           thumbnail_url?: string | null
           title: string
@@ -253,6 +258,7 @@ export type Database = {
           kind?: string
           needs_review?: boolean
           origin?: string
+          refreshed_at?: string
           subscribed?: boolean
           thumbnail_url?: string | null
           title?: string
@@ -473,6 +479,7 @@ export type Database = {
           youtube_channel_id: string | null
           youtube_channel_title: string | null
           youtube_client: string
+          youtube_denied_at: string | null
           youtube_linked_at: string | null
         }
         Insert: {
@@ -482,6 +489,7 @@ export type Database = {
           youtube_channel_id?: string | null
           youtube_channel_title?: string | null
           youtube_client?: string
+          youtube_denied_at?: string | null
           youtube_linked_at?: string | null
         }
         Update: {
@@ -491,6 +499,7 @@ export type Database = {
           youtube_channel_id?: string | null
           youtube_channel_title?: string | null
           youtube_client?: string
+          youtube_denied_at?: string | null
           youtube_linked_at?: string | null
         }
         Relationships: []
@@ -558,7 +567,6 @@ export type Database = {
         Args: { p_channel_id: string; p_excluded_slug: string | null; p_title: string; p_topic_slug: string | null; p_viewer_id: string }
         Returns: undefined
       }
-      unlink_youtube: { Args: { p_viewer_id: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

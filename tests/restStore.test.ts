@@ -102,11 +102,11 @@ test("an invitation resolves to its viewer, or to null", async () => {
 });
 
 test("viewer directory: managers are matched by viewer and lower-case email", async () => {
-  const { calls, fetchFn } = fakeFetch([[{ role: "owner" }], [], [{ id: "v1", name: "我", youtube_linked_at: null }], "token", [{ youtube_client: "web" }]]);
+  const { calls, fetchFn } = fakeFetch([[{ role: "owner" }], [], [{ id: "v1", name: "我", youtube_linked_at: null, youtube_channel_id: null }], "token", [{ youtube_client: "web" }]]);
   const directory = createViewerDirectory({ url: "https://x.supabase.co", serviceKey: "k", fetchFn });
   assert.equal(await directory.managerRole("v1", "A+b@Example.com"), "owner");
   assert.equal(await directory.managerRole("v2", "a@example.com"), null);
-  assert.deepEqual(await directory.listViewers(), [{ id: "v1", name: "我", linked: false }]);
+  assert.deepEqual(await directory.listViewers(), [{ id: "v1", name: "我", linked: false, channelId: null }]);
   assert.deepEqual(await directory.getYouTubeLink("v1"), { refreshToken: "token", client: "web" });
   assert.equal(calls[0].url, "https://x.supabase.co/rest/v1/viewer_managers?viewer_id=eq.v1&email=eq.a%2Bb%40example.com&select=role");
 });

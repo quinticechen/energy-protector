@@ -3,10 +3,11 @@
 // { step: "invite" } says who is asking and for which viewer;
 // { step: "start", redirectUri, state, codeChallenge } returns Google's sign-in address;
 // { step: "finish", redirectUri, code, codeVerifier, consent } stores the authorization with the consent.
+// { step: "unlink" } (owners only) withdraws the permission at Google and deletes the data from the account.
 // The browser that started keeps the PKCE verifier, so a code from anywhere else is useless here.
 import { corsHeaders, directoryFor, json, managerOf, serveWithEnv, viewerIdOf } from "../_shared/edge.ts";
 import { parseConsent, type ConsentRecord } from "../_shared/consent.ts";
-import { buildAuthUrl, exchangeCode, LinkError } from "../_shared/youtubeLink.ts";
+import { buildAuthUrl, exchangeCode, LinkError, revokeToken } from "../_shared/youtubeLink.ts";
 
 const STORE_ERRORS = ["channel_in_use", "different_channel"];
 
@@ -34,6 +35,19 @@ serveWithEnv(async (req, env) => {
     if (body.step === "invite") {
       const viewer = (await directory.listViewers()).find((item) => item.id === viewerId);
       return json(env, 200, { viewerName: viewer?.name ?? "", invitedBy: manager.email });
+    }
+    if (body.step === "unlink") {
+      try {
+        // Google first: without the token here, the permission could not be withdrawn any more.
+        const link = await directory.getYouTubeLink(viewerId);
+        if (link) await revokeToken(link.refreshToken);
+        await directory.forgetYouTube(viewerId);
+        return json(env, 200, { unlinked: true });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error(`Unlink failed: ${message}`);
+        return error instanceof LinkError ? json(env, 502, { error: error.code, message }) : json(env, 500, { error: "server_error", message });
+      }
     }
     asked = { givenThrough: "owner", requestedBy: manager.email };
   }

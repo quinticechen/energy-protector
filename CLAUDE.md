@@ -32,6 +32,11 @@ admin edits the whitelist and filters in a web UI.
 - When the meaning of `consent.*`, `legal.privacy.*` or `legal.terms.*` in the locale files changes, or the app does something new with the
   account or its data, change the text and `CONSENT_VERSION` (`_shared/consent.ts`) together.
 
+## Stored YouTube data
+
+- YouTube's API policy: refresh or delete within 30 days. A new table or column with data from YouTube needs a place in
+  `purge_expired_youtube_data()` and `forget_youtube()`. See "YouTube data" in `docs/database.md`.
+
 ## Legal pages and consent
 
 - `/privacy`, `/terms`, `/refunds` and `/cookies` are public (`src/lib/legal.ts`, texts in `legal.*`). They must describe what the

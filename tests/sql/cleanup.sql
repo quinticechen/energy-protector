@@ -68,14 +68,10 @@ reset role;
 insert into results select 'and no work is left', pg_temp.work(:'me', 40) = '';
 
 select public.link_youtube(:'me', 'token', 'web', 'UCme', 'My channel', '{"version":"v1","dislike":true,"unsubscribe":true,"givenThrough":"owner","requestedBy":"boss@example.com"}');
-set local role authenticated;
-select public.unlink_youtube(:'me');
-reset role;
+select public.forget_youtube(:'me');
 select public.link_youtube(:'me', 'token', 'desktop', 'UCme', 'My channel');
-insert into results select 'unlinking ends the consent', pg_temp.work(:'me', 40) = '' and exists (select 1 from public.cleanup_actions where viewer_id = :'me');
-set local role authenticated;
-select public.unlink_youtube(:'me');
-reset role;
+insert into results select 'unlinking ends the consent and forgets what was done', pg_temp.work(:'me', 40) = '' and not exists (select 1 from public.cleanup_actions where viewer_id = :'me');
+select public.forget_youtube(:'me');
 select public.link_youtube(:'me', 'token', 'web', 'UCother', 'Other');
 insert into results select 'another account starts from zero', not exists (select 1 from public.cleanup_actions where viewer_id = :'me');
 set local role authenticated;
