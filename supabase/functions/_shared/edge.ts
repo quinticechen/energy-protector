@@ -1,4 +1,5 @@
 // Helpers shared by the Edge Functions (Deno runtime).
+import { DEFAULT_CLEANUP_DAILY_LIMIT, runCleanup, type CleanupSummary } from "./cleanup.ts";
 import { createRestStore, createViewerDirectory, type ManagerRole, type RestStore, type ViewerDirectory } from "./restStore.ts";
 import { createYouTubeClient, refreshAccessToken, type YouTubeApi } from "./youtubeClient.ts";
 import type { OAuthClient } from "./youtubeLink.ts";
@@ -17,6 +18,8 @@ export interface EdgeEnv {
   alertFrom: string;
   timeZone: string;
   quotaBudget: number;
+  /** Dislikes and unsubscribes a day, for all viewers together. */
+  cleanupDailyLimit: number;
   allowedOrigin: string;
 }
 
@@ -41,6 +44,7 @@ export function loadEnv(): EdgeEnv {
     alertFrom: Deno.env.get("ALERT_FROM") ?? "Energy Protector <onboarding@resend.dev>",
     timeZone: Deno.env.get("FAMILY_TIME_ZONE") ?? "Asia/Taipei",
     quotaBudget: Number(Deno.env.get("QUOTA_BUDGET") ?? 8000),
+    cleanupDailyLimit: Number(Deno.env.get("CLEANUP_DAILY_LIMIT") ?? DEFAULT_CLEANUP_DAILY_LIMIT),
     allowedOrigin: Deno.env.get("ALLOWED_ORIGIN") ?? "*",
   };
 }
@@ -84,6 +88,11 @@ export async function youtubeFor(env: EdgeEnv, directory: ViewerDirectory, viewe
   return createYouTubeClient({ accessToken });
 }
 
+export async function cleanupFor(env: EdgeEnv, directory: ViewerDirectory, viewerId: string, timeBudgetMs: number): Promise<CleanupSummary> {
+  const yt = await youtubeFor(env, directory, viewerId);
+  return runCleanup({ yt, store: storeFor(env, viewerId), dailyLimit: env.cleanupDailyLimit, timeBudgetMs });
+}
+
 export function corsHeaders(env: Pick<EdgeEnv, "allowedOrigin">): Record<string, string> {
   return {
     "access-control-allow-origin": env.allowedOrigin,
@@ -113,7 +122,7 @@ interface SignedInManager {
 }
 
 /** The signed-in user, if they manage this viewer. */
-async function managerOf(req: Request, env: EdgeEnv, directory: ViewerDirectory, viewerId: string): Promise<SignedInManager | null> {
+export async function managerOf(req: Request, env: EdgeEnv, directory: ViewerDirectory, viewerId: string): Promise<SignedInManager | null> {
   const authorization = req.headers.get("authorization");
   if (!authorization?.startsWith("Bearer ")) return null;
   const response = await fetch(`${env.supabaseUrl}/auth/v1/user`, {

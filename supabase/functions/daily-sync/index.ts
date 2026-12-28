@@ -3,6 +3,7 @@
 // their own, because one function call is too short for several.
 // { "viewerId", "only": "subscriptions" } syncs just the subscriptions (cheap; not logged as a run).
 import {
+  cleanupFor,
   corsHeaders,
   directoryFor,
   isManagerRequest,
@@ -22,6 +23,8 @@ import { YouTubeError } from "../_shared/youtubeClient.ts";
 
 // Edge Functions are killed at 150 s; stop writing well before that so the run is recorded.
 const TIME_BUDGET_MS = 110_000;
+// The cleanup of 不推薦 channels uses what the playlists left of this.
+const CLEANUP_DEADLINE_MS = 130_000;
 // One database write each; the rest follow on later runs.
 const MAX_THUMBNAILS = 50;
 const STALE_RUN_MS = 10 * 60_000;
@@ -52,6 +55,7 @@ async function runAll(env: EdgeEnv, viewerIds: string[]): Promise<{ viewerId: st
 }
 
 serveWithEnv(async (req, env) => {
+  const startedAt = Date.now();
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders(env) });
   if (req.method !== "POST") return json(env, 405, { error: "method_not_allowed" });
 
@@ -102,6 +106,10 @@ serveWithEnv(async (req, env) => {
     summary.subscriptions = subscriptions;
     if (subscriptionError) summary.errors.unshift(subscriptionError);
     await store.finishRun(runId, { summary });
+    // After the run is recorded: its problems must not make the playlists look failed.
+    await cleanupFor(env, directory, viewerId, CLEANUP_DEADLINE_MS - (Date.now() - startedAt))
+      .then((cleanup) => cleanup.error && console.error(`Cleanup: ${cleanup.error}`))
+      .catch((error: unknown) => console.error(`Cleanup: ${describe(error)}`));
     // Cosmetic, so it runs last and never fails the run.
     await fillMissingThumbnails(yt, store, MAX_THUMBNAILS).catch((error: unknown) => console.error(`Thumbnails: ${describe(error)}`));
     if (summary.errors.length > 0) {

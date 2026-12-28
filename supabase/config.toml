@@ -17,3 +17,6 @@ verify_jwt = true
 
 [functions.channel-previews]
 verify_jwt = true
+
+[functions.junk-cleanup]
+verify_jwt = true

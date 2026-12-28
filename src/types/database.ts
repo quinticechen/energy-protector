@@ -521,6 +521,19 @@ export type Database = {
       }
     }
     Functions: {
+      get_cleanup_status: {
+        Args: { p_viewer_id: string }
+        Returns: {
+          agreed_at: string | null
+          allow_dislike: boolean
+          allow_unsubscribe: boolean
+          disliked: number
+          open_dislikes: number
+          open_unsubscribes: number
+          unsubscribed: number
+        }[]
+      }
+      stop_cleanup: { Args: { p_viewer_id: string }; Returns: undefined }
       get_history_overview: {
         Args: { p_viewer_id: string }
         Returns: { imported_at: string; newest: string; views: number }[]

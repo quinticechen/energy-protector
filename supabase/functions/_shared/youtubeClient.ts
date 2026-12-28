@@ -65,6 +65,9 @@ export interface YouTubeApi {
   getPlaylist(id: string): Promise<PlaylistDetails | null>;
   getVideoChannelId(videoId: string): Promise<string | null>;
   listSubscriptions(): Promise<ChannelDetails[]>;
+  dislikeVideo(videoId: string): Promise<void>;
+  /** False if the account does not subscribe to the channel. */
+  unsubscribe(channelId: string): Promise<boolean>;
   quotaUsed(): number;
 }
 
@@ -278,6 +281,19 @@ export function createYouTubeClient(options: { accessToken: string; fetchFn?: Fe
         title: item.snippet.title,
         thumbnailUrl: pickThumbnail(item.snippet.thumbnails),
       }));
+    },
+
+    async dislikeVideo(videoId) {
+      await call("POST", "videos/rate", { id: videoId, rating: "dislike" }, QUOTA_COST.write);
+    },
+
+    async unsubscribe(channelId) {
+      // Deleting needs the ID of the subscription, not of the channel.
+      const page = await call<{ items?: { id: string }[] }>("GET", "subscriptions", { part: "id", mine: "true", forChannelId: channelId }, QUOTA_COST.read);
+      const subscription = page.items?.[0];
+      if (!subscription) return false;
+      await call("DELETE", "subscriptions", { id: subscription.id }, QUOTA_COST.write);
+      return true;
     },
   };
 }

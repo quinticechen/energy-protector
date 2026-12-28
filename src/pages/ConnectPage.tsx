@@ -3,10 +3,13 @@ import { useTranslation } from "react-i18next";
 import { CheckCircle2, Copy, Loader2, LogIn } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+import { CONSENT_VERSION } from "@shared/consent.ts";
+import { ConsentSwitch } from "@/components/ConsentSwitch";
 import { IconButton } from "@/components/IconButton";
+import { PrivacyNotice } from "@/components/PrivacyNotice";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useFinishYouTubeLink, useStartYouTubeLink, useYouTubeInvite, youTubeLinkErrorCode } from "@/hooks/useYouTubeLink";
+import { useFinishYouTubeLink, useLinkRequest, useStartYouTubeLink, youTubeLinkErrorCode, type LinkTarget } from "@/hooks/useYouTubeLink";
 
 const GOOGLE_PERMISSIONS_URL = "https://myaccount.google.com/permissions";
 // Google refuses to sign in inside these apps' own browsers.
@@ -15,7 +18,7 @@ const IN_APP_BROWSER = /\bLine\/|FBAN|FBAV|Instagram|; wv\)/;
 function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
-      <Card className="w-full max-w-md">{children}</Card>
+      <Card className="w-full max-w-xl">{children}</Card>
     </div>
   );
 }
@@ -29,14 +32,22 @@ function Working({ text }: { text: string }) {
   );
 }
 
-/** Opened from an invitation link by the viewer, who is not signed in here. */
+/**
+ * What the viewer reads and agrees to before Google asks for the permission. Opened from an invitation
+ * link by the viewer, who is not signed in here (?invite=), or by a signed-in owner (?viewer=).
+ */
 export function ConnectPage() {
   const { t } = useTranslation();
   const [params] = useSearchParams();
-  const token = params.get("invite") ?? "";
+  const [token, viewerId] = [params.get("invite"), params.get("viewer")];
+  const target: LinkTarget | null = token ? { invite: token } : viewerId ? { viewerId } : null;
   const failed = params.get("failed");
-  const invite = useYouTubeInvite(token);
+  const invite = useLinkRequest(target);
   const start = useStartYouTubeLink();
+  // Nothing is chosen for the viewer in advance.
+  const [privacy, setPrivacy] = useState(false);
+  const [dislike, setDislike] = useState(false);
+  const [unsubscribe, setUnsubscribe] = useState(false);
 
   if (invite.isPending) return <Shell><Working text={t("common.loading")} /></Shell>;
   if (invite.isError) {
@@ -63,9 +74,9 @@ export function ConnectPage() {
     <Shell>
       <CardHeader>
         <CardTitle>{t("connect.title")}</CardTitle>
-        <CardDescription className="text-base">{t("connect.intro", { email: invite.data.invitedBy, name: invite.data.viewerName })}</CardDescription>
+        <CardDescription className="text-base">{t(token ? "connect.intro" : "connect.introOwner", { email: invite.data.invitedBy, name: invite.data.viewerName })}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4 text-base">
+      <CardContent className="space-y-5 text-base">
         {failed && (
           <Alert variant="destructive">
             <AlertDescription>{t(`youtube.errors.${youTubeLinkErrorCode(failed)}`, { message: failed })}</AlertDescription>
@@ -79,6 +90,17 @@ export function ConnectPage() {
           </ul>
         </div>
         <p>{t("connect.wont")}</p>
+        <section className="space-y-2">
+          <h2 className="font-medium">{t("consent.optionalTitle")}</h2>
+          <p className="text-sm text-muted-foreground">{t("consent.optionalHint")}</p>
+          <ConsentSwitch title={t("consent.dislike")} description={t("consent.dislikeHint")} checked={dislike} onChange={setDislike} />
+          <ConsentSwitch title={t("consent.unsubscribe")} description={t("consent.unsubscribeHint")} checked={unsubscribe} onChange={setUnsubscribe} />
+        </section>
+        <section className="space-y-2">
+          <h2 className="font-medium">{t("privacy.title")}</h2>
+          <PrivacyNotice />
+          <ConsentSwitch title={t("consent.privacy")} description={t("consent.privacyHint")} checked={privacy} onChange={setPrivacy} />
+        </section>
         <p className="text-sm text-muted-foreground">{t("connect.googleNote")}</p>
         {inAppBrowser ? (
           <div className="flex items-center gap-2 rounded-md border px-3 py-2">
@@ -87,15 +109,17 @@ export function ConnectPage() {
           </div>
         ) : (
           <div className="flex items-center gap-2 rounded-md border px-3 py-2">
-            <span className="flex-1">{t("connect.action")}</span>
+            <span className="flex-1">{t(privacy ? "connect.action" : "connect.readFirst")}</span>
             <IconButton
               icon={LogIn}
               label={t("connect.agree")}
               variant="default"
+              disabled={!privacy || !target}
               loading={start.isPending}
               onClick={() =>
+                target &&
                 start.mutate(
-                  { invite: token },
+                  { target, consent: { version: CONSENT_VERSION, dislike, unsubscribe } },
                   { onError: (error) => toast.error(t(`youtube.errors.${youTubeLinkErrorCode(error)}`, { message: error.message })) },
                 )
               }

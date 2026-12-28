@@ -219,7 +219,7 @@
     "addToWhitelist": "加入白名單…",
     "markAi": "標記為不推薦",
     "unmarkAi": "取消不推薦",
-    "aiAdvice": "標記只影響這裡的統計。要減少推薦，請在觀看者的 YouTube 首頁對這些頻道按「不要推薦這個頻道」，並刪除相關觀看紀錄。",
+    "aiAdvice": "確認為不推薦的頻道會照上方「清理 YouTube」的設定處理。最有效的做法，是在觀看者的 YouTube 首頁對這些頻道按「不要推薦這個頻道」，並刪除相關觀看紀錄。",
     "noChannels": "沒有符合的頻道。",
     "moreChannels": "只顯示前 {{shown}} 個，共 {{count}} 個頻道。",
     "unknownChannel": "另有 {{count}} 支影片沒有頻道資料（可能已下架或設為私人），算在「其他」。",
@@ -293,7 +293,7 @@
       },
       "excluded_labels": {
         "title": "不推薦的標籤",
-        "description": "只用來了解在看哪些不想推薦的內容，永遠不會變成播放清單。",
+        "description": "永遠不會變成播放清單。觀看者同意的話，已確認的頻道會自動按不喜歡並取消訂閱。",
         "count": "頻道數",
         "placeholder": "例如：AI 生成的短劇、漫劇"
       }
@@ -377,7 +377,8 @@
       "channel_in_use": "這個頻道已經連結到另一位觀看者了，請換一個帳號。",
       "different_channel": "這和原本連結的頻道不同，所以沒有更改。請改用原本的帳號；如果真的要換，請擁有者先解除連結。",
       "generic": "連結失敗：{{message}}",
-      "invite_invalid": "這個連結已經過期、用過，或已被新的連結取代。請對方再傳一次給你。"
+      "invite_invalid": "這個連結已經過期、用過，或已被新的連結取代。請對方再傳一次給你。",
+      "consent_missing": "說明頁已經更新，請重新讀過並同意一次。"
     },
     "invite": {
       "create": "產生授權連結，傳給對方",
@@ -397,8 +398,8 @@
     "willTitle": "同意之後，Handpicked 會：",
     "willSubscriptions": "讀取你訂閱了哪些頻道",
     "willPlaylists": "在你的 YouTube 建立播放清單，並每天更新",
-    "wont": "不會知道你的密碼，這次授權也不會讓對方看到你的觀看紀錄。",
-    "googleNote": "Google 會顯示「管理你的 YouTube 帳戶」，因為建立播放清單需要這個權限；Handpicked 只用來做上面這兩件事。如果看到「未經驗證」的提醒，請按「進階」再繼續。",
+    "wont": "不會知道你的密碼，也不會替你留言、上傳或刪除影片。這次授權不會讓對方看到你的觀看紀錄。",
+    "googleNote": "Google 會顯示「管理你的 YouTube 帳戶」，因為上面這些事都需要這個權限；Handpicked 只做你在這一頁同意的事。如果看到「未經驗證」的提醒，請按「進階」再繼續。",
     "inAppBrowser": "Google 不允許在這個 App 裡登入。請複製連結，改用 Safari 或 Chrome 打開。",
     "action": "用你看 YouTube 的 Google 帳號登入",
     "agree": "同意並登入 Google",
@@ -406,7 +407,9 @@
     "revokeLink": "Google 帳號的第三方存取頁面",
     "unavailable": "無法使用這個連結",
     "doneTitle": "完成了，謝謝！",
-    "doneBody": "播放清單會出現在 YouTube 頻道「{{channel}}」。你可以關掉這個網頁了。"
+    "doneBody": "播放清單會出現在 YouTube 頻道「{{channel}}」。你可以關掉這個網頁了。",
+    "introOwner": "你正要連結「{{name}}」的 YouTube 帳號。如果這不是你自己的帳號，請把螢幕交給帳號的主人，讓對方讀完再決定。",
+    "readFirst": "請先讀完並同意隱私說明，才能登入"
   },
   "aiLabels": {
     "title": "AI 上標籤",
@@ -484,5 +487,54 @@
     "unlimitedHint": "你的帳號不限額度。",
     "usedTotal": "這位觀看者這個月總共用了 {{used}} 個。",
     "exemptNote": "不限額度的帳號用的，不會從免費額度扣。"
+  },
+  "consent": {
+    "optionalTitle": "要不要順便清掉不好的頻道？",
+    "optionalHint": "幫你選片的人會把 AI 生成、內容農場這類頻道標記為「不推薦」。打開下面的選項，Handpicked 就會在你的 YouTube 帳號代替你處理這些頻道。不打開也可以使用播放清單。",
+    "dislike": "代替我對這些頻道的影片按「不喜歡」",
+    "dislikeHint": "只針對你看過、而且頻道被標記為不推薦的影片。看過哪些影片，是從你或管理者匯入的觀看紀錄找出來的。原本按過「喜歡」的也會改成「不喜歡」。",
+    "unsubscribe": "代替我取消訂閱這些頻道",
+    "unsubscribeHint": "你之後再自己訂閱回來，Handpicked 不會再取消。",
+    "privacy": "我讀完了，同意上面的隱私說明",
+    "privacyHint": "必須同意才能繼續。"
+  },
+  "privacy": {
+    "title": "隱私說明",
+    "api": "Handpicked 使用 YouTube API 服務。使用 Handpicked，就表示你也同意 YouTube 服務條款。",
+    "storedTitle": "會存哪些資料",
+    "stored": "你的 YouTube 頻道名稱、訂閱的頻道、Handpicked 建立的播放清單和選過的影片、你在這一頁的選擇，以及替你按過不喜歡或取消訂閱的項目。YouTube 授權會加密保存。如果你或管理者匯入了觀看紀錄，也會存下看過的影片和時間。",
+    "seenTitle": "誰看得到",
+    "seen": "只有你的管理者，也就是傳連結給你或替你設定的人，以及對方加入的其他管理者。資料存放在 Supabase。不會賣給別人，也沒有廣告。",
+    "aiTitle": "AI 會看到什麼",
+    "ai": "管理者可以請 AI 幫頻道分類。這時會把頻道名稱、簡介和影片標題傳給 Anthropic 的 Claude，不會傳你的名字、帳號或觀看時間。",
+    "keptTitle": "存多久、怎麼取消",
+    "kept": "資料會保留到管理者刪除為止，你可以隨時請對方刪除。你也可以隨時到 Google 帳號的第三方存取頁面取消授權，之後 Handpicked 就不能再動你的 YouTube。已經按的不喜歡和取消的訂閱不會自動復原。",
+    "contactTitle": "有問題找誰",
+    "contact": "請先找你的管理者，也可以到 GitHub 的專案頁面留言。那裡是公開的，請不要寫個人資料。",
+    "links": {
+      "google": "Google 隱私權政策",
+      "youtube": "YouTube 服務條款",
+      "revoke": "取消授權（Google 帳號）",
+      "issues": "聯絡開發者（GitHub）"
+    }
+  },
+  "cleanup": {
+    "title": "清理 YouTube 上的不推薦頻道",
+    "description": "已確認為不推薦的頻道，每天早上會自動處理：對看過的影片按不喜歡，並取消訂閱。標錯了就取消標記，還沒處理的不會再做；已經做的不會自動復原。",
+    "notAllowed": "這位觀看者還沒有同意讓 Handpicked 代替他按不喜歡或取消訂閱。請到「觀看者」頁產生授權連結，請對方重新同意一次。",
+    "dislike": "對看過的影片按不喜歡",
+    "unsubscribe": "取消訂閱",
+    "progress": "待處理 {{open}}・已完成 {{done}}",
+    "progressNotAllowed": "觀看者沒有同意・符合的有 {{open}} 個",
+    "run": "立即處理",
+    "ran": "已對 {{disliked}} 支影片按不喜歡，取消訂閱 {{unsubscribed}} 個頻道",
+    "limitReached": "今天的次數已經用完，剩下的明天會自動繼續。",
+    "stopped": "已對 {{disliked}} 支影片按不喜歡，取消訂閱 {{unsubscribed}} 個頻道，但有些沒有成功：{{message}}",
+    "error": "發生錯誤：{{message}}",
+    "askConsent": "到「觀看者」頁請對方同意",
+    "stop": "停止自動清理",
+    "stopTitle": "停止自動清理？",
+    "stopBody": "之後不會再替這位觀看者按不喜歡或取消訂閱。要重新開始，需要對方再同意一次。",
+    "byHand": "YouTube 不開放其他程式按「不要推薦這個頻道」，這一步最有效，但要在觀看者的 YouTube 首頁自己按：影片旁的 ⋮ →「不要推薦這個頻道」。"
   }
 }

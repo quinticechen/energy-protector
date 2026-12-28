@@ -1,10 +1,11 @@
 // Links a viewer's YouTube account. Allowed for owners of the viewer ({ viewerId }, signed in) and for
 // whoever holds the invitation link an owner sent ({ invite }, not signed in).
-// { step: "invite" } says who is asking (invitations only);
+// { step: "invite" } says who is asking and for which viewer;
 // { step: "start", redirectUri, state, codeChallenge } returns Google's sign-in address;
-// { step: "finish", redirectUri, code, codeVerifier } stores the authorization.
+// { step: "finish", redirectUri, code, codeVerifier, consent } stores the authorization with the consent.
 // The browser that started keeps the PKCE verifier, so a code from anywhere else is useless here.
-import { corsHeaders, directoryFor, json, managerRoleOf, serveWithEnv, viewerIdOf } from "../_shared/edge.ts";
+import { corsHeaders, directoryFor, json, managerOf, serveWithEnv, viewerIdOf } from "../_shared/edge.ts";
+import { parseConsent, type ConsentRecord } from "../_shared/consent.ts";
 import { buildAuthUrl, exchangeCode, LinkError } from "../_shared/youtubeLink.ts";
 
 const STORE_ERRORS = ["channel_in_use", "different_channel"];
@@ -18,15 +19,23 @@ serveWithEnv(async (req, env) => {
   const directory = directoryFor(env);
 
   let viewerId: string | null;
+  let asked: Pick<ConsentRecord, "givenThrough" | "requestedBy">;
   if (text("invite")) {
     const invite = await directory.getYouTubeInvite(text("invite"));
     if (!invite) return json(env, 410, { error: "invite_invalid" });
     if (body.step === "invite") return json(env, 200, { viewerName: invite.viewerName, invitedBy: invite.invitedBy });
     viewerId = invite.viewerId;
+    asked = { givenThrough: "invite", requestedBy: invite.invitedBy };
   } else {
     viewerId = viewerIdOf(body);
     if (!viewerId) return json(env, 400, { error: "viewer_required" });
-    if ((await managerRoleOf(req, env, directory, viewerId)) !== "owner") return json(env, 401, { error: "unauthorized" });
+    const manager = await managerOf(req, env, directory, viewerId);
+    if (manager?.role !== "owner") return json(env, 401, { error: "unauthorized" });
+    if (body.step === "invite") {
+      const viewer = (await directory.listViewers()).find((item) => item.id === viewerId);
+      return json(env, 200, { viewerName: viewer?.name ?? "", invitedBy: manager.email });
+    }
+    asked = { givenThrough: "owner", requestedBy: manager.email };
   }
   if (!env.googleWebClient) return json(env, 503, { error: "not_configured" });
 
@@ -39,9 +48,11 @@ serveWithEnv(async (req, env) => {
 
   const [code, codeVerifier] = [text("code"), text("codeVerifier")];
   if (body.step !== "finish" || !redirectUri || !code || !codeVerifier) return json(env, 400, { error: "bad_request" });
+  const consent = parseConsent(body.consent);
+  if (!consent) return json(env, 422, { error: "consent_missing" });
   try {
     const channel = await exchangeCode({ ...env.googleWebClient, code, codeVerifier, redirectUri });
-    await directory.linkYouTube(viewerId, "web", channel);
+    await directory.linkYouTube(viewerId, "web", channel, { ...consent, ...asked });
     return json(env, 200, { channelTitle: channel.channelTitle });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AI_LABEL, type AiMark, type WatchedChannel } from "@shared/labels.ts";
 import { parseTakeout, type DailyPick, type TakeoutError, type WatchEntry } from "@shared/watchHistory.ts";
 import { fetchAll } from "@/lib/fetchAll";
+import { CLEANUP_KEY } from "@/hooks/useCleanup";
 import { useViewerId } from "@/hooks/useViewers";
 import { supabase } from "@/lib/supabase";
 
@@ -110,7 +111,7 @@ export function useImportHistory() {
       }
       return { added, adsSkipped: parsed.adsSkipped, undated: parsed.undated };
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: HISTORY_KEY }),
+    onSettled: () => Promise.all([HISTORY_KEY, CLEANUP_KEY].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
   });
 }
 
@@ -142,7 +143,7 @@ export function useMarkAiChannel() {
         );
       if (error) throw error;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: AI_KEY }),
+    onSuccess: () => Promise.all([AI_KEY, CLEANUP_KEY].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
   });
 }
 
@@ -155,7 +156,7 @@ export function useClearHistory() {
       const { error } = await supabase.from("watch_history").delete().eq("viewer_id", viewerId);
       if (error) throw error;
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: HISTORY_KEY }),
+    onSettled: () => Promise.all([HISTORY_KEY, CLEANUP_KEY].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
   });
 }
 

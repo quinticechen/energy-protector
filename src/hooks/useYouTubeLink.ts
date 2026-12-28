@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FunctionsHttpError } from "@supabase/supabase-js";
+import type { Consent } from "@shared/consent.ts";
 import { codeChallengeOf, randomToken } from "@shared/youtubeLink.ts";
 import { VIEWERS_KEY } from "@/hooks/useViewers";
 import { supabase, YOUTUBE_CALLBACK_PATH } from "@/lib/supabase";
@@ -16,6 +17,7 @@ const LINK_ERRORS = [
   "channel_in_use",
   "different_channel",
   "invite_invalid",
+  "consent_missing",
 ] as const;
 export type YouTubeLinkErrorCode = (typeof LINK_ERRORS)[number] | "generic";
 
@@ -34,11 +36,12 @@ export function youTubeLinkErrorCode(error: Error | string): YouTubeLinkErrorCod
 }
 
 /** Whose account is being linked: a viewer the signed-in user owns, or the one an invitation is for. */
-type LinkTarget = { viewerId: string } | { invite: string };
+export type LinkTarget = { viewerId: string } | { invite: string };
 
 /** Kept in this browser tab while the user is at Google. */
 interface PendingLink {
   target: LinkTarget;
+  consent: Consent;
   state: string;
   codeVerifier: string;
 }
@@ -56,7 +59,7 @@ export function pendingInvite(): string | null {
   return target && "invite" in target ? target.invite : null;
 }
 
-async function callLink<T>(body: Record<string, string>): Promise<T> {
+async function callLink<T>(body: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.functions.invoke<T>("youtube-link", { body });
   if (error instanceof FunctionsHttpError) {
     const answer = (await error.context.json().catch(() => ({}))) as { error?: string; message?: string };
@@ -70,8 +73,8 @@ async function callLink<T>(body: Record<string, string>): Promise<T> {
 /** Leaves the site for Google's sign-in page. */
 export function useStartYouTubeLink() {
   return useMutation({
-    mutationFn: async (target: LinkTarget) => {
-      const pending: PendingLink = { target, state: randomToken(), codeVerifier: randomToken() };
+    mutationFn: async ({ target, consent }: { target: LinkTarget; consent: Consent }) => {
+      const pending: PendingLink = { target, consent, state: randomToken(), codeVerifier: randomToken() };
       const { url } = await callLink<{ url: string }>({
         ...target,
         step: "start",
@@ -102,6 +105,7 @@ export function useFinishYouTubeLink() {
         redirectUri: redirectUri(),
         code,
         codeVerifier: pending.codeVerifier,
+        consent: pending.consent,
       });
       await queryClient.invalidateQueries({ queryKey: VIEWERS_KEY });
       return { target: pending.target, channelTitle };
@@ -121,14 +125,17 @@ export function useCreateYouTubeInvite() {
   });
 }
 
-/** Who sent the invitation, and for which viewer. */
-export function useYouTubeInvite(token: string) {
+/** The page to read and agree on before linking a viewer the signed-in user owns. */
+export const consentPath = (viewerId: string) => `/connect?${new URLSearchParams({ viewer: viewerId })}`;
+
+/** Who asks for the permission, and for which viewer. */
+export function useLinkRequest(target: LinkTarget | null) {
   return useQuery({
-    queryKey: ["youtube-invite", token],
+    queryKey: ["youtube-invite", target],
     retry: false,
     queryFn: () => {
-      if (!token) throw new YouTubeLinkError("invite_invalid");
-      return callLink<{ viewerName: string; invitedBy: string }>({ invite: token, step: "invite" });
+      if (!target) throw new YouTubeLinkError("invite_invalid");
+      return callLink<{ viewerName: string; invitedBy: string }>({ ...target, step: "invite" });
     },
   });
 }

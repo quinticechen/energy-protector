@@ -52,6 +52,7 @@ supabase secrets set \
 supabase functions deploy daily-sync --no-verify-jwt
 supabase functions deploy add-source
 supabase functions deploy channel-previews
+supabase functions deploy junk-cleanup
 ```
 
 Then open `supabase/setup/schedule-daily-sync.sql`, fill the function URL and the same
