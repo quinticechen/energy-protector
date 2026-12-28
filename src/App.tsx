@@ -4,15 +4,17 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AppLayout } from "@/components/AppLayout";
 import { AuthGate } from "@/components/AuthGate";
+import { CookieBanner } from "@/components/CookieBanner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { pendingInvite } from "@/hooks/useYouTubeLink";
+import { LEGAL_PATHS } from "@/lib/legal";
 import { YOUTUBE_CALLBACK_PATH } from "@/lib/supabase";
 import { AiUsagePage } from "@/pages/AiUsagePage";
 import { ExtensionPage } from "@/pages/ExtensionPage";
 import { FiltersPage } from "@/pages/FiltersPage";
 import { HistoryPage } from "@/pages/HistoryPage";
 import { LabelsPage } from "@/pages/LabelsPage";
-import { PrivacyPage } from "@/pages/PrivacyPage";
+import { LegalPage } from "@/pages/LegalPage";
 import { RunsPage } from "@/pages/RunsPage";
 import { SourcesPage } from "@/pages/SourcesPage";
 import { ViewersPage } from "@/pages/ViewersPage";
@@ -59,10 +61,13 @@ export function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/connect" element={<ConnectPage />} />
-            <Route path="/privacy" element={<PrivacyPage />} />
+            {LEGAL_PATHS.map((document) => (
+              <Route key={document} path={`/${document}`} element={<LegalPage document={document} />} />
+            ))}
             <Route path={YOUTUBE_CALLBACK_PATH} element={<CallbackRoute />} />
             <Route path="*" element={<ManagerApp />} />
           </Routes>
+          <CookieBanner />
         </BrowserRouter>
         <Toaster richColors position="top-center" />
       </TooltipProvider>

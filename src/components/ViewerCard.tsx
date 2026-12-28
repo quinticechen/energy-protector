@@ -68,7 +68,8 @@ export function ViewerCard({ viewer }: { viewer: Viewer }) {
     <Card>
       <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
         <div className="flex-1 space-y-1.5">
-          {isOwner ? (
+          <CardTitle className={isOwner ? "sr-only" : undefined}>{viewer.name}</CardTitle>
+          {isOwner && (
             <InlineField
               value={viewer.name}
               aria-label={t("viewers.name")}
@@ -88,8 +89,6 @@ export function ViewerCard({ viewer }: { viewer: Viewer }) {
                   );
               }}
             />
-          ) : (
-            <CardTitle>{viewer.name}</CardTitle>
           )}
         </div>
         {isOwner && (

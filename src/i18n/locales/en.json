@@ -10,7 +10,9 @@
     "history": "Watch history",
     "labels": "Labels",
     "viewers": "Viewers",
-    "aiUsage": "AI usage"
+    "aiUsage": "AI usage",
+    "skip": "Skip to content",
+    "main": "Main menu"
   },
   "actions": {
     "signIn": "Sign in with Google",
@@ -31,7 +33,9 @@
     "description": "Only Google accounts on the admin list can use this.",
     "notAdminTitle": "This account has no access",
     "notAdminBody": "{{email}} does not manage any viewer yet. Ask an owner to add you on their Viewers page, or sign in with another account.",
-    "error": "Sign-in failed: {{message}}"
+    "error": "Sign-in failed: {{message}}",
+    "terms": "I agree to the terms of service and the privacy policy",
+    "termsHint": "Open them with the links below. You can sign in after agreeing."
   },
   "sources": {
     "title": "Sources",
@@ -219,7 +223,7 @@
     "addToWhitelist": "Add to whitelist…",
     "markAi": "Mark as excluded",
     "unmarkAi": "Remove the excluded mark",
-    "aiAdvice": "Confirmed channels are handled as set under \"Clear not-recommended channels\" above. Deleting the related watch history on YouTube also reduces recommendations.",
+    "aiAdvice": "Confirmed channels are handled as set under \"Clear not-recommended channels\" above. Deleting the related watch history on YouTube may also reduce such recommendations.",
     "noChannels": "No matching channels.",
     "moreChannels": "Showing the top {{shown}} of {{count}} channels.",
     "unknownChannel": "{{count}} more videos have no channel (possibly removed or private); they count as \"Other\".",
@@ -239,7 +243,12 @@
       "description": "Excluded content watched in this period, by label. Add labels under Labels → Manage labels.",
       "share": "Share of all views",
       "channels": "Channels"
-    }
+    },
+    "consentBody": "A watch history is personal data. It is stored in the database, and every manager of this viewer can see it.",
+    "consent": "This is my own history, or the person agreed that I import it",
+    "consentHint": "If they are under 18, a parent or guardian must agree.",
+    "chooseFile": "Choose a file",
+    "actions": "Actions"
   },
   "labels": {
     "name": "Label",
@@ -409,7 +418,7 @@
     "doneTitle": "All done, thank you!",
     "doneBody": "Playlists will appear on the YouTube channel \"{{channel}}\". You can close this page.",
     "introOwner": "You are about to link the YouTube account of \"{{name}}\". If it is not your own account, hand the screen to its owner and let them read this and decide.",
-    "readFirst": "Read and agree to the privacy notice before signing in"
+    "readFirst": "Read the above and turn on both required agreements to sign in"
   },
   "aiLabels": {
     "title": "Label with AI",
@@ -495,30 +504,13 @@
     "dislikeHint": "Only videos you watched from channels marked as not recommended. They are found in the watch history that you or a manager imported. A video you liked before becomes disliked.",
     "unsubscribe": "Unsubscribe me from these channels",
     "unsubscribeHint": "If you subscribe again yourself, Handpicked leaves it alone.",
-    "privacy": "I have read and agree to the privacy notice",
+    "privacy": "I have read and agree to the privacy policy and the terms of service",
     "privacyHint": "Needed to continue.",
     "hide": "Choose \"Don't recommend channel\" for me",
-    "hideHint": "Done by the Handpicked extension in Chrome on a computer, which is installed separately. It uses the YouTube account you signed in to in that Chrome, handles some channels every day and never learns your password. YouTube does not officially allow this kind of automation and could restrict the account; leave this off if you are unsure."
-  },
-  "privacy": {
-    "title": "Privacy notice",
-    "api": "Handpicked uses YouTube API Services. By using Handpicked you also agree to the YouTube Terms of Service.",
-    "storedTitle": "What is stored",
-    "stored": "Your YouTube channel name, the channels you subscribe to, the playlists Handpicked made and the videos it picked, your choices on this page, and what it disliked or unsubscribed for you. The YouTube permission is stored encrypted. If you or a manager import your watch history, the videos and times are stored too. If you agree to the Chrome extension, it receives the list of not-recommended channels and the IDs of videos you watched, and reports back what it did. The YouTube pages and account details it reads stay in your browser.",
-    "seenTitle": "Who can see it",
-    "seen": "Only your managers: the person who sent you the link or set this up, and other managers they add. The data is stored with Supabase. It is never sold and there are no ads.",
-    "aiTitle": "What AI sees",
-    "ai": "Managers can ask AI to sort channels. Channel names, descriptions and video titles are then sent to Claude by Anthropic, without your name, account or viewing times.",
-    "keptTitle": "How long, and how to stop",
-    "kept": "Data is kept until a manager deletes it; you can ask them to at any time. You can also withdraw the permission on Google's third-party access page at any time, and Handpicked can then no longer touch your YouTube. Dislikes and unsubscribes already made are not undone.",
-    "contactTitle": "Questions",
-    "contact": "Ask your manager first, or write on the project's GitHub page. That page is public, so leave out personal details.",
-    "links": {
-      "google": "Google Privacy Policy",
-      "youtube": "YouTube Terms of Service",
-      "revoke": "Withdraw permission (Google account)",
-      "issues": "Contact the developer (GitHub)"
-    }
+    "hideHint": "Done by the Handpicked extension in Chrome on a computer, which is installed separately. It uses the YouTube account you signed in to in that Chrome, handles some channels every day and never learns your password. YouTube does not officially allow this kind of automation and could restrict the account; leave this off if you are unsure.",
+    "adult": "I am 18 or older, or my parent or guardian has agreed",
+    "adultHint": "Needed to continue.",
+    "readTerms": "Read the terms of service (new tab)"
   },
   "cleanup": {
     "title": "Clear not-recommended channels from YouTube",
@@ -563,8 +555,108 @@
     "download": "Download the extension",
     "steps": {
       "download": "Use the download icon, unzip the file and keep the folder where it will not be moved or deleted.",
-      "load": "Enter chrome://extensions in Chrome's address bar, turn on Developer mode, choose \"Load unpacked\" and select the extension folder inside.",
+      "load": "Enter chrome://extensions in the address bar, turn on Developer mode and choose \"Load unpacked\". Select the extension folder inside energy-protector-main; the outer folder fails with \"Manifest file is missing\".",
       "return": "Come back to this page without reloading it and use the connect icon. A manager can also connect it later."
     }
+  },
+  "legal": {
+    "navigation": "Legal documents",
+    "updated": "Last updated: {{date}}",
+    "notAffiliated": "Handpicked is an independent service and is not affiliated with YouTube or Google.",
+    "operator": "is run by {{name}}. Email: {{email}}.",
+    "operatorUnset": "is run by the developer of the GitHub project quinticechen/energy-protector.",
+    "contactEmail": "Write to {{email}}.",
+    "contactIssues": "Ask your manager first, or write on the project's GitHub page. That page is public, so leave out personal details.",
+    "links": {
+      "google": "Google Privacy Policy",
+      "youtube": "YouTube Terms of Service",
+      "revoke": "Withdraw permission (Google account)",
+      "issues": "Contact the developer (GitHub)",
+      "email": "Email us",
+      "licenses": "Open-source software used"
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "operatorTitle": "Who uses your data",
+      "operator": "Handpicked {{operator}}",
+      "apiTitle": "YouTube API",
+      "api": "Handpicked uses YouTube API Services. By using Handpicked you also agree to the YouTube Terms of Service, and the Google Privacy Policy applies.",
+      "storedTitle": "What is stored about viewers",
+      "stored": "The name a manager gave you, your YouTube channel name and ID, the channels you subscribe to, the playlists Handpicked made and the videos it picked, what you agreed to, and what it disliked, stopped recommending or unsubscribed for you. The YouTube permission is stored encrypted. If you or a manager import your watch history, the videos, channels and times are stored too. If you agree to the Chrome extension, it receives the list of not-recommended channels and the IDs of videos you watched, and reports back what it did. The YouTube pages and account details it reads stay in your browser.",
+      "managersTitle": "What is stored about managers",
+      "managers": "The email address, name and picture from your Google sign-in, which viewers you manage, changes to labels, and how much you used the AI features.",
+      "useTitle": "Why it is needed",
+      "use": "To make and update playlists, show the watch analysis, handle the channels you agreed to clear, control access and find faults. It is not used for advertising and is never sold. You can choose not to provide it, but the features that need it will not work.",
+      "seenTitle": "Who can see it",
+      "seen": "Your managers: the person who sent you the link or set this up, and other managers they add. Whoever runs this site may also see it while maintaining the database.",
+      "processorsTitle": "Companies that process it",
+      "processors": "Supabase (database and sign-in; data is stored in Singapore), Vercel (website hosting), Google and YouTube (sign-in, reading channels, updating playlists), Anthropic (AI labels) and Resend (tells whoever runs this site when an update fails, with the viewer's name and the error). Vercel receives your IP address when you open the site, and so does Google when video pictures are shown. Some of these companies process data outside your country.",
+      "aiTitle": "What AI sees",
+      "ai": "Managers can ask AI to sort channels. Channel names, descriptions, video titles, how often a channel was watched and labels managers chose before are then sent to Claude by Anthropic, without your name, account or viewing times.",
+      "keptTitle": "How long, and how to stop",
+      "kept": "Data is kept until an owner deletes the viewer; the watch history can be cleared on its own. An owner can stop the automatic clean-up at any time. You can also withdraw the permission on Google's third-party access page at any time. Handpicked can then no longer touch your YouTube, but data already stored must be deleted on request. Dislikes, \"don't recommend\" choices and unsubscribes already made are not undone.",
+      "rightsTitle": "Your rights and deletion",
+      "rights": "You can ask to see, copy, correct, stop the use of or delete your data, free of charge. The fastest way is to ask a manager who owns your entry to delete it on the Viewers page, which removes the data at once. If you cannot reach them: {{contact}}",
+      "childrenTitle": "Children",
+      "children": "Anyone under 18 needs a parent or guardian to read and agree to this first. If a minor's data was stored without that, tell us and we will delete it.",
+      "contactTitle": "Contact",
+      "contact": "{{contact}}"
+    },
+    "terms": {
+      "title": "Terms of service",
+      "serviceTitle": "The service",
+      "service": "Handpicked helps you organise YouTube channels for yourself or your family and puts the chosen videos in playlists on their account. Handpicked {{operator}}",
+      "accountTitle": "Who can use it",
+      "account": "Managers sign in with an invited Google account and must keep it safe. Anyone under 18 needs a parent's or guardian's agreement.",
+      "viewerTitle": "Managing someone else's YouTube",
+      "viewer": "Only manage people who agreed to it. The owner of an account must read and agree themselves before it is linked, and must agree before you import their watch history. Do not use this to spy on or harass anyone.",
+      "automationTitle": "Risks of automatic actions",
+      "automation": "If the viewer agrees, Handpicked dislikes videos and unsubscribes for them. The Chrome extension chooses \"Don't recommend channel\" automatically. YouTube does not officially allow that and could restrict the account. All of this is off by default and can be stopped at any time.",
+      "aiTitle": "AI can be wrong",
+      "ai": "AI labels are only suggestions; check them before confirming. \"Not recommended\" is a manager's opinion and does not mean that a channel is false or illegal.",
+      "rulesTitle": "Rules",
+      "rules": "You must also follow the YouTube Terms of Service. Do not disrupt the service, get around its permissions or read data that is not yours. We can end your access if you do.",
+      "stopTitle": "Stopping",
+      "stop": "You can stop at any time, delete the data or withdraw the Google permission. The service may change or end; before closing it for good we will try to say so on this site.",
+      "liabilityTitle": "Liability",
+      "liability": "The service is provided as it is. It may be interrupted and cannot promise to keep out every unwanted video. Nothing here limits liability that the law does not allow to be limited, or your rights as a consumer.",
+      "changesTitle": "Changes",
+      "changes": "The date above changes with each update. We ask you to agree again after important changes.",
+      "contactTitle": "Contact",
+      "contact": "{{contact}}"
+    },
+    "refunds": {
+      "title": "Refund policy",
+      "freeTitle": "Free of charge",
+      "free": "Handpicked has no paid plans, never asks for card details and never charges automatically, so there is nothing to refund. The monthly AI allowance simply stops when it is used up.",
+      "chargesTitle": "If this ever changes",
+      "charges": "The full price, renewal, how to cancel and the refund rules will be shown before you pay, and nothing is charged without your agreement. Free use will not turn into a paid plan by itself.",
+      "contactTitle": "If someone asks you to pay",
+      "contact": "That does not come from Handpicked. Do not pay, and tell us. {{contact}}"
+    },
+    "cookies": {
+      "title": "Cookie policy",
+      "essentialTitle": "Essential storage",
+      "essential": "Handpicked sets no cookies of its own. It keeps a little data in your browser: your sign-in, language, selected viewer, whether you agreed to the terms, your cookie choice, and temporary data while linking YouTube, which goes when the tab is closed. The site does not work without these.",
+      "optionalTitle": "With your agreement",
+      "optional": "One thing only: playing YouTube videos inside this site. YouTube may then store data in your browser. The player is not loaded unless you agree; you can watch on YouTube instead.",
+      "noneTitle": "Not used",
+      "none": "No advertising, no analytics and no tracking across sites. Video pictures and signing in with Google connect to Google, whose policy applies.",
+      "changeTitle": "Changing your choice",
+      "change": "Choose again at the bottom of this page. You can also clear this site's data in your browser settings, which signs you out."
+    }
+  },
+  "cookieBanner": {
+    "title": "Cookie choice",
+    "body": "This site needs to keep some data in your browser. To play YouTube videos right here, YouTube may store data too. Is that all right?",
+    "essential": "Essential only",
+    "all": "Allow YouTube player",
+    "chosen": {
+      "all": "Your choice: YouTube player allowed",
+      "essential": "Your choice: essential only"
+    },
+    "change": "Choose again",
+    "player": "YouTube may store data in your browser when you play this here.",
+    "allowPlayer": "Allow and play"
   }
 }
