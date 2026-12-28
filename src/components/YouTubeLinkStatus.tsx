@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link2, Send, Unlink } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { IconButton } from "@/components/IconButton";
 import { YouTubeInviteDialog } from "@/components/YouTubeInviteDialog";
@@ -16,12 +17,12 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import type { Viewer } from "@/hooks/useViewers";
-import { useCreateYouTubeInvite, useStartYouTubeLink, useUnlinkYouTube, youTubeLinkErrorCode } from "@/hooks/useYouTubeLink";
+import { consentPath, useCreateYouTubeInvite, useUnlinkYouTube, youTubeLinkErrorCode } from "@/hooks/useYouTubeLink";
 
 /** Which YouTube channel the playlists go to, and linking or unlinking it (owners only). */
 export function YouTubeLinkStatus({ viewer, canEdit }: { viewer: Viewer; canEdit: boolean }) {
   const { t } = useTranslation();
-  const start = useStartYouTubeLink();
+  const navigate = useNavigate();
   const unlink = useUnlinkYouTube();
   const invite = useCreateYouTubeInvite();
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
@@ -40,8 +41,7 @@ export function YouTubeLinkStatus({ viewer, canEdit }: { viewer: Viewer; canEdit
           icon={Link2}
           label={viewer.linked ? t("youtube.relink") : t("youtube.link")}
           variant={viewer.linked ? "ghost" : "default"}
-          loading={start.isPending}
-          onClick={() => start.mutate({ viewerId: viewer.id }, { onError })}
+          onClick={() => navigate(consentPath(viewer.id))}
         />
       )}
       {canEdit && (

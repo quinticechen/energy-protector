@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { summarizeHistory, summarizePicks } from "@shared/watchHistory.ts";
 import { AiLabelCard } from "@/components/AiLabelCard";
+import { CleanupCard } from "@/components/CleanupCard";
 import { HistoryChannels } from "@/components/HistoryChannels";
 import { HistoryExcluded } from "@/components/HistoryExcluded";
 import { HistoryImportCard } from "@/components/HistoryImportCard";
@@ -64,6 +65,7 @@ export function HistoryPage() {
     <div className="space-y-6">
       <HistoryImportCard history={overview.data} />
       {unlabelled !== null && <AiLabelCard scope="history" count={unlabelled} />}
+      <CleanupCard />
       {overview.data && (
         <>
           <div className="flex flex-wrap items-center gap-3">

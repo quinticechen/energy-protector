@@ -14,7 +14,7 @@ export type LabelChoice = { kind: LabelKind; slug: string } | null;
 
 export function useSetLabel() {
   const viewerId = useViewerId();
-  const refresh = useRefresh(["sources", "ai-channels"]);
+  const refresh = useRefresh(["sources", "ai-channels", "cleanup"]);
   return useMutation({
     mutationFn: async ({ channel, choice }: { channel: LabelledChannel; choice: LabelChoice }) => {
       const { error } = await supabase.rpc("set_channel_label", {
@@ -77,7 +77,7 @@ export function useSaveChangeReason() {
 /** Confirms the suggested labels of several channels as they are. */
 export function useConfirmLabels() {
   const viewerId = useViewerId();
-  const refresh = useRefresh(["sources", "ai-channels"]);
+  const refresh = useRefresh(["sources", "ai-channels", "cleanup"]);
   return useMutation({
     mutationFn: async (channels: LabelledChannel[]) => {
       const ids = channels.map((channel) => channel.channelId);

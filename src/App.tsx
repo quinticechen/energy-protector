@@ -11,6 +11,7 @@ import { AiUsagePage } from "@/pages/AiUsagePage";
 import { FiltersPage } from "@/pages/FiltersPage";
 import { HistoryPage } from "@/pages/HistoryPage";
 import { LabelsPage } from "@/pages/LabelsPage";
+import { PrivacyPage } from "@/pages/PrivacyPage";
 import { RunsPage } from "@/pages/RunsPage";
 import { SourcesPage } from "@/pages/SourcesPage";
 import { ViewersPage } from "@/pages/ViewersPage";
@@ -56,6 +57,7 @@ export function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/connect" element={<ConnectPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
             <Route path={YOUTUBE_CALLBACK_PATH} element={<CallbackRoute />} />
             <Route path="*" element={<ManagerApp />} />
           </Routes>

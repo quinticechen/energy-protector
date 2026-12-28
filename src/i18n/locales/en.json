@@ -219,7 +219,7 @@
     "addToWhitelist": "Add to whitelist…",
     "markAi": "Mark as excluded",
     "unmarkAi": "Remove the excluded mark",
-    "aiAdvice": "Marks only affect the numbers here. To reduce recommendations, choose \"Don't recommend channel\" on the viewer's YouTube home page and delete the related history.",
+    "aiAdvice": "Confirmed channels are handled as set under \"Clear not-recommended channels\" above. What works best is choosing \"Don't recommend channel\" on the viewer's YouTube home page and deleting the related watch history.",
     "noChannels": "No matching channels.",
     "moreChannels": "Showing the top {{shown}} of {{count}} channels.",
     "unknownChannel": "{{count}} more videos have no channel (possibly removed or private); they count as \"Other\".",
@@ -293,7 +293,7 @@
       },
       "excluded_labels": {
         "title": "Excluded labels",
-        "description": "Only to understand which unwanted content is watched. They never become a playlist.",
+        "description": "Never becomes a playlist. If the viewer agreed, confirmed channels are disliked and unsubscribed automatically.",
         "count": "Channels",
         "placeholder": "e.g. AI-generated short dramas"
       }
@@ -377,7 +377,8 @@
       "channel_in_use": "This channel is already linked to another viewer. Use another account.",
       "different_channel": "This is not the channel linked before, so nothing changed. Use the original account; to switch, an owner has to unlink first.",
       "generic": "Could not link: {{message}}",
-      "invite_invalid": "This link has expired, was used, or was replaced. Ask the sender for a new one."
+      "invite_invalid": "This link has expired, was used, or was replaced. Ask the sender for a new one.",
+      "consent_missing": "The consent page has changed. Please read it and agree again."
     },
     "invite": {
       "create": "Create a link to send to them",
@@ -397,8 +398,8 @@
     "willTitle": "If you agree, Handpicked will:",
     "willSubscriptions": "read which channels you subscribe to",
     "willPlaylists": "create playlists on your YouTube and update them daily",
-    "wont": "It never learns your password, and this permission does not show anyone your watch history.",
-    "googleNote": "Google will say \"Manage your YouTube account\", because creating playlists needs it; Handpicked only does the two things above. If you see an \"unverified\" warning, choose Advanced to continue.",
+    "wont": "It never learns your password, and never comments, uploads or deletes videos for you. This permission does not show anyone your watch history.",
+    "googleNote": "Google will say \"Manage your YouTube account\", because all of the above needs it; Handpicked only does what you agree to on this page. If you see an \"unverified\" warning, choose Advanced to continue.",
     "inAppBrowser": "Google does not allow signing in inside this app. Copy the link and open it in Safari or Chrome.",
     "action": "Sign in with the Google account you use for YouTube",
     "agree": "Agree and sign in to Google",
@@ -406,7 +407,9 @@
     "revokeLink": "Google's third-party access page",
     "unavailable": "This link cannot be used",
     "doneTitle": "All done, thank you!",
-    "doneBody": "Playlists will appear on the YouTube channel \"{{channel}}\". You can close this page."
+    "doneBody": "Playlists will appear on the YouTube channel \"{{channel}}\". You can close this page.",
+    "introOwner": "You are about to link the YouTube account of \"{{name}}\". If it is not your own account, hand the screen to its owner and let them read this and decide.",
+    "readFirst": "Read and agree to the privacy notice before signing in"
   },
   "aiLabels": {
     "title": "Label with AI",
@@ -484,5 +487,54 @@
     "unlimitedHint": "Your account has no limit.",
     "usedTotal": "{{used}} credits were used for this viewer this month.",
     "exemptNote": "Use by accounts without a limit is not taken from the free allowance."
+  },
+  "consent": {
+    "optionalTitle": "Clear out bad channels as well?",
+    "optionalHint": "The person who picks videos for you marks channels such as AI-generated content and content farms as \"not recommended\". Turn these on and Handpicked deals with those channels on your YouTube account for you. Playlists work without them.",
+    "dislike": "Dislike these channels' videos for me",
+    "dislikeHint": "Only videos you watched from channels marked as not recommended. They are found in the watch history that you or a manager imported. A video you liked before becomes disliked.",
+    "unsubscribe": "Unsubscribe me from these channels",
+    "unsubscribeHint": "If you subscribe again yourself, Handpicked leaves it alone.",
+    "privacy": "I have read and agree to the privacy notice",
+    "privacyHint": "Needed to continue."
+  },
+  "privacy": {
+    "title": "Privacy notice",
+    "api": "Handpicked uses YouTube API Services. By using Handpicked you also agree to the YouTube Terms of Service.",
+    "storedTitle": "What is stored",
+    "stored": "Your YouTube channel name, the channels you subscribe to, the playlists Handpicked made and the videos it picked, your choices on this page, and what it disliked or unsubscribed for you. The YouTube permission is stored encrypted. If you or a manager import your watch history, the videos and times are stored too.",
+    "seenTitle": "Who can see it",
+    "seen": "Only your managers: the person who sent you the link or set this up, and other managers they add. The data is stored with Supabase. It is never sold and there are no ads.",
+    "aiTitle": "What AI sees",
+    "ai": "Managers can ask AI to sort channels. Channel names, descriptions and video titles are then sent to Claude by Anthropic, without your name, account or viewing times.",
+    "keptTitle": "How long, and how to stop",
+    "kept": "Data is kept until a manager deletes it; you can ask them to at any time. You can also withdraw the permission on Google's third-party access page at any time, and Handpicked can then no longer touch your YouTube. Dislikes and unsubscribes already made are not undone.",
+    "contactTitle": "Questions",
+    "contact": "Ask your manager first, or write on the project's GitHub page. That page is public, so leave out personal details.",
+    "links": {
+      "google": "Google Privacy Policy",
+      "youtube": "YouTube Terms of Service",
+      "revoke": "Withdraw permission (Google account)",
+      "issues": "Contact the developer (GitHub)"
+    }
+  },
+  "cleanup": {
+    "title": "Clear not-recommended channels from YouTube",
+    "description": "Channels confirmed as not recommended are handled every morning: watched videos are disliked and the channel is unsubscribed. If a mark was wrong, remove it and nothing more is done; what was done is not undone.",
+    "notAllowed": "This viewer has not agreed to let Handpicked dislike or unsubscribe for them. Create an authorization link under Viewers and ask them to agree again.",
+    "dislike": "Dislike watched videos",
+    "unsubscribe": "Unsubscribe",
+    "progress": "{{open}} waiting · {{done}} done",
+    "progressNotAllowed": "Not allowed by the viewer · {{open}} would qualify",
+    "run": "Run now",
+    "ran": "Disliked {{disliked}} videos and unsubscribed from {{unsubscribed}} channels",
+    "limitReached": "Today's limit is used up. The rest continues tomorrow.",
+    "stopped": "Disliked {{disliked}} videos and unsubscribed from {{unsubscribed}} channels, but some failed: {{message}}",
+    "error": "Something went wrong: {{message}}",
+    "askConsent": "Ask for consent under Viewers",
+    "stop": "Stop automatic clean-up",
+    "stopTitle": "Stop automatic clean-up?",
+    "stopBody": "Handpicked will no longer dislike or unsubscribe for this viewer. Starting again needs their consent again.",
+    "byHand": "YouTube does not let other programs choose \"Don't recommend channel\". It works best, but has to be done by hand on the viewer's YouTube home page: ⋮ next to a video → \"Don't recommend channel\"."
   }
 }

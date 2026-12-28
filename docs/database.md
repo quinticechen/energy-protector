@@ -25,6 +25,8 @@ This repository is public: never add row contents, viewing figures, emails or ke
 | `label_definition_history` | A change of a label's name or description | Triggers |
 | `label_suggestions` | A suggested label with its reason and confidence | CLI (`ep suggest-labels`) |
 | `label_change_reasons` | Why the admin changed a suggestion | Admin UI |
+| `viewer_consents` | What a viewer allowed on the page before linking YouTube | `link_youtube()`, `stop_cleanup()`, `unlink_youtube()` |
+| `cleanup_actions` | A video disliked or a channel unsubscribed for the viewer | `daily-sync`, `junk-cleanup` |
 | `ai_channels` | A decision or suggestion: is this channel excluded, and as what? | 觀看分析, 標籤, `ep suggest-labels` |
 
 ```
@@ -59,6 +61,18 @@ managers (emails) >──< viewers ──< every other table, through viewer_id
 - The open link an owner sent so that a viewer can authorize their own account without signing in here.
   One per viewer; valid for 7 days and used up by linking. Only the token's SHA-256 is stored
   (`create_youtube_invite()`, `get_youtube_invite()`). No direct access for anyone signed in.
+
+### `viewer_consents`
+- `version` (the text agreed to, `CONSENT_VERSION`), `allow_dislike`, `allow_unsubscribe`, `given_through` (`invite` or `owner`),
+  `requested_by`, `agreed_at`, `ended_at`. At most one per viewer is active (`ended_at` null); older ones stay as a record.
+- Ends when a new consent replaces it, an owner stops the clean-up, or the account is unlinked. Viewers linked before
+  2026-12-28 or with the CLI have none: send them a new invitation link.
+
+### `cleanup_actions`
+- `kind` + `target_id` (video or channel), `channel_id`, `result` (`done`, `skipped` = not possible any more), `created_at`.
+- Open work is not stored: `open_cleanup()` compares confirmed 不推薦 channels with `watch_history` and subscriptions each time.
+  Removing a mark therefore cancels what is still open. Nothing done is undone or repeated.
+- `next_cleanup()` adds the consent and the daily limit. Deleted when another YouTube account is linked.
 
 ### `ai_usage`
 - One row per request of the in-app AI labelling: who, which step (`propose` labels or `label` channels), model,
@@ -156,7 +170,8 @@ managers (emails) >──< viewers ──< every other table, through viewer_id
 
 ### `ai_channels`
 - Channels excluded from recommendation. The name is from when AI content was the only kind.
-- `channel_id` (key), `is_ai` (= excluded), `label_slug`, `needs_review`, `created_at`. It only affects the figures in 觀看分析.
+- `channel_id` (key), `is_ai` (= excluded), `label_slug`, `needs_review`, `created_at`.
+- Affects the figures in 觀看分析 and, once confirmed and with the viewer's consent, the clean-up (see `cleanup_actions`).
 - `is_ai` false records "looked at, not excluded", so the channel is not suggested again.
 - A suggestion (`needs_review`) counts as excluded in the figures until an admin rejects it.
 - An enabled whitelist channel counts as whitelist even if it is marked.
@@ -203,6 +218,7 @@ the service role, which bypasses these rules, so `createRestStore()` adds the vi
 | `label_change_reasons` | read, insert |
 | `viewers` | read; owners rename, and delete through `delete_viewer()` |
 | `viewer_managers` | read, leave; owners add, change role, remove |
+| `viewer_consents`, `cleanup_actions` | read; owners end a consent through `stop_cleanup()` |
 | `admins` | nothing |
 
 `set_channel_label()` saves an admin's label for one channel in `sources` and `ai_channels`
@@ -224,4 +240,6 @@ together. It runs with the caller's rights, so the rules above apply.
 - All viewers share the 10,000 units a day of one Google Cloud project; a run gets an equal share of the
   budget. More than a few viewers need a higher quota from Google.
 - The Google app is unverified: linking shows a warning, and Google caps it at 100 accounts.
+- Unlinking deletes the token here but does not revoke it at Google, which YouTube's policy asks for; the viewer can do it
+  on their Google account page.
 - Dates use Taiwan time for every viewer.

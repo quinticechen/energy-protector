@@ -1,3 +1,5 @@
+import type { CleanupAction, CleanupStore } from "./cleanup.ts";
+import type { ConsentRecord } from "./consent.ts";
 import type { SourcePatch, SubscriptionStore } from "./subscriptionSync.ts";
 import type { SyncStore, SyncSummary } from "./syncJob.ts";
 import type { FilterSettings, LiveStatus, ManagedPlaylist, Source, SourceKind, SourceOrigin, Topic, VideoRecord } from "./types.ts";
@@ -100,7 +102,7 @@ function videoToRow(video: VideoRecord): VideoRow & { fetched_at: string } {
 }
 
 /** One viewer's data. */
-export interface RestStore extends SyncStore, SubscriptionStore {
+export interface RestStore extends SyncStore, SubscriptionStore, CleanupStore {
   startRun(trigger: "cron" | "manual"): Promise<number>;
   /** Marks runs stuck in 'running' (the function was killed) as failed. */
   failStaleRuns(olderThan: Date): Promise<void>;
@@ -131,7 +133,7 @@ export interface ViewerDirectory {
   getYouTubeLink(viewerId: string): Promise<{ refreshToken: string; client: YouTubeClientKind } | null>;
   /** The viewer an invitation link is for; null if it is wrong, expired or used. */
   getYouTubeInvite(token: string): Promise<YouTubeInvite | null>;
-  linkYouTube(viewerId: string, client: YouTubeClientKind, channel: LinkedChannel): Promise<void>;
+  linkYouTube(viewerId: string, client: YouTubeClientKind, channel: LinkedChannel, consent?: ConsentRecord): Promise<void>;
 }
 
 interface RestOptions {
@@ -196,13 +198,14 @@ export function createViewerDirectory(options: RestOptions): ViewerDirectory {
       return row ? { viewerId: row.viewer_id, viewerName: row.viewer_name, invitedBy: row.invited_by } : null;
     },
 
-    async linkYouTube(viewerId, client, channel) {
+    async linkYouTube(viewerId, client, channel, consent) {
       await request("POST", "rpc/link_youtube", {
         p_viewer_id: viewerId,
         p_token: channel.refreshToken,
         p_client: client,
         p_channel_id: channel.channelId,
         p_channel_title: channel.channelTitle,
+        ...(consent ? { p_consent: consent } : {}),
       });
     },
   };
@@ -322,6 +325,24 @@ export function createRestStore(options: RestOptions & { viewerId: string }): Re
         };
         await request("PATCH", `sources?${mine}&id=eq.${encodeURIComponent(id)}`, body, "return=minimal");
       }
+    },
+
+    async nextCleanup(dailyLimit) {
+      const rows = await request<{ kind: CleanupAction["kind"]; target_id: string; channel_id: string }[]>("POST", "rpc/next_cleanup", {
+        p_viewer_id: viewer_id,
+        p_daily_limit: dailyLimit,
+      });
+      return rows.map((row) => ({ kind: row.kind, targetId: row.target_id, channelId: row.channel_id }));
+    },
+
+    async recordCleanup(action, result) {
+      await request(
+        "POST",
+        "cleanup_actions?on_conflict=viewer_id,kind,target_id",
+        { viewer_id, kind: action.kind, target_id: action.targetId, channel_id: action.channelId, result },
+        // Two runs at the same time may do the same thing twice.
+        "resolution=ignore-duplicates,return=minimal",
+      );
     },
 
     async failStaleRuns(olderThan) {

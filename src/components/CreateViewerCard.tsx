@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link2, Send } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { IconButton } from "@/components/IconButton";
 import { YouTubeInviteDialog } from "@/components/YouTubeInviteDialog";
@@ -8,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCreateViewer, type Viewer } from "@/hooks/useViewers";
-import { useCreateYouTubeInvite, useStartYouTubeLink, youTubeLinkErrorCode } from "@/hooks/useYouTubeLink";
+import { consentPath, useCreateYouTubeInvite, youTubeLinkErrorCode } from "@/hooks/useYouTubeLink";
 
 /** Radix Select cannot use an empty value. */
 const BUILT_IN = "built-in";
@@ -17,15 +18,15 @@ export const MAX_VIEWER_NAME = 40;
 export function CreateViewerCard({ viewers, onCreated }: { viewers: Viewer[]; onCreated?: (id: string) => void }) {
   const { t } = useTranslation();
   const create = useCreateViewer();
-  const link = useStartYouTubeLink();
+  const navigate = useNavigate();
   const invite = useCreateYouTubeInvite();
   const [invited, setInvited] = useState<{ id: string; name: string; url: string } | null>(null);
-  const busy = create.isPending || link.isPending || invite.isPending;
+  const busy = create.isPending || invite.isPending;
   const [name, setName] = useState("");
   const [labels, setLabels] = useState(BUILT_IN);
   const trimmed = name.trim();
 
-  /** Adds the viewer, then links YouTube here or makes a link to send to them. */
+  /** Adds the viewer, then opens the consent page here or makes a link to send to them. */
   const add = async (next: "link" | "invite") => {
     if (!trimmed || busy) return;
     let id: string;
@@ -38,7 +39,7 @@ export function CreateViewerCard({ viewers, onCreated }: { viewers: Viewer[]; on
     setName("");
     toast.success(t("viewers.created", { name: trimmed }));
     try {
-      if (next === "link") await link.mutateAsync({ viewerId: id });
+      if (next === "link") navigate(consentPath(id));
       else setInvited({ id, name: trimmed, url: await invite.mutateAsync(id) });
     } catch (error) {
       toast.error(t(`youtube.errors.${youTubeLinkErrorCode(error as Error)}`, { message: (error as Error).message }));

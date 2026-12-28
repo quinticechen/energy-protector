@@ -151,6 +151,24 @@ export class FakeYouTube implements YouTubeApi {
     this.quota += QUOTA_COST.read;
     return [...this.channels.values()];
   }
+
+  /** Videos and channels the API answers with this error. */
+  failing = new Map<string, YouTubeError>();
+
+  async dislikeVideo(videoId: string): Promise<void> {
+    this.quota += QUOTA_COST.write;
+    const error = this.failing.get(videoId);
+    if (error) throw error;
+    this.writes.push(`dislike ${videoId}`);
+  }
+
+  async unsubscribe(channelId: string): Promise<boolean> {
+    this.quota += QUOTA_COST.read;
+    if (!this.channels.delete(channelId)) return false;
+    this.quota += QUOTA_COST.write;
+    this.writes.push(`unsubscribe ${channelId}`);
+    return true;
+  }
 }
 
 export class FakeStore implements SyncStore, SubscriptionStore {

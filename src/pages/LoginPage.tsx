@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LogIn } from "lucide-react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,6 +39,9 @@ export function LoginPage() {
             <LogIn className="mr-2 h-4 w-4" aria-hidden />
             {t("actions.signIn")}
           </Button>
+          <Link to="/privacy" className="block text-center text-sm text-muted-foreground underline">
+            {t("privacy.title")}
+          </Link>
         </CardContent>
       </Card>
     </div>

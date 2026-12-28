@@ -121,6 +121,21 @@ several days to fill.
   - Takeout has no watch duration: every figure counts videos opened. Ads are skipped.
   - HTML dates carry only a zone abbreviation; `CST` is read as Taiwan time, not US Central.
 
+## Cleaning up 不推薦 channels
+
+Added 2026-12-28. When a channel is confirmed as 不推薦, the daily job dislikes the videos in the imported watch history and
+unsubscribes from the channel. 觀看分析 shows the progress and can run it at once.
+
+- **Consent first.** `/connect` explains this and the privacy notice before Google's sign-in, for invited viewers and for
+  owners linking in person. Both permissions start off. YouTube's developer policy requires specific prior consent for automated dislikes.
+- **Not possible:** the YouTube API has no "don't recommend channel", "not interested" or block, and cannot read or delete
+  watch history. The UI tells managers to do that step by hand. It matters most: in
+  [Mozilla's 2022 study](https://www.mozillafoundation.org/en/youtube/user-controls/) "don't recommend channel" prevented 43% of
+  unwanted recommendations, removing from history 29% and a dislike 12%.
+- **Slow on purpose:** each action costs 50 quota units, so all viewers share 40 a day (`CLEANUP_DAILY_LIMIT`): unsubscribes
+  first, then the most recently watched videos. Raise it only if 執行紀錄 shows that the daily job leaves quota unused.
+- Marking does nothing at once, so a wrong mark can be removed before the next morning.
+
 ## Manual setup (only the admin can do these)
 
 1. Create the new Supabase org and project; apply the migration; add your email to `admins`.
