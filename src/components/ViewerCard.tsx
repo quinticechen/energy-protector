@@ -30,6 +30,7 @@ import {
   type ManagerRole,
   type Viewer,
 } from "@/hooks/useViewers";
+import { youTubeLinkErrorCode } from "@/lib/youtubeLinkApi";
 
 /** One viewer: name, YouTube link and managers. Only owners can change them. */
 export function ViewerCard({ viewer }: { viewer: Viewer }) {
@@ -44,8 +45,10 @@ export function ViewerCard({ viewer }: { viewer: Viewer }) {
 
   const isOwner = viewer.managers.some((manager) => manager.email === myEmail && manager.role === "owner");
   const owners = viewer.managers.filter((manager) => manager.role === "owner").length;
-  const onError = (error: Error) =>
-    toast.error(error.message.includes("last_owner") ? t("viewers.lastOwner") : t("viewers.error", { message: error.message }));
+  const onError = (error: Error) => {
+    if (youTubeLinkErrorCode(error) === "revoke_failed") toast.error(t("youtube.errors.revoke_failed"));
+    else toast.error(error.message.includes("last_owner") ? t("viewers.lastOwner") : t("viewers.error", { message: error.message }));
+  };
 
   const invite = (event: FormEvent) => {
     event.preventDefault();
@@ -105,7 +108,7 @@ export function ViewerCard({ viewer }: { viewer: Viewer }) {
                 <AlertDialogCancel>{t("actions.cancel")}</AlertDialogCancel>
                 <AlertDialogAction
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  onClick={() => remove.mutate(viewer.id, { onSuccess: () => toast.success(t("sources.deleted")), onError })}
+                  onClick={() => remove.mutate(viewer, { onSuccess: () => toast.success(t("sources.deleted")), onError })}
                 >
                   {t("actions.delete")}
                 </AlertDialogAction>

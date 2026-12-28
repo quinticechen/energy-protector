@@ -9,7 +9,7 @@ This repository is public: never add row contents, viewing figures, emails or ke
 
 | Table | One row is | Written by |
 | --- | --- | --- |
-| `viewers` | Someone whose YouTube is curated (a tenant) | 觀看者 (`create_viewer()`, `link_youtube()`, `unlink_youtube()`) |
+| `viewers` | Someone whose YouTube is curated (a tenant) | 觀看者 (`create_viewer()`, `link_youtube()`, `forget_youtube()`) |
 | `viewer_managers` | A Google account that manages a viewer, and its role | 觀看者 |
 | `admins` | An email allowed to create viewers | `ep add-admin` |
 | `topics` | A channel topic and its filter overrides | Migrations; 標籤; 篩選規則 → 主題規則 |
@@ -25,7 +25,7 @@ This repository is public: never add row contents, viewing figures, emails or ke
 | `label_definition_history` | A change of a label's name or description | Triggers |
 | `label_suggestions` | A suggested label with its reason and confidence | CLI (`ep suggest-labels`) |
 | `label_change_reasons` | Why the admin changed a suggestion | Admin UI |
-| `viewer_consents` | What a viewer allowed on the page before linking YouTube | `link_youtube()`, `stop_cleanup()`, `unlink_youtube()` |
+| `viewer_consents` | What a viewer allowed on the page before linking YouTube | `link_youtube()`, `stop_cleanup()`, `forget_youtube()` |
 | `cleanup_actions` | A video disliked or a channel unsubscribed for the viewer | `daily-sync`, `junk-cleanup` |
 | `extension_tokens` | The Chrome extension connected for a viewer | `issue_extension_token()`, `extension` |
 | `ai_channels` | A decision or suggestion: is this channel excluded, and as what? | 觀看分析, 標籤, `ep suggest-labels` |
@@ -53,7 +53,8 @@ managers (emails) >──< viewers ──< every other table, through viewer_id
 - `id`, `name`, `created_at`, `youtube_linked_at` (null = not linked, so the daily job skips the viewer;
   watch history can still be analysed).
 - `youtube_channel_id`, `youtube_channel_title`: where the playlists go. One channel can be linked to
-  only one viewer. Kept after unlinking; linking a different channel then starts new playlists.
+  only one viewer. Cleared by unlinking, so linking again starts new playlists. The daily run refreshes the title.
+- `youtube_denied_at`: when Google first refused the token since linking (see "YouTube data").
 - `youtube_client`: the Google OAuth client that issued the token, `web` (website) or `desktop` (CLI).
 - Created with `create_viewer()`, which copies another viewer's labels or adds the built-in ones.
   `delete_viewer()` (owners only) also deletes everything stored about the viewer.
@@ -73,7 +74,7 @@ managers (emails) >──< viewers ──< every other table, through viewer_id
 - `kind` (`dislike`, `unsubscribe`, or `hide` = "don't recommend channel") + `target_id` (video or channel), `channel_id`, `result` (`done`, `skipped` = not possible any more), `created_at`.
 - Open work is not stored: `open_cleanup()` compares confirmed 不推薦 channels with `watch_history` and subscriptions each time.
   Removing a mark therefore cancels what is still open. Nothing done is undone or repeated.
-- `next_cleanup()` adds the consent and the daily limit. Deleted when another YouTube account is linked.
+- `next_cleanup()` adds the consent and the daily limit. Deleted when YouTube is unlinked.
 
 ### `extension_tokens`
 - One per viewer: `token_hash` (SHA-256; managers cannot read it), `reported_at` and `status` of the last run. The token can only
@@ -91,7 +92,7 @@ managers (emails) >──< viewers ──< every other table, through viewer_id
 
 ### `channel_previews`
 - The 4 newest videos of channels nobody has watched, shown when reviewing labels. Public YouTube data shared by
-  all viewers, refreshed after 30 days. Written by `channel-previews` and `ai-labels`; no direct access.
+  all viewers, deleted after 29 days and fetched again when needed. Written by `channel-previews` and `ai-labels`; no direct access.
 
 ### `viewer_managers`
 - `viewer_id` + `email` (lower case), `role`: `manager` sees and edits the viewer's data; `owner` can also
@@ -126,6 +127,7 @@ managers (emails) >──< viewers ──< every other table, through viewer_id
 - `needs_review`: the topic was suggested and no admin has confirmed it. The daily job ignores it.
 - `origin`: `subscription` (imported) or `manual`. `subscribed`: whether the parents' account
   subscribes now. Unsubscribing disables a `subscription` source, never a `manual` one.
+- `refreshed_at`: when `title` and `thumbnail_url` were last read from YouTube (see "YouTube data").
 - Deleting a source also deletes its `videos`.
 
 ### `videos`
@@ -135,7 +137,7 @@ managers (emails) >──< viewers ──< every other table, through viewer_id
 - Holds **every fetched video, including those the filters drop**. Whether a video is kept is
   worked out each time and not stored.
 - Each run reads the newest 50 uploads per channel (500 for a series) and updates those rows.
-  Older rows stay and are no longer refreshed.
+  Older rows are deleted 29 days after `fetched_at`.
 
 ## Daily job
 
@@ -146,13 +148,26 @@ managers (emails) >──< viewers ──< every other table, through viewer_id
 ### `daily_picks`
 - `picked_on` (Taiwan date) + `video_id`. Ten a day; stops a video repeating within 14 days.
 - Covers 今日精選 only, not the topic playlists.
-- The view `daily_pick_details` adds each pick's current topic (null if its source was deleted).
+- The view `daily_pick_details` adds each pick's current topic. `topic_slug` keeps it once the video row has expired.
   It follows the reader's own access rules, so only admins get rows.
 
 ### `sync_runs`
 - `trigger` (`cron` or `manual`), `status` (`running`, `success`, `partial`, `failed`),
   `started_at`, `finished_at`, `quota_used`, `error`.
 - `summary` (JSON): videos fetched, changes per playlist, subscription changes, notices, errors.
+- Deleted after 29 days, because summaries name channels.
+
+### YouTube data
+YouTube's API policy: refresh or delete stored data within 30 days, and delete it when the permission is withdrawn.
+- `daily-sync` reads names and pictures of `sources` again after 7 days (`_shared/dataRetention.ts`).
+- `purge_expired_youtube_data()` runs before the daily runs. After 29 days it deletes `videos`, `channel_previews` and `sync_runs`,
+  and replaces the name of a source that could not be refreshed with its ID (the label stays).
+- Unlinking (`youtube-link`, step `unlink`) revokes the token at Google, then calls `forget_youtube()`: token, channel, playlists,
+  picks, runs, clean-up record, videos and unlabelled subscriptions go. Labelled channels stay as `manual`; so do labels,
+  the imported watch history and the ended consent. If Google does not confirm, nothing is deleted. Deleting a linked viewer unlinks first.
+- A permission withdrawn on Google's page shows as `invalid_grant`. 25 days after the first refusal `forget_youtube()` runs, unless
+  the viewer was linked again.
+- After linking the same account again, its clean-up starts from zero, so an old dislike or unsubscribe can be repeated.
 
 ## Viewing data (private)
 
@@ -240,12 +255,9 @@ together. It runs with the caller's rights, so the rules above apply.
 
 ## Known gaps
 
-- `videos` rows that leave the 50-video window are never refreshed or deleted. YouTube's API
-  policy asks for stored data to be refreshed or deleted within 30 days: fix before opening
-  the app to other families.
+- `daily_picks` and `cleanup_actions` keep video and channel IDs longer than 30 days, until YouTube is unlinked. They record what this
+  app did, but YouTube's policy has no explicit exception for IDs.
 - All viewers share the 10,000 units a day of one Google Cloud project; a run gets an equal share of the
   budget. More than a few viewers need a higher quota from Google.
 - The Google app is unverified: linking shows a warning, and Google caps it at 100 accounts.
-- Unlinking deletes the token here but does not revoke it at Google, which YouTube's policy asks for; the viewer can do it
-  on their Google account page.
 - Dates use Taiwan time for every viewer.

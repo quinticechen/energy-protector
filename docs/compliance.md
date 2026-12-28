@@ -27,8 +27,8 @@ Reviewed 2026-12-28 against the owner's 20 points. This is engineering work, not
 
 ## Open risks
 
-- YouTube's API policy: stored YouTube data must be refreshed or deleted within 30 days, and deleted after the permission is
-  withdrawn. `videos` rows and unlinked viewers do not follow this yet (`database.md`, Known gaps).
+- YouTube's 30-day rule is followed (`database.md`, YouTube data), except that the IDs of picked videos and of cleared videos and
+  channels stay until YouTube is unlinked.
 - The Google app is unverified, and the consent page explains how to pass Google's warning. Verification is needed before opening the app to the public.
 - The Chrome extension automates YouTube's website, which YouTube's terms restrict. The risk is disclosed, not removed.
 - The name "Handpicked" was not checked for trademarks, and no lawyer has read the texts.

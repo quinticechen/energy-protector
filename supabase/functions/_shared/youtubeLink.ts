@@ -9,7 +9,7 @@ export interface OAuthClient {
   clientSecret: string;
 }
 
-export type LinkErrorCode = "exchange_failed" | "scope_missing" | "no_channel";
+export type LinkErrorCode = "exchange_failed" | "scope_missing" | "no_channel" | "revoke_failed";
 
 export class LinkError extends Error {
   readonly code: LinkErrorCode;
@@ -81,4 +81,16 @@ export async function exchangeCode(options: OAuthClient & { code: string; codeVe
   const channel = items?.[0];
   if (!channel) throw new LinkError("no_channel");
   return { refreshToken: tokens.refresh_token, channelId: channel.id, channelTitle: channel.snippet.title };
+}
+
+/** Withdraws the permission at Google. A token Google no longer knows counts as withdrawn. */
+export async function revokeToken(refreshToken: string, fetchFn: FetchFn = fetch): Promise<void> {
+  const response = await fetchFn("https://oauth2.googleapis.com/revoke", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ token: refreshToken }).toString(),
+  });
+  if (response.ok) return;
+  const { error } = (await response.json().catch(() => ({}))) as { error?: string };
+  if (error !== "invalid_token") throw new LinkError("revoke_failed", error ?? `Google answered ${response.status}`);
 }

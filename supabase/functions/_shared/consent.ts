@@ -1,7 +1,7 @@
 // What someone agreed to on the page before linking their YouTube account.
 
 /** Change this with the meaning of the text in `consent.*`, `legal.privacy.*` or `legal.terms.*` (src/i18n/locales). */
-export const CONSENT_VERSION = "2026-12-28.3";
+export const CONSENT_VERSION = "2026-12-28.4";
 
 /** The optional permissions; the page itself requires agreeing to the privacy policy
  * and the terms, and being an adult or having a guardian's agreement. */

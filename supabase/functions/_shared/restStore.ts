@@ -1,5 +1,6 @@
 import type { CleanupAction, CleanupStore } from "./cleanup.ts";
 import type { ConsentRecord } from "./consent.ts";
+import type { RetentionStore } from "./dataRetention.ts";
 import type { ExtensionStatus, ExtensionWork } from "./extension.ts";
 import type { SourcePatch, SubscriptionStore } from "./subscriptionSync.ts";
 import type { SyncStore, SyncSummary } from "./syncJob.ts";
@@ -103,7 +104,7 @@ function videoToRow(video: VideoRecord): VideoRow & { fetched_at: string } {
 }
 
 /** One viewer's data. */
-export interface RestStore extends SyncStore, SubscriptionStore, CleanupStore {
+export interface RestStore extends SyncStore, SubscriptionStore, CleanupStore, RetentionStore {
   startRun(trigger: "cron" | "manual"): Promise<number>;
   /** Marks runs stuck in 'running' (the function was killed) as failed. */
   failStaleRuns(olderThan: Date): Promise<void>;
@@ -114,6 +115,8 @@ export interface Viewer {
   id: string;
   name: string;
   linked: boolean;
+  /** Their own YouTube channel. */
+  channelId: string | null;
 }
 
 export type ManagerRole = "owner" | "manager";
@@ -135,6 +138,12 @@ export interface ViewerDirectory {
   /** The viewer an invitation link is for; null if it is wrong, expired or used. */
   getYouTubeInvite(token: string): Promise<YouTubeInvite | null>;
   linkYouTube(viewerId: string, client: YouTubeClientKind, channel: LinkedChannel, consent?: ConsentRecord): Promise<void>;
+  /** Whether Google accepted the stored token; a lasting refusal ends in forgetYouTube(). `channelTitle`: their channel's name, if just read. */
+  recordYouTubeAccess(viewerId: string, denied: boolean, channelTitle?: string): Promise<void>;
+  /** Deletes the token and the data from the viewer's account. Revoke the token at Google first. */
+  forgetYouTube(viewerId: string): Promise<void>;
+  /** Deletes the YouTube data of all viewers that was not refreshed in time. */
+  purgeExpiredYouTubeData(): Promise<void>;
   /** A new token for the viewer's Chrome extension; needs their consent. */
   issueExtensionToken(viewerId: string): Promise<string>;
   /** Null if the token is wrong or replaced, or the consent has ended. */
@@ -178,11 +187,11 @@ export function createViewerDirectory(options: RestOptions): ViewerDirectory {
   const request = createRequest(options);
   return {
     async listViewers() {
-      const rows = await request<{ id: string; name: string; youtube_linked_at: string | null }[]>(
+      const rows = await request<{ id: string; name: string; youtube_linked_at: string | null; youtube_channel_id: string | null }[]>(
         "GET",
-        "viewers?select=id,name,youtube_linked_at&order=created_at",
+        "viewers?select=id,name,youtube_linked_at,youtube_channel_id&order=created_at",
       );
-      return rows.map((row) => ({ id: row.id, name: row.name, linked: row.youtube_linked_at !== null }));
+      return rows.map((row) => ({ id: row.id, name: row.name, linked: row.youtube_linked_at !== null, channelId: row.youtube_channel_id }));
     },
 
     async managerRole(viewerId, email) {
@@ -216,6 +225,11 @@ export function createViewerDirectory(options: RestOptions): ViewerDirectory {
         ...(consent ? { p_consent: consent } : {}),
       });
     },
+
+    recordYouTubeAccess: (viewerId, denied, channelTitle) =>
+      request("POST", "rpc/record_youtube_access", { p_viewer_id: viewerId, p_denied: denied, p_channel_title: channelTitle ?? null }),
+    forgetYouTube: (viewerId) => request("POST", "rpc/forget_youtube", { p_viewer_id: viewerId }),
+    purgeExpiredYouTubeData: () => request("POST", "rpc/purge_expired_youtube_data", {}),
 
     issueExtensionToken: (viewerId) => request("POST", "rpc/issue_extension_token", { p_viewer_id: viewerId }),
     getExtensionWork: (token) => request("POST", "rpc/get_extension_work", { p_token: token }),
@@ -338,6 +352,18 @@ export function createRestStore(options: RestOptions & { viewerId: string }): Re
         };
         await request("PATCH", `sources?${mine}&id=eq.${encodeURIComponent(id)}`, body, "return=minimal");
       }
+    },
+
+    async getSourcesReadBefore(time) {
+      const rows = await request<SourceRow[]>("GET", `sources?${mine}&refreshed_at=lt.${encodeURIComponent(time.toISOString())}&select=*&order=created_at`);
+      return rows.map(sourceFromRow);
+    },
+
+    async refreshSources(sources) {
+      await request("POST", "rpc/refresh_sources", {
+        p_viewer_id: viewer_id,
+        p_sources: sources.map(({ id, title, thumbnailUrl }) => ({ id, title, thumbnail_url: thumbnailUrl })),
+      });
     },
 
     async nextCleanup(dailyLimit) {

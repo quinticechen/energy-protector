@@ -17,6 +17,7 @@ import {
   type EdgeEnv,
 } from "../_shared/edge.ts";
 import { fillMissingThumbnails } from "../_shared/channelThumbnails.ts";
+import { refreshSources } from "../_shared/dataRetention.ts";
 import { runSubscriptionSync, type SubscriptionSyncSummary } from "../_shared/subscriptionSync.ts";
 import { runSync } from "../_shared/syncJob.ts";
 import { YouTubeError } from "../_shared/youtubeClient.ts";
@@ -67,6 +68,13 @@ serveWithEnv(async (req, env) => {
     if (!viewerId) return json(env, 400, { error: "viewer_required" });
     if (!(await isManagerRequest(req, env, directory, viewerId))) return json(env, 401, { error: "unauthorized" });
   }
+  if (!viewerId) {
+    // Before the runs, so that a viewer whose permission is long gone is not tried again.
+    await directory.purgeExpiredYouTubeData().catch(async (error: unknown) => {
+      console.error(`Purge: ${describe(error)}`);
+      await sendAlert(env, "Handpicked：過期的 YouTube 資料沒有刪除", [describe(error)]);
+    });
+  }
   const linked = (await directory.listViewers()).filter((viewer) => viewer.linked);
   if (!viewerId) return json(env, 200, { runs: await runAll(env, linked.map((viewer) => viewer.id)) });
 
@@ -86,6 +94,8 @@ serveWithEnv(async (req, env) => {
   const runId = await store.startRun(isCron ? "cron" : "manual");
   try {
     const yt = await youtubeFor(env, directory, viewerId);
+    const ownChannel = viewer.channelId ? await yt.getChannel({ id: viewer.channelId }).catch(() => null) : null;
+    await directory.recordYouTubeAccess(viewerId, false, ownChannel?.title).catch((error: unknown) => console.error(`Access: ${describe(error)}`));
     // Subscriptions first, so unsubscribed channels are already disabled for this run.
     let subscriptions: SubscriptionSyncSummary | null = null;
     let subscriptionError: string | null = null;
@@ -106,7 +116,8 @@ serveWithEnv(async (req, env) => {
     summary.subscriptions = subscriptions;
     if (subscriptionError) summary.errors.unshift(subscriptionError);
     await store.finishRun(runId, { summary });
-    // After the run is recorded: its problems must not make the playlists look failed.
+    // After the run is recorded: the problems of these steps must not make the playlists look failed.
+    await refreshSources(yt, store, new Date()).catch((error: unknown) => console.error(`Refresh: ${describe(error)}`));
     await cleanupFor(env, directory, viewerId, CLEANUP_DEADLINE_MS - (Date.now() - startedAt))
       .then((cleanup) => cleanup.error && console.error(`Cleanup: ${cleanup.error}`))
       .catch((error: unknown) => console.error(`Cleanup: ${describe(error)}`));
@@ -119,7 +130,9 @@ serveWithEnv(async (req, env) => {
   } catch (error) {
     const message = describe(error);
     await store.finishRun(runId, { error: message });
-    const relink = error instanceof NotLinkedError || (error instanceof YouTubeError && error.reason === "invalid_grant");
+    const denied = error instanceof YouTubeError && error.reason === "invalid_grant";
+    if (denied) await directory.recordYouTubeAccess(viewerId, true).catch((failure: unknown) => console.error(`Access: ${describe(failure)}`));
+    const relink = denied || error instanceof NotLinkedError;
     await sendAlert(env, relink ? `Handpicked（${viewer.name}）：YouTube 授權失效，請重新連結` : `Handpicked（${viewer.name}）：每日更新失敗`, [
       message,
       ...(relink ? ["", RELINK_HINT] : []),

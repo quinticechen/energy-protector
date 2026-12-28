@@ -375,7 +375,7 @@
     "unlink": "Unlink",
     "unlinked": "Unlinked",
     "unlinkTitle": "Unlink YouTube from \"{{name}}\"?",
-    "unlinkBody": "Playlists will no longer be updated. The ones on YouTube and the data here stay. If you link another channel later, it gets new playlists and its own subscriptions are used.",
+    "unlinkBody": "This withdraws Handpicked's permission at Google and deletes what was read from this account: subscriptions, fetched videos, picks, update history and what was cleared. Channels you labelled, your labels and the imported watch history stay. The playlists on YouTube stay too, and you can delete them there; linking again creates new ones.",
     "errors": {
       "cancelled": "You cancelled, so no YouTube account was linked.",
       "expired": "This sign-in is no longer valid. Please link again.",
@@ -387,7 +387,8 @@
       "different_channel": "This is not the channel linked before, so nothing changed. Use the original account; to switch, an owner has to unlink first.",
       "generic": "Could not link: {{message}}",
       "invite_invalid": "This link has expired, was used, or was replaced. Ask the sender for a new one.",
-      "consent_missing": "The consent page has changed. Please read it and agree again."
+      "consent_missing": "The consent page has changed. Please read it and agree again.",
+      "revoke_failed": "Google did not complete the withdrawal, so nothing has been deleted. Try again in a few minutes."
     },
     "invite": {
       "create": "Create a link to send to them",
@@ -594,7 +595,7 @@
       "aiTitle": "What AI sees",
       "ai": "Managers can ask AI to sort channels. Channel names, descriptions, video titles, how often a channel was watched and labels managers chose before are then sent to Claude by Anthropic, without your name, account or viewing times.",
       "keptTitle": "How long, and how to stop",
-      "kept": "Data is kept until an owner deletes the viewer; the watch history can be cleared on its own. An owner can stop the automatic clean-up at any time. You can also withdraw the permission on Google's third-party access page at any time. Handpicked can then no longer touch your YouTube, but data already stored must be deleted on request. Dislikes, \"don't recommend\" choices and unsubscribes already made are not undone.",
+      "kept": "Video and channel details read from YouTube are refreshed or deleted within 30 days. The IDs and dates of picked videos and what was cleared for you are kept until YouTube is unlinked. Labels, the imported watch history and the record of what you agreed to are kept until an owner deletes the viewer; the watch history can be cleared on its own. An owner can stop the automatic clean-up at any time, or unlink YouTube: we then withdraw the Google permission at once and delete what was read from your account, while channels your managers labelled stay. You can also withdraw the permission on Google's third-party access page at any time. Handpicked can then no longer touch your YouTube, and what was read from your account is deleted automatically within 30 days. Dislikes, \"don't recommend\" choices and unsubscribes already made are not undone.",
       "rightsTitle": "Your rights and deletion",
       "rights": "You can ask to see, copy, correct, stop the use of or delete your data, free of charge. The fastest way is to ask a manager who owns your entry to delete it on the Viewers page, which removes the data at once. If you cannot reach them: {{contact}}",
       "childrenTitle": "Children",

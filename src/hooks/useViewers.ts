@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { unlinkYouTube } from "@/lib/youtubeLinkApi";
 import { supabase } from "@/lib/supabase";
 
 export type ManagerRole = "owner" | "manager";
@@ -94,7 +95,9 @@ export function useRenameViewer() {
 export function useDeleteViewer() {
   const refresh = useRefreshViewers();
   return useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async ({ id, linked }: Pick<Viewer, "id" | "linked">) => {
+      // Deleting here alone would leave the permission in place at Google.
+      if (linked) await unlinkYouTube(id);
       const { error } = await supabase.rpc("delete_viewer", { p_viewer_id: id });
       if (error) throw error;
     },

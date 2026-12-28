@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildAuthUrl, codeChallengeOf, exchangeCode, LinkError, randomToken } from "../supabase/functions/_shared/youtubeLink.ts";
+import { buildAuthUrl, codeChallengeOf, exchangeCode, LinkError, randomToken, revokeToken } from "../supabase/functions/_shared/youtubeLink.ts";
 
 const SCOPE = "https://www.googleapis.com/auth/youtube";
 const options = { clientId: "id", clientSecret: "secret", code: "code", codeVerifier: "verifier", redirectUri: "https://app.test/youtube/callback" };
@@ -44,5 +44,18 @@ test("exchangeCode explains why an account cannot be linked", async () => {
   for (const [code, bodies] of cases) {
     const { fetchFn } = answers(...bodies);
     await assert.rejects(exchangeCode({ ...options, fetchFn }), (error) => error instanceof LinkError && error.code === code);
+  }
+});
+
+test("revokeToken withdraws the permission; a token Google no longer knows is fine, other failures are not", async () => {
+  const answer = (status: number, body: string) => async (url: string, init?: RequestInit) => {
+    assert.equal(url, "https://oauth2.googleapis.com/revoke");
+    assert.equal(init?.body, "token=a%2Fb");
+    return new Response(body, { status });
+  };
+  await revokeToken("a/b", answer(200, "{}"));
+  await revokeToken("a/b", answer(400, '{"error":"invalid_token"}'));
+  for (const failing of [answer(400, '{"error":"invalid_request"}'), answer(503, "<html>")]) {
+    await assert.rejects(revokeToken("a/b", failing), (error) => error instanceof LinkError && error.code === "revoke_failed");
   }
 });
