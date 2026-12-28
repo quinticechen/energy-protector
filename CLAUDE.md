@@ -14,7 +14,7 @@ admin edits the whitelist and filters in a web UI.
 - `supabase/functions/_shared/` — all domain logic, plain TypeScript with explicit `.ts`
   imports and no dependencies, so it runs in Deno (Edge Functions), Node (CLI, tests)
   and the browser (filter preview). Keep it dependency-free.
-- `supabase/functions/daily-sync`, `add-source`, `youtube-link`, `ai-labels`, `channel-previews`, `junk-cleanup` — Edge Functions (Deno).
+- `supabase/functions/daily-sync`, `add-source`, `youtube-link`, `ai-labels`, `channel-previews`, `junk-cleanup`, `extension` — Edge Functions (Deno).
 - `supabase/migrations/` — schema and RLS. Access = row in `viewer_managers`; `admins` may create viewers.
 - Everything belongs to a **viewer** (tenant); managers and viewers are many-to-many. Every query, RPC and
   React Query key needs the viewer: use `useViewerId()` in the UI and `createRestStore({ viewerId })` elsewhere.
@@ -27,6 +27,8 @@ admin edits the whitelist and filters in a web UI.
 
 - Disliking and unsubscribing (`_shared/cleanup.ts`) need the viewer's stored consent; `next_cleanup()` returns no work
   without it. Never add a way around the consent page, and never let a manager turn a permission on.
+- `extension/` is a Chrome extension without a build step: "Don't recommend channel" has no API. It must check the signed-in
+  YouTube account before it does anything, and never reads cookies or passwords. See `docs/extension.md`.
 - When the meaning of `consent.*` or `privacy.*` in the locale files changes, or the app does something new with the
   account or its data, change the text and `CONSENT_VERSION` (`_shared/consent.ts`) together.
 

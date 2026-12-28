@@ -1,5 +1,6 @@
 import type { CleanupAction, CleanupStore } from "./cleanup.ts";
 import type { ConsentRecord } from "./consent.ts";
+import type { ExtensionStatus, ExtensionWork } from "./extension.ts";
 import type { SourcePatch, SubscriptionStore } from "./subscriptionSync.ts";
 import type { SyncStore, SyncSummary } from "./syncJob.ts";
 import type { FilterSettings, LiveStatus, ManagedPlaylist, Source, SourceKind, SourceOrigin, Topic, VideoRecord } from "./types.ts";
@@ -134,6 +135,13 @@ export interface ViewerDirectory {
   /** The viewer an invitation link is for; null if it is wrong, expired or used. */
   getYouTubeInvite(token: string): Promise<YouTubeInvite | null>;
   linkYouTube(viewerId: string, client: YouTubeClientKind, channel: LinkedChannel, consent?: ConsentRecord): Promise<void>;
+  /** A new token for the viewer's Chrome extension; needs their consent. */
+  issueExtensionToken(viewerId: string): Promise<string>;
+  /** Null if the token is wrong or replaced, or the consent has ended. */
+  getExtensionWork(token: string): Promise<ExtensionWork | null>;
+  /** These two return false for such a token. */
+  recordExtensionHide(token: string, channelId: string): Promise<boolean>;
+  reportExtensionRun(token: string, status: ExtensionStatus): Promise<boolean>;
 }
 
 interface RestOptions {
@@ -208,6 +216,11 @@ export function createViewerDirectory(options: RestOptions): ViewerDirectory {
         ...(consent ? { p_consent: consent } : {}),
       });
     },
+
+    issueExtensionToken: (viewerId) => request("POST", "rpc/issue_extension_token", { p_viewer_id: viewerId }),
+    getExtensionWork: (token) => request("POST", "rpc/get_extension_work", { p_token: token }),
+    recordExtensionHide: (token, channelId) => request("POST", "rpc/record_extension_hide", { p_token: token, p_channel_id: channelId }),
+    reportExtensionRun: (token, status) => request("POST", "rpc/report_extension_run", { p_token: token, p_status: status }),
   };
 }
 

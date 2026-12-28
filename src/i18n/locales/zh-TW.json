@@ -219,7 +219,7 @@
     "addToWhitelist": "加入白名單…",
     "markAi": "標記為不推薦",
     "unmarkAi": "取消不推薦",
-    "aiAdvice": "確認為不推薦的頻道會照上方「清理 YouTube」的設定處理。最有效的做法，是在觀看者的 YouTube 首頁對這些頻道按「不要推薦這個頻道」，並刪除相關觀看紀錄。",
+    "aiAdvice": "確認為不推薦的頻道會照上方「清理 YouTube」的設定處理。另外刪除相關觀看紀錄，也能減少推薦。",
     "noChannels": "沒有符合的頻道。",
     "moreChannels": "只顯示前 {{shown}} 個，共 {{count}} 個頻道。",
     "unknownChannel": "另有 {{count}} 支影片沒有頻道資料（可能已下架或設為私人），算在「其他」。",
@@ -496,13 +496,15 @@
     "unsubscribe": "代替我取消訂閱這些頻道",
     "unsubscribeHint": "你之後再自己訂閱回來，Handpicked 不會再取消。",
     "privacy": "我讀完了，同意上面的隱私說明",
-    "privacyHint": "必須同意才能繼續。"
+    "privacyHint": "必須同意才能繼續。",
+    "hide": "代替我按「不要推薦這個頻道」",
+    "hideHint": "由電腦上 Chrome 的 Handpicked 擴充功能處理，要另外安裝。它用你在那個 Chrome 登入的 YouTube 帳號，每天自動按一些，不會知道你的密碼。YouTube 沒有正式開放這種自動操作，帳號有可能因此受限制；不放心就不要打開。"
   },
   "privacy": {
     "title": "隱私說明",
     "api": "Handpicked 使用 YouTube API 服務。使用 Handpicked，就表示你也同意 YouTube 服務條款。",
     "storedTitle": "會存哪些資料",
-    "stored": "你的 YouTube 頻道名稱、訂閱的頻道、Handpicked 建立的播放清單和選過的影片、你在這一頁的選擇，以及替你按過不喜歡或取消訂閱的項目。YouTube 授權會加密保存。如果你或管理者匯入了觀看紀錄，也會存下看過的影片和時間。",
+    "stored": "你的 YouTube 頻道名稱、訂閱的頻道、Handpicked 建立的播放清單和選過的影片、你在這一頁的選擇，以及替你按過不喜歡或取消訂閱的項目。YouTube 授權會加密保存。如果你或管理者匯入了觀看紀錄，也會存下看過的影片和時間。如果你同意使用 Chrome 擴充功能，它會取得不推薦的頻道清單和你看過的影片代號，並把處理結果傳回 Handpicked；它讀取的 YouTube 頁面和帳號資料只留在你的瀏覽器。",
     "seenTitle": "誰看得到",
     "seen": "只有你的管理者，也就是傳連結給你或替你設定的人，以及對方加入的其他管理者。資料存放在 Supabase。不會賣給別人，也沒有廣告。",
     "aiTitle": "AI 會看到什麼",
@@ -535,6 +537,34 @@
     "stop": "停止自動清理",
     "stopTitle": "停止自動清理？",
     "stopBody": "之後不會再替這位觀看者按不喜歡或取消訂閱。要重新開始，需要對方再同意一次。",
-    "byHand": "YouTube 不開放其他程式按「不要推薦這個頻道」，這一步最有效，但要在觀看者的 YouTube 首頁自己按：影片旁的 ⋮ →「不要推薦這個頻道」。"
+    "byHand": "也可以在觀看者的 YouTube 首頁自己按「不要推薦這個頻道」（影片旁的 ⋮）。要自動處理，需要對方在授權頁同意，再安裝 Chrome 擴充功能。",
+    "hide": "按「不要推薦這個頻道」"
+  },
+  "extension": {
+    "title": "連接 Chrome 擴充功能",
+    "forViewer": "讓擴充功能替「{{name}}」按「不要推薦這個頻道」。",
+    "where": "請在登入了這位觀看者 YouTube 帳號的電腦上，用 Chrome 打開這一頁。最好另外建立一個 Chrome 使用者設定檔，只登入這個帳號。",
+    "ready": "已經安裝，可以連接",
+    "missing": "這個瀏覽器還沒安裝擴充功能。",
+    "connect": "連接擴充功能",
+    "checkAgain": "再檢查一次",
+    "connected": "已連接。Chrome 開著時，每天會自動處理；也可以按擴充功能的圖示立即執行。",
+    "refused": "擴充功能沒有接受這次授權",
+    "error": "連接失敗：{{message}}",
+    "notConnected": "還沒連接 Chrome 擴充功能，所以還不會自動按「不要推薦這個頻道」。",
+    "waiting": "Chrome 擴充功能已連接，還沒執行過。",
+    "status": {
+      "ok": "Chrome 擴充功能上次執行：{{date}}。",
+      "signed_out": "{{date}}：擴充功能所在的 Chrome 沒有登入 YouTube，請到那台電腦登入。",
+      "wrong_account": "{{date}}：擴充功能所在的 Chrome 登入了別的 YouTube 帳號，所以沒有處理。",
+      "youtube_changed": "{{date}}：擴充功能在 YouTube 找不到「不要推薦這個頻道」，可能是 YouTube 改版了。",
+      "failed": "{{date}}：擴充功能執行中斷，下次會再試。"
+    },
+    "download": "下載擴充功能",
+    "steps": {
+      "download": "按下載圖示，把檔案解壓縮，放在不會刪掉或搬動的地方。",
+      "load": "在 Chrome 網址列輸入 chrome://extensions，打開右上角的「開發人員模式」，按「載入未封裝項目」，選解壓縮後裡面的 extension 資料夾。",
+      "return": "回到這一頁（不要重新整理），按連接圖示。之後也可以再請管理者幫忙連接。"
+    }
   }
 }

@@ -219,7 +219,7 @@
     "addToWhitelist": "Add to whitelist…",
     "markAi": "Mark as excluded",
     "unmarkAi": "Remove the excluded mark",
-    "aiAdvice": "Confirmed channels are handled as set under \"Clear not-recommended channels\" above. What works best is choosing \"Don't recommend channel\" on the viewer's YouTube home page and deleting the related watch history.",
+    "aiAdvice": "Confirmed channels are handled as set under \"Clear not-recommended channels\" above. Deleting the related watch history on YouTube also reduces recommendations.",
     "noChannels": "No matching channels.",
     "moreChannels": "Showing the top {{shown}} of {{count}} channels.",
     "unknownChannel": "{{count}} more videos have no channel (possibly removed or private); they count as \"Other\".",
@@ -496,13 +496,15 @@
     "unsubscribe": "Unsubscribe me from these channels",
     "unsubscribeHint": "If you subscribe again yourself, Handpicked leaves it alone.",
     "privacy": "I have read and agree to the privacy notice",
-    "privacyHint": "Needed to continue."
+    "privacyHint": "Needed to continue.",
+    "hide": "Choose \"Don't recommend channel\" for me",
+    "hideHint": "Done by the Handpicked extension in Chrome on a computer, which is installed separately. It uses the YouTube account you signed in to in that Chrome, handles some channels every day and never learns your password. YouTube does not officially allow this kind of automation and could restrict the account; leave this off if you are unsure."
   },
   "privacy": {
     "title": "Privacy notice",
     "api": "Handpicked uses YouTube API Services. By using Handpicked you also agree to the YouTube Terms of Service.",
     "storedTitle": "What is stored",
-    "stored": "Your YouTube channel name, the channels you subscribe to, the playlists Handpicked made and the videos it picked, your choices on this page, and what it disliked or unsubscribed for you. The YouTube permission is stored encrypted. If you or a manager import your watch history, the videos and times are stored too.",
+    "stored": "Your YouTube channel name, the channels you subscribe to, the playlists Handpicked made and the videos it picked, your choices on this page, and what it disliked or unsubscribed for you. The YouTube permission is stored encrypted. If you or a manager import your watch history, the videos and times are stored too. If you agree to the Chrome extension, it receives the list of not-recommended channels and the IDs of videos you watched, and reports back what it did. The YouTube pages and account details it reads stay in your browser.",
     "seenTitle": "Who can see it",
     "seen": "Only your managers: the person who sent you the link or set this up, and other managers they add. The data is stored with Supabase. It is never sold and there are no ads.",
     "aiTitle": "What AI sees",
@@ -535,6 +537,34 @@
     "stop": "Stop automatic clean-up",
     "stopTitle": "Stop automatic clean-up?",
     "stopBody": "Handpicked will no longer dislike or unsubscribe for this viewer. Starting again needs their consent again.",
-    "byHand": "YouTube does not let other programs choose \"Don't recommend channel\". It works best, but has to be done by hand on the viewer's YouTube home page: ⋮ next to a video → \"Don't recommend channel\"."
+    "byHand": "You can also choose \"Don't recommend channel\" by hand on the viewer's YouTube home page (⋮ next to a video). To automate it, the viewer agrees on the consent page and the Chrome extension is installed.",
+    "hide": "Don't recommend channel"
+  },
+  "extension": {
+    "title": "Connect the Chrome extension",
+    "forViewer": "Lets the extension choose \"Don't recommend channel\" for \"{{name}}\".",
+    "where": "Open this page in Chrome on a computer that is signed in to this viewer's YouTube account. A separate Chrome profile with only that account works best.",
+    "ready": "Installed and ready to connect",
+    "missing": "The extension is not installed in this browser.",
+    "connect": "Connect the extension",
+    "checkAgain": "Check again",
+    "connected": "Connected. It works once a day while Chrome is open; click the extension's icon to run it now.",
+    "refused": "the extension did not accept the permission",
+    "error": "Could not connect: {{message}}",
+    "notConnected": "No Chrome extension is connected, so \"Don't recommend channel\" is not chosen automatically yet.",
+    "waiting": "The Chrome extension is connected and has not run yet.",
+    "status": {
+      "ok": "The Chrome extension last ran on {{date}}.",
+      "signed_out": "{{date}}: the extension's Chrome is not signed in to YouTube. Sign in on that computer.",
+      "wrong_account": "{{date}}: the extension's Chrome is signed in to another YouTube account, so nothing was done.",
+      "youtube_changed": "{{date}}: the extension could not find \"Don't recommend channel\". YouTube may have changed.",
+      "failed": "{{date}}: the extension was interrupted and will try again."
+    },
+    "download": "Download the extension",
+    "steps": {
+      "download": "Use the download icon, unzip the file and keep the folder where it will not be moved or deleted.",
+      "load": "Enter chrome://extensions in Chrome's address bar, turn on Developer mode, choose \"Load unpacked\" and select the extension folder inside.",
+      "return": "Come back to this page without reloading it and use the connect icon. A manager can also connect it later."
+    }
   }
 }

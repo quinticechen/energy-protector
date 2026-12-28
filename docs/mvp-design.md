@@ -129,7 +129,7 @@ unsubscribes from the channel. 觀看分析 shows the progress and can run it at
 - **Consent first.** `/connect` explains this and the privacy notice before Google's sign-in, for invited viewers and for
   owners linking in person. Both permissions start off. YouTube's developer policy requires specific prior consent for automated dislikes.
 - **Not possible:** the YouTube API has no "don't recommend channel", "not interested" or block, and cannot read or delete
-  watch history. The UI tells managers to do that step by hand. It matters most: in
+  watch history. The Chrome extension does the first ([extension.md](extension.md)). It matters most: in
   [Mozilla's 2022 study](https://www.mozillafoundation.org/en/youtube/user-controls/) "don't recommend channel" prevented 43% of
   unwanted recommendations, removing from history 29% and a dislike 12%.
 - **Slow on purpose:** each action costs 50 quota units, so all viewers share 40 a day (`CLEANUP_DAILY_LIMIT`): unsubscribes

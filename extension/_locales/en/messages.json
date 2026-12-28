@@ -1,0 +1,17 @@
+{
+  "name": { "message": "Handpicked: Don't recommend channel" },
+  "description": { "message": "Tells YouTube, on your account, not to recommend the channels marked as not recommended in Handpicked." },
+  "notConnected": { "message": "Not connected. Give permission in Handpicked, then choose \"Connect the extension\" on that page." },
+  "connectedTo": { "message": "Connected: $1" },
+  "running": { "message": "Working. Leave the new YouTube tab open and do not switch accounts." },
+  "neverRan": { "message": "Has not run yet. It runs once a day while Chrome is open." },
+  "lastRun": { "message": "Last run: $1. $2 channels handled, $3 left." },
+  "status_ok": { "message": "Working normally." },
+  "status_signed_out": { "message": "This Chrome is not signed in to YouTube. Sign in first." },
+  "status_wrong_account": { "message": "This is not the YouTube account that gave permission, so nothing was done. Switch accounts." },
+  "status_youtube_changed": { "message": "YouTube did not offer this option. It may have changed; tell the manager." },
+  "status_failed": { "message": "The run was interrupted and will be tried again." },
+  "status_disconnected": { "message": "The permission ended or another browser took over. Connect again to continue." },
+  "run": { "message": "Run now" },
+  "disconnect": { "message": "Disconnect" }
+}

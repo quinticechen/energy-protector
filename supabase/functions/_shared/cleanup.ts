@@ -1,5 +1,5 @@
 // Dislikes watched videos of 不推薦 channels and unsubscribes from those channels.
-// The YouTube API has no "don't recommend this channel" or block; people do that in YouTube itself.
+// The YouTube API has no "don't recommend this channel"; the Chrome extension (extension/) does that.
 import { YouTubeError, type YouTubeApi } from "./youtubeClient.ts";
 
 /**
