@@ -1,7 +1,8 @@
 import { useRef, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { ExternalLink, Trash2, Upload } from "lucide-react";
+import { ExternalLink, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { HistoryImportButton } from "@/components/HistoryImportButton";
 import { IconButton } from "@/components/IconButton";
 import {
   AlertDialog,
@@ -79,7 +80,7 @@ export function HistoryImportCard({ history }: { history: HistoryOverview | null
               </AlertDialogContent>
             </AlertDialog>
           )}
-          <IconButton icon={Upload} label={t("history.upload")} variant="default" loading={importHistory.isPending} onClick={() => input.current?.click()} />
+          <HistoryImportButton loading={importHistory.isPending} onConfirm={() => input.current?.click()} />
           <input ref={input} type="file" accept=".html,.json,text/html,application/json" className="hidden" onChange={onFile} aria-label={t("history.upload")} />
         </div>
       </CardHeader>

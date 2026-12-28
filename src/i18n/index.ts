@@ -26,9 +26,16 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 });
 
+/** For screen readers and the browser tab. */
+function describePage(language: string): void {
+  document.documentElement.lang = language === "zh-TW" ? "zh-Hant" : language;
+  document.title = i18n.t("app.name");
+}
+describePage(i18n.language);
+
 i18n.on("languageChanged", (language) => {
   localStorage.setItem(STORAGE_KEY, language);
-  document.documentElement.lang = language === "zh-TW" ? "zh-Hant" : language;
+  describePage(language);
 });
 
 export default i18n;

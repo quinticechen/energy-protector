@@ -29,8 +29,17 @@ admin edits the whitelist and filters in a web UI.
   without it. Never add a way around the consent page, and never let a manager turn a permission on.
 - `extension/` is a Chrome extension without a build step: "Don't recommend channel" has no API. It must check the signed-in
   YouTube account before it does anything, and never reads cookies or passwords. See `docs/extension.md`.
-- When the meaning of `consent.*` or `privacy.*` in the locale files changes, or the app does something new with the
+- When the meaning of `consent.*`, `legal.privacy.*` or `legal.terms.*` in the locale files changes, or the app does something new with the
   account or its data, change the text and `CONSENT_VERSION` (`_shared/consent.ts`) together.
+
+## Legal pages and consent
+
+- `/privacy`, `/terms`, `/refunds` and `/cookies` are public (`src/lib/legal.ts`, texts in `legal.*`). They must describe what the
+  app really does: a new company that receives data, a new stored field, a new browser storage key or a price changes them.
+- Anything that lets another company store data in the browser waits for `useCookieChoice() === "all"`. Both answers look alike.
+- `OPERATOR` in `src/lib/legal.ts` names who runs the site. Never fill it with details the user did not approve for publishing.
+- After changing dependencies run `node scripts/licenses.mjs`.
+- Check status and open gaps: `docs/compliance.md`.
 
 ## Conventions
 

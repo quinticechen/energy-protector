@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2, Copy, Loader2, LogIn } from "lucide-react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { CONSENT_VERSION } from "@shared/consent.ts";
 import { ConsentSwitch } from "@/components/ConsentSwitch";
 import { ExtensionConnect } from "@/components/ExtensionConnect";
 import { IconButton } from "@/components/IconButton";
-import { PrivacyNotice } from "@/components/PrivacyNotice";
+import { LegalFooter } from "@/components/LegalFooter";
+import { LegalText } from "@/components/LegalText";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useFinishYouTubeLink, useLinkRequest, useStartYouTubeLink, youTubeLinkErrorCode, type LinkTarget } from "@/hooks/useYouTubeLink";
@@ -18,8 +19,11 @@ const IN_APP_BROWSER = /\bLine\/|FBAN|FBAV|Instagram|; wv\)/;
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
-      <Card className="w-full max-w-xl">{children}</Card>
+    <div className="flex min-h-screen flex-col items-center justify-center bg-muted/40 p-4">
+      <main className="w-full max-w-xl">
+        <Card>{children}</Card>
+      </main>
+      <LegalFooter />
     </div>
   );
 }
@@ -47,6 +51,7 @@ export function ConnectPage() {
   const start = useStartYouTubeLink();
   // Nothing is chosen for the viewer in advance.
   const [privacy, setPrivacy] = useState(false);
+  const [adult, setAdult] = useState(false);
   const [dislike, setDislike] = useState(false);
   const [unsubscribe, setUnsubscribe] = useState(false);
   const [hide, setHide] = useState(false);
@@ -57,7 +62,7 @@ export function ConnectPage() {
     return (
       <Shell>
         <CardHeader>
-          <CardTitle>{t("connect.unavailable")}</CardTitle>
+          <CardTitle as="h1">{t("connect.unavailable")}</CardTitle>
           <CardDescription className="text-base">{t(`youtube.errors.${code}`, { message: invite.error.message })}</CardDescription>
         </CardHeader>
       </Shell>
@@ -75,7 +80,7 @@ export function ConnectPage() {
   return (
     <Shell>
       <CardHeader>
-        <CardTitle>{t("connect.title")}</CardTitle>
+        <CardTitle as="h1">{t("connect.title")}</CardTitle>
         <CardDescription className="text-base">{t(token ? "connect.intro" : "connect.introOwner", { email: invite.data.invitedBy, name: invite.data.viewerName })}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5 text-base">
@@ -100,9 +105,13 @@ export function ConnectPage() {
           <ConsentSwitch title={t("consent.hide")} description={t("consent.hideHint")} checked={hide} onChange={setHide} />
         </section>
         <section className="space-y-2">
-          <h2 className="font-medium">{t("privacy.title")}</h2>
-          <PrivacyNotice />
+          <h2 className="font-medium">{t("legal.privacy.title")}</h2>
+          <LegalText document="privacy" heading="h3" />
+          <Link to="/terms" target="_blank" className="block underline">
+            {t("consent.readTerms")}
+          </Link>
           <ConsentSwitch title={t("consent.privacy")} description={t("consent.privacyHint")} checked={privacy} onChange={setPrivacy} />
+          <ConsentSwitch title={t("consent.adult")} description={t("consent.adultHint")} checked={adult} onChange={setAdult} />
         </section>
         <p className="text-sm text-muted-foreground">{t("connect.googleNote")}</p>
         {inAppBrowser ? (
@@ -112,12 +121,12 @@ export function ConnectPage() {
           </div>
         ) : (
           <div className="flex items-center gap-2 rounded-md border px-3 py-2">
-            <span className="flex-1">{t(privacy ? "connect.action" : "connect.readFirst")}</span>
+            <span className="flex-1">{t(privacy && adult ? "connect.action" : "connect.readFirst")}</span>
             <IconButton
               icon={LogIn}
               label={t("connect.agree")}
               variant="default"
-              disabled={!privacy || !target}
+              disabled={!privacy || !adult || !target}
               loading={start.isPending}
               onClick={() =>
                 target &&
@@ -165,7 +174,7 @@ export function ConnectCallbackPage({ invite }: { invite: string }) {
   return (
     <Shell>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle as="h1" className="flex items-center gap-2">
           <CheckCircle2 className="h-6 w-6 text-primary" aria-hidden />
           {t("connect.doneTitle")}
         </CardTitle>

@@ -10,7 +10,9 @@
     "history": "觀看分析",
     "labels": "標籤",
     "viewers": "觀看者",
-    "aiUsage": "AI 用量"
+    "aiUsage": "AI 用量",
+    "skip": "跳到主要內容",
+    "main": "主選單"
   },
   "actions": {
     "signIn": "使用 Google 登入",
@@ -31,7 +33,9 @@
     "description": "只有被加入為管理者的 Google 帳號可以使用。",
     "notAdminTitle": "這個帳號沒有權限",
     "notAdminBody": "{{email}} 還不是任何觀看者的管理者。請擁有者在「觀看者」頁加入你，或換一個帳號登入。",
-    "error": "登入失敗：{{message}}"
+    "error": "登入失敗：{{message}}",
+    "terms": "我同意服務條款和隱私權政策",
+    "termsHint": "內容可以從下方的連結打開。同意後才能登入。"
   },
   "sources": {
     "title": "來源",
@@ -219,7 +223,7 @@
     "addToWhitelist": "加入白名單…",
     "markAi": "標記為不推薦",
     "unmarkAi": "取消不推薦",
-    "aiAdvice": "確認為不推薦的頻道會照上方「清理 YouTube」的設定處理。另外刪除相關觀看紀錄，也能減少推薦。",
+    "aiAdvice": "確認為不推薦的頻道會照上方「清理 YouTube」的設定處理。另外刪除相關觀看紀錄，也可能減少這類推薦。",
     "noChannels": "沒有符合的頻道。",
     "moreChannels": "只顯示前 {{shown}} 個，共 {{count}} 個頻道。",
     "unknownChannel": "另有 {{count}} 支影片沒有頻道資料（可能已下架或設為私人），算在「其他」。",
@@ -239,7 +243,12 @@
       "description": "這段期間看過的不推薦內容，依標籤分類。標籤在「標籤 → 管理標籤」新增。",
       "share": "占全部觀看",
       "channels": "頻道數"
-    }
+    },
+    "consentBody": "觀看紀錄是個人資料，會存進資料庫，這位觀看者的所有管理者都看得到。",
+    "consent": "這是我自己的紀錄，或對方已經同意我匯入",
+    "consentHint": "對方未滿 18 歲的話，要由父母或監護人同意。",
+    "chooseFile": "選擇檔案",
+    "actions": "操作"
   },
   "labels": {
     "name": "標籤",
@@ -409,7 +418,7 @@
     "doneTitle": "完成了，謝謝！",
     "doneBody": "播放清單會出現在 YouTube 頻道「{{channel}}」。你可以關掉這個網頁了。",
     "introOwner": "你正要連結「{{name}}」的 YouTube 帳號。如果這不是你自己的帳號，請把螢幕交給帳號的主人，讓對方讀完再決定。",
-    "readFirst": "請先讀完並同意隱私說明，才能登入"
+    "readFirst": "請先讀完並打開上面兩個必要的同意，才能登入"
   },
   "aiLabels": {
     "title": "AI 上標籤",
@@ -495,30 +504,13 @@
     "dislikeHint": "只針對你看過、而且頻道被標記為不推薦的影片。看過哪些影片，是從你或管理者匯入的觀看紀錄找出來的。原本按過「喜歡」的也會改成「不喜歡」。",
     "unsubscribe": "代替我取消訂閱這些頻道",
     "unsubscribeHint": "你之後再自己訂閱回來，Handpicked 不會再取消。",
-    "privacy": "我讀完了，同意上面的隱私說明",
+    "privacy": "我讀完了，同意隱私權政策和服務條款",
     "privacyHint": "必須同意才能繼續。",
     "hide": "代替我按「不要推薦這個頻道」",
-    "hideHint": "由電腦上 Chrome 的 Handpicked 擴充功能處理，要另外安裝。它用你在那個 Chrome 登入的 YouTube 帳號，每天自動按一些，不會知道你的密碼。YouTube 沒有正式開放這種自動操作，帳號有可能因此受限制；不放心就不要打開。"
-  },
-  "privacy": {
-    "title": "隱私說明",
-    "api": "Handpicked 使用 YouTube API 服務。使用 Handpicked，就表示你也同意 YouTube 服務條款。",
-    "storedTitle": "會存哪些資料",
-    "stored": "你的 YouTube 頻道名稱、訂閱的頻道、Handpicked 建立的播放清單和選過的影片、你在這一頁的選擇，以及替你按過不喜歡或取消訂閱的項目。YouTube 授權會加密保存。如果你或管理者匯入了觀看紀錄，也會存下看過的影片和時間。如果你同意使用 Chrome 擴充功能，它會取得不推薦的頻道清單和你看過的影片代號，並把處理結果傳回 Handpicked；它讀取的 YouTube 頁面和帳號資料只留在你的瀏覽器。",
-    "seenTitle": "誰看得到",
-    "seen": "只有你的管理者，也就是傳連結給你或替你設定的人，以及對方加入的其他管理者。資料存放在 Supabase。不會賣給別人，也沒有廣告。",
-    "aiTitle": "AI 會看到什麼",
-    "ai": "管理者可以請 AI 幫頻道分類。這時會把頻道名稱、簡介和影片標題傳給 Anthropic 的 Claude，不會傳你的名字、帳號或觀看時間。",
-    "keptTitle": "存多久、怎麼取消",
-    "kept": "資料會保留到管理者刪除為止，你可以隨時請對方刪除。你也可以隨時到 Google 帳號的第三方存取頁面取消授權，之後 Handpicked 就不能再動你的 YouTube。已經按的不喜歡和取消的訂閱不會自動復原。",
-    "contactTitle": "有問題找誰",
-    "contact": "請先找你的管理者，也可以到 GitHub 的專案頁面留言。那裡是公開的，請不要寫個人資料。",
-    "links": {
-      "google": "Google 隱私權政策",
-      "youtube": "YouTube 服務條款",
-      "revoke": "取消授權（Google 帳號）",
-      "issues": "聯絡開發者（GitHub）"
-    }
+    "hideHint": "由電腦上 Chrome 的 Handpicked 擴充功能處理，要另外安裝。它用你在那個 Chrome 登入的 YouTube 帳號，每天自動按一些，不會知道你的密碼。YouTube 沒有正式開放這種自動操作，帳號有可能因此受限制；不放心就不要打開。",
+    "adult": "我已滿 18 歲，或我的父母或監護人已經同意",
+    "adultHint": "必須符合才能繼續。",
+    "readTerms": "閱讀服務條款（另開分頁）"
   },
   "cleanup": {
     "title": "清理 YouTube 上的不推薦頻道",
@@ -563,8 +555,108 @@
     "download": "下載擴充功能",
     "steps": {
       "download": "按下載圖示，把檔案解壓縮，放在不會刪掉或搬動的地方。",
-      "load": "在 Chrome 網址列輸入 chrome://extensions，打開右上角的「開發人員模式」，按「載入未封裝項目」，選解壓縮後裡面的 extension 資料夾。",
+      "load": "在網址列輸入 chrome://extensions，打開「開發人員模式」，按「載入未封裝項目」。請選 energy-protector-main 裡面的 extension 資料夾；選到外層會顯示找不到 manifest。",
       "return": "回到這一頁（不要重新整理），按連接圖示。之後也可以再請管理者幫忙連接。"
     }
+  },
+  "legal": {
+    "navigation": "法律文件",
+    "updated": "最後更新：{{date}}",
+    "notAffiliated": "Handpicked 是獨立的服務，和 YouTube、Google 沒有合作或隸屬關係。",
+    "operator": "由「{{name}}」經營，聯絡信箱是 {{email}}。",
+    "operatorUnset": "由 GitHub 專案 quinticechen/energy-protector 的開發者經營。",
+    "contactEmail": "請寄信到 {{email}}。",
+    "contactIssues": "請先找你的管理者，或到 GitHub 的專案頁面留言。那裡是公開的，請不要寫個人資料。",
+    "links": {
+      "google": "Google 隱私權政策",
+      "youtube": "YouTube 服務條款",
+      "revoke": "取消授權（Google 帳號）",
+      "issues": "聯絡開發者（GitHub）",
+      "email": "寄信給我們",
+      "licenses": "使用的開放原始碼軟體"
+    },
+    "privacy": {
+      "title": "隱私權政策",
+      "operatorTitle": "誰在使用你的資料",
+      "operator": "Handpicked {{operator}}",
+      "apiTitle": "使用 YouTube API",
+      "api": "Handpicked 使用 YouTube API 服務。使用 Handpicked，就表示你也同意 YouTube 服務條款，Google 隱私權政策也適用。",
+      "storedTitle": "會存哪些觀看者資料",
+      "stored": "管理者取的名稱、你的 YouTube 頻道名稱和代號、訂閱的頻道、Handpicked 建立的播放清單和選過的影片、你同意了哪些項目，以及替你按過不喜歡、不要推薦或取消訂閱的項目。YouTube 授權會加密保存。如果你或管理者匯入了觀看紀錄，也會存下看過的影片、頻道和時間。如果你同意使用 Chrome 擴充功能，它會取得不推薦的頻道清單和你看過的影片代號，並把處理結果傳回 Handpicked；它讀取的 YouTube 頁面和帳號資料只留在你的瀏覽器。",
+      "managersTitle": "會存哪些管理者資料",
+      "managers": "Google 登入提供的 Email、名字和頭像、管理哪些觀看者、標籤的修改紀錄，以及用了多少次 AI 功能。",
+      "useTitle": "為什麼需要這些資料",
+      "use": "用來建立和更新播放清單、顯示觀看分析、處理你同意清理的頻道、控管權限，以及找出故障。不會用來投放廣告，也不會賣給別人。不提供也可以，但相關功能就不能用。",
+      "seenTitle": "誰看得到",
+      "seen": "你的管理者，也就是傳連結給你或替你設定的人，以及對方加入的其他管理者。網站經營者維護資料庫時也可能看到。",
+      "processorsTitle": "交給哪些廠商處理",
+      "processors": "Supabase（資料庫和登入，資料存放在新加坡）、Vercel（網站主機）、Google 和 YouTube（登入、讀取頻道、更新播放清單）、Anthropic（AI 分類）、Resend（更新失敗時寄通知給網站經營者，內容有觀看者名稱和錯誤訊息）。打開網站時，Vercel 會收到你的 IP 位址；顯示影片縮圖時，Google 也會。部分廠商會在你所在的國家以外處理資料。",
+      "aiTitle": "AI 會看到什麼",
+      "ai": "管理者可以請 AI 幫頻道分類。這時會把頻道名稱、簡介、影片標題、看過幾次，以及管理者以前選的標籤傳給 Anthropic 的 Claude。不會傳你的名字、帳號或觀看時間。",
+      "keptTitle": "存多久、怎麼取消",
+      "kept": "資料會保留到擁有者刪除這位觀看者為止；觀看紀錄可以單獨清除。擁有者可以隨時停止自動清理。你也可以隨時到 Google 帳號的第三方存取頁面取消授權，之後 Handpicked 就不能再動你的 YouTube，但已經存下的資料要另外申請刪除。已經按的不喜歡、不要推薦和取消的訂閱不會自動復原。",
+      "rightsTitle": "你的權利與申請刪除",
+      "rights": "你可以要求查看、取得副本、更正、停止使用或刪除你的資料，不收費用。最快的方式是請管理者在「觀看者」頁按刪除，資料會立刻刪掉。找不到管理者時：{{contact}}",
+      "childrenTitle": "未成年人",
+      "children": "未滿 18 歲的人，要由父母或監護人讀過並同意才能使用。如果發現沒有經過同意就存了未成年人的資料，請告訴我們，我們會刪除。",
+      "contactTitle": "聯絡我們",
+      "contact": "{{contact}}"
+    },
+    "terms": {
+      "title": "服務條款",
+      "serviceTitle": "這是什麼服務",
+      "service": "Handpicked 幫你或家人整理 YouTube 頻道，並把選好的影片放進對方帳號裡的播放清單。Handpicked {{operator}}",
+      "accountTitle": "誰可以使用",
+      "account": "管理者要用受邀的 Google 帳號登入，並保管好自己的帳號。未滿 18 歲的人，要由父母或監護人同意。",
+      "viewerTitle": "管理別人的 YouTube",
+      "viewer": "只能管理同意的人。連結帳號要由帳號的主人自己讀完並同意；匯入別人的觀看紀錄前，也要先得到對方同意。不可以用來監視或騷擾別人。",
+      "automationTitle": "自動操作的風險",
+      "automation": "觀看者同意後，Handpicked 會代替他按不喜歡或取消訂閱。Chrome 擴充功能會自動按「不要推薦這個頻道」，YouTube 沒有正式開放這種做法，帳號有可能因此受限制。這些功能預設都是關閉的，隨時可以停止。",
+      "aiTitle": "AI 建議可能出錯",
+      "ai": "AI 的分類只是建議，確認標籤之前請自己看過。「不推薦」是管理者的判斷，不代表頻道的內容不實或違法。",
+      "rulesTitle": "使用規則",
+      "rules": "使用時也要遵守 YouTube 服務條款。不可以破壞服務、繞過權限，或讀取不屬於你的資料。違反的話，我們可以停止你的使用權。",
+      "stopTitle": "停止使用",
+      "stop": "你可以隨時停止使用，並刪除資料或取消 Google 授權。服務可能會變更或停止；如果要永久關閉，我們會盡量先在網站上通知。",
+      "liabilityTitle": "責任範圍",
+      "liability": "服務依現況提供，不保證不會中斷，也不保證每次都能擋掉不想看的影片。法律不允許排除的責任，以及你依法享有的消費者權利，都不受這份條款影響。",
+      "changesTitle": "條款更新",
+      "changes": "更新後會改上面的日期。有重要變更時，會請你重新同意。",
+      "contactTitle": "聯絡我們",
+      "contact": "{{contact}}"
+    },
+    "refunds": {
+      "title": "退款政策",
+      "freeTitle": "目前完全免費",
+      "free": "Handpicked 沒有付費方案，不會要求信用卡資料，也不會自動扣款，所以沒有需要退款的款項。每月的 AI 額度用完後會停止，不會產生費用。",
+      "chargesTitle": "如果以後收費",
+      "charges": "會在付款前清楚列出總價、續扣方式、取消方法和退款規則，並取得你的同意。不會把現在的免費使用自動轉成付費。",
+      "contactTitle": "如果有人向你收費",
+      "contact": "那不是 Handpicked 的收費，請不要付款，並告訴我們。{{contact}}"
+    },
+    "cookies": {
+      "title": "Cookie 政策",
+      "essentialTitle": "必要的儲存",
+      "essential": "Handpicked 自己不使用 Cookie，而是把少量資料存在你的瀏覽器裡：登入狀態、語言、目前選擇的觀看者、是否同意過條款、Cookie 的選擇，以及連結 YouTube 時的暫存資料（關閉分頁就會刪除）。沒有這些，網站就不能正常使用。",
+      "optionalTitle": "需要你同意的",
+      "optional": "只有一項：在網站裡直接播放 YouTube 影片。播放時，YouTube 可能會在你的瀏覽器儲存資料。沒有同意時不會載入播放器，可以改到 YouTube 觀看。",
+      "noneTitle": "沒有使用的",
+      "none": "沒有廣告、沒有流量分析，也沒有跨網站追蹤。影片縮圖和用 Google 登入時會連到 Google 的網站，由 Google 的政策規範。",
+      "changeTitle": "更改選擇",
+      "change": "在這一頁下方可以重新選擇。也可以在瀏覽器設定裡清除網站資料，這樣會一併登出。"
+    }
+  },
+  "cookieBanner": {
+    "title": "Cookie 選擇",
+    "body": "網站運作需要在瀏覽器存一些資料。另外，要在這裡直接播放 YouTube 影片，YouTube 也可能儲存資料，可以嗎？",
+    "essential": "只用必要的",
+    "all": "允許 YouTube 播放",
+    "chosen": {
+      "all": "目前的選擇：允許 YouTube 播放",
+      "essential": "目前的選擇：只用必要的"
+    },
+    "change": "重新選擇",
+    "player": "在這裡播放時，YouTube 可能會在你的瀏覽器儲存資料。",
+    "allowPlayer": "允許並播放"
   }
 }

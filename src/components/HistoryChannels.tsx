@@ -47,7 +47,9 @@ export function HistoryChannels({ summary, sources }: { summary: WatchSummary; s
                 <TableHead>{t("history.channel")}</TableHead>
                 <TableHead className="w-20 text-right">{t("history.views")}</TableHead>
                 <TableHead className="w-32">{t("history.lastWatched")}</TableHead>
-                <TableHead />
+                <TableHead>
+                  <span className="sr-only">{t("history.actions")}</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
